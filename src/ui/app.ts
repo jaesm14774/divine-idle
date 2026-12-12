@@ -1,0 +1,984 @@
+import { B } from "../core/balance";
+import { BLESS_BONUS, blessedFaction, blessedOn } from "../core/blessing";
+import { SHOP, buy, buyAll, itemPrice, leftToday, shopUnlocked } from "../core/modes/shop";
+import { CODEX_BONUS_PER, GOALS, claimAllGoals, claimGoal, codexBonus, goalProgress, hasReadyGoal, isClaimed, readyGoals, rewardLine, type Goal } from "../core/codex";
+import type { Battle, BEvent } from "../core/battle";
+import { ArenaView } from "./arena-view";
+import { challengeAct, hasClaimable, renderChallenge, type PanelState } from "./challenge-panel";
+import { JADE_ICON, mallAct, mallDot, renderMall, type MallState } from "./mall-panel";
+import { renderStrategy, strategyAct, stratDot, stratSig, stratTick, type StratState } from "./strategy-panel";
+import { NEIGHBORS } from "../core/modes/domain";
+import { OFFERS, checkOffers, perks } from "../core/premium";
+import {
+  CHAPTERS, CURRENCIES, GEAR, HEROES, MOUNTS, PETS, TALENTS, chapterOf, enemyById, heroById,
+  mountById, petById, setById, skillById, STAGES_PER_CHAPTER,
+} from "../core/data";
+import {
+  autoEquip, buyTalent, canPrestige, challengeNext, claimQuick, equipGear, levelCap, levelUpHero,
+  levelUpMount, levelUpPet, mergeGear, pendingDao, prestige, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
+  quickMax, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
+  type IdleReward, type PullResult,
+} from "../core/game";
+import { gearMainValue, heroStats, idleRatePerHour, offlineCapHours, petAura, teamPower, mountBonus, daoPower } from "../core/formulas";
+import type { Session } from "../core/session";
+import { FOCUS_POLICIES, type Faction, type FocusPolicy, type GearItem, type Slot } from "../core/types";
+import { synergies } from "../core/strategy";
+import { BOSS_PHASES, kitOf } from "../core/boss";
+import { puzzleOf, stageTraits } from "../core/encounters";
+import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
+import {
+  GROW_POLICY_NAME, buyTalents, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
+  smeltBulk, smeltPreview, summonAll, upgradeGearMax, upgradeWornGear, type BulkReport, type GrowPolicy,
+} from "../core/bulk";
+import { advById, adventureBuff, resolveAdventure } from "../core/modes/adventure";
+
+const FACTION_NAME: Record<Faction, string> = { tian: "天界", fan: "梵境", xuan: "玄門", you: "幽冥", yao: "妖魔" };
+const FACTION_COLOR: Record<Faction, string> = { tian: "#f2c75c", fan: "#e8a04a", xuan: "#5fb8e8", you: "#a46be0", yao: "#9aa0a6" };
+const ROLE_NAME = { guard: "守護", striker: "斬伐", support: "輔佑", controller: "封鎮" } as const;
+const STAT_NAME: Record<string, string> = {
+  atk_pct: "攻擊", def_pct: "防禦", hp_pct: "生命", spd_pct: "速度", crit: "暴擊", crit_dmg: "暴傷",
+  dmg_pct: "增傷", heal_pct: "治療", lifesteal: "吸血", reflect: "反彈",
+};
+const TABS = [
+  ["battle", "征戰"],
+  ["roster", "仙班"],
+  ["trial", "歷練"],
+  ["summon", "祈願"],
+  ["archive", "典藏"],
+] as const;
+type NavTab = (typeof TABS)[number][0];
+type Tab = NavTab | "form" | "heroes" | "mode" | "strat" | "gear" | "pets" | "codex" | "prestige" | "mall";
+type RosterSub = "heroes" | "form" | "gear" | "pets";
+type TrialSub = "mode" | "strat";
+type SummonSub = "gacha" | "shop" | "mall";
+type ArchiveSub = "codex" | "prestige";
+
+/** Refined Oriental-myth vector icons (24x24, stroke = currentColor) */
+const ICON: Record<NavTab, string> = {
+  battle: `<path d="M5 19 19 5M14 5h5v5M5 5l14 14M5 14v5h5"/>`,
+  roster: `<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/><path d="M8.5 4.2 12 2l3.5 2.2"/>`,
+  trial: `<path d="M6 21V9l6-6 6 6v12M3 21h18M9 21v-6h6v6M12 9v2"/>`,
+  summon: `<path d="M12 2.5 14.3 9l6.7.5-5.2 4.2 1.7 6.5L12 16.6 6.5 20.2l1.7-6.5L3 9.5 9.7 9z"/>`,
+  archive: `<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M10 8h5M10 11h3"/>`,
+};
+
+const art = (cat: string, id: string) => `./assets/${cat}/${id}.png`;
+const fmt = (n: number): string => {
+  if (n >= 1e12) return (n / 1e12).toFixed(2) + "T";
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e4) return (n / 1e3).toFixed(1) + "K";
+  return String(Math.floor(n));
+};
+const fmtTime = (s: number) => (s >= 3600 ? `${(s / 3600).toFixed(1)} 小時` : `${Math.round(s / 60)} 分鐘`);
+
+/** <img> with a coloured placeholder when the generated file is missing */
+function pic(cat: string, id: string, label: string, color = "#888", cls = ""): string {
+  const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  return `<img class="${esc(cls)}" src="${esc(art(cat, id))}" alt="${esc(label)}" loading="lazy" data-ph="${esc(label.slice(0, 1))}" data-c="${esc(color)}">`;
+}
+
+const el = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
+const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export class App {
+  private tab: NavTab = "battle";
+  private rosterSub: RosterSub = "heroes";
+  private trialSub: TrialSub = "mode";
+  private summonSub: SummonSub = "gacha";
+  private archiveSub: ArchiveSub = "codex";
+  private growPolicy: GrowPolicy = "team";
+  private speed = 1;
+  private selGear: number | null = null;
+  private gearFilter: Slot | "all" = "all";
+  private expandedHero: string | null = null;
+  private log: string[] = [];
+  private root: HTMLElement;
+  private view!: ArenaView;
+  private wasHidden = false;
+  private ps: PanelState = { sub: "rift", dgSel: {}, towerSel: 0 };
+  private ms: MallState = { sub: "top" };
+  private st: StratState = { sub: "domain", pick: [], seat: null };
+  private stratSigV = "";
+  private seenInc = 0;
+  private lastHud = 0;
+  private lastSave = 0;
+
+  constructor(private se: Session, mount: HTMLElement, private clock: () => number) {
+    this.root = mount;
+    this.buildShell();
+    this.se.ev.onBattleEvents = (ev, b) => this.onEvents(ev, b);
+    this.se.ev.onChallengeEnd = (r) => { this.challengeResult(r); this.afterAct(); };
+    this.se.ev.onKillCoin = (uid, gold) => { try { this.view.coin(uid, gold); } catch (e) { console.error(e); } }; // presentation must never stop the sim
+    this.se.ev.onStageEnd = (won, stage, reward) => {
+      if (won && reward) {
+        const bits = [`第 ${stage} 關通關`];
+        if (reward.dew) bits.push(`仙露 +${reward.dew}`);
+        if (reward.ticket) bits.push(`天命符 +${reward.ticket}`);
+        for (const u of reward.unlocked) bits.push(`解鎖「${u}」`);
+        if ((stage + 1) % 10 === 0 && this.se.state.autoPush) this.toast(`⚠ 下一關是第 ${stage + 1} 關 Boss：先看「戰況」裡的 Boss 情報`);
+        this.pushLog(bits.join("　"));
+        if (reward.unlocked.length) this.toast(`解鎖：${reward.unlocked.join("、")}`);
+      } else if (!won) this.pushLog(`第 ${stage} 關失敗，退回刷上一關。強化隊伍後可再「挑戰」`);
+      // never rebuild the panel the player is working in (it would eat clicks and reset scroll): only the live 戰況 view refreshes
+      if (this.tab === "battle") this.renderPanel();
+    };
+    this.se.ev.onKillReward = (_g, gear) => {
+      if (gear && this.se.state.gear.some((g) => g.uid === gear.uid)) this.pushLog(`獲得法器：${this.gearName(gear)}`);
+      else if (gear) this.pushLog("法器背包已滿，已自動分解較弱的法器");
+    };
+    document.addEventListener("click", (e) => this.onClick(e));
+    this.bindDrag();
+    document.addEventListener("error", (e) => this.onImgError(e), true);
+    document.addEventListener("visibilitychange", () => this.onVisibility());
+    if (this.se.loadNotice) this.toast(this.se.loadNotice);
+    if (this.se.offlineReward) this.showOffline(this.se.offlineReward, "離線歸來");
+    this.renderPanel(); this.hud();
+  }
+
+  // ---------------------------------------------------------------- shell
+  /** the stage (battlefield) is always on screen; only the dock beside / below it changes with the tab, and only the player changes the tab */
+  private buildShell(): void {
+    this.root.innerHTML = `
+      <header class="top"><div class="brand"><i></i>諸天小神放置錄</div><div class="power" id="power"></div><div class="cur" id="cur"></div><button class="mallbtn" id="mallbtn" data-act="tab" data-id="mall" title="商城：儲值（本機模擬）、月卡、天命令、限定祈願">${JADE_ICON}<span>仙玉</span><b id="jadev">0</b><span>・商城</span></button><button class="focusbtn" id="focusbtn" data-act="focus" title="隱藏右側面板，戰場放到最大">⛶ 沉浸</button></header>
+      <section class="stage" id="stage"><div class="arena" id="arena"></div></section>
+      <aside class="dock"><nav class="tabs">${TABS.map(([k, n]) => `<button data-act="tab" data-id="${k}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join("")}</nav>
+        <div class="dock-body" id="main"><div id="panel"></div></div></aside>`;
+    this.view = new ArenaView(el("#arena"), { onCast: (uid) => { this.se.battle.castNow(uid); }, onFocus: (uid) => { this.se.battle.setFocus(uid); }, onUlt: (q) => this.se.battle.castUlt(q) });
+    // a full 神通 gauge waits for the player's timed tap (it still fires by itself after a few seconds)
+    this.se.autoUlt = false; this.se.battle.autoUlt = false;
+    this.setTab("battle");
+    let on = false; try { on = localStorage.getItem("divine_idle_focus") === "1"; } catch { /* storage may be blocked */ }
+    this.setFocus(on);
+  }
+
+  /** 沉浸模式: hide the dock so the battlefield fills the window (a per-viewer preference, kept in localStorage only) */
+  private setFocus(on: boolean): void {
+    this.root.dataset.focus = on ? "1" : "0";
+    this.ctlHtml = ""; try { this.hudBattleBar(); } catch { /* first call happens before the HUD exists */ }
+    const b = this.root.querySelector("#focusbtn"); if (b) b.textContent = on ? "☰ 面板" : "⛶ 沉浸";
+    try { localStorage.setItem("divine_idle_focus", on ? "1" : "0"); } catch { /* ignore */ }
+  }
+
+  private setTab(t: Tab): void {
+    // Route legacy/direct tab ids into the clean 5-pillar navigation cleanly
+    if (t === "heroes" || t === "form" || t === "gear" || t === "pets") { this.rosterSub = t; this.tab = "roster"; }
+    else if (t === "mode" || t === "strat") { this.trialSub = t; this.tab = "trial"; }
+    else if (t === "mall") { this.summonSub = "mall"; this.tab = "summon"; }
+    else if (t === "codex" || t === "prestige") { this.archiveSub = t; this.tab = "archive"; }
+    else { this.tab = t as NavTab; }
+    this.fmSel = null;
+    this.root.dataset.tab = this.tab;
+    this.root.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", (b as HTMLElement).dataset.id === this.tab));
+    this.root.querySelector("#mallbtn")?.classList.toggle("on", this.tab === "summon" && this.summonSub === "mall");
+    el("#main").scrollTop = 0;
+    this.renderPanel();
+  }
+
+  private onImgError(e: Event): void {
+    const t = e.target as HTMLElement;
+    if (t && t.tagName === "IMG" && (t as HTMLImageElement).dataset.ph !== undefined) {
+      const d = document.createElement("div");
+      d.className = "ph " + t.className;
+      d.textContent = (t as HTMLImageElement).dataset.ph ?? "?";
+      d.style.setProperty("--c", (t as HTMLImageElement).dataset.c ?? "#888");
+      t.replaceWith(d);
+    }
+  }
+
+  private onEvents(ev: BEvent[], b: Battle): void {
+    // presentation must never break the simulation: on any error drop the visual state and carry on
+    try { this.view.handle(ev, b); } catch (e) { console.error(e); this.view.reset(); }
+  }
+
+  private pushLog(s: string): void {
+    this.log.unshift(s); this.log.length = Math.min(this.log.length, 3);
+    const l = document.getElementById("log");
+    if (l) l.innerHTML = this.log.map((x) => `<div>${x}</div>`).join("");
+  }
+
+  // ---------------------------------------------------------------- frame loop
+  /** simulation clock: runs on a timer, not on rAF, so a throttled render loop never freezes the battle */
+  tick(dt: number): void {
+    const wall = this.clock();
+    // a long gap only means "the player was away" if the page really was hidden in between
+    if (this.lastTickAt && wall - this.lastTickAt > 60_000 && this.wasHidden) {
+      const r = this.se.catchUp();
+      if (r) this.showOffline(r, "離線歸來");
+    }
+    this.lastTickAt = wall; this.wasHidden = false;
+    this.view.speed = this.speed;
+    if (performance.now() >= this.view.freezeUntil) this.se.update(dt, this.speed);
+    const now = this.clock();
+    if (now - this.lastHud > 400) { this.lastHud = now; this.hud(); this.hudBattleBar(); }
+    if (now - this.lastSave > 5000) { this.lastSave = now; this.se.save(); }
+  }
+
+  /** render clock (requestAnimationFrame) */
+  render(): void {
+    this.view.sync(this.se.battle);
+    this.view.frame();
+  }
+  private lastTickAt = 0;
+
+  private hud(): void {
+    const s = this.se.state;
+    const ch = chapterOf(s.stage);
+    // stage track: ten nodes of the current decade, the tenth is the boss
+    const base = Math.floor((s.stage - 1) / 10) * 10;
+    const nodes = Array.from({ length: 10 }, (_, i) => {
+      const n = base + i + 1;
+      return `<span class="tn ${i === 9 ? "boss " : ""}${n <= s.cleared ? "done" : n === s.stage ? "cur" : ""}" title="第 ${n} 關${i === 9 ? " Boss" : ""}">${n}</span>`;
+    }).join("");
+    const track = this.se.challenge ? "" : `<div class="track"><span class="tl"><b>${ch.name}</b>　第 ${s.stage} 關${s.autoPush ? "" : "（刷關）"}</span>${nodes}</div>`;
+    const tl = document.getElementById("hudtl");
+    if (tl && tl.dataset.h !== track) { tl.dataset.h = track; tl.innerHTML = track; }
+    const pw = document.getElementById("power");
+    if (pw) pw.innerHTML = `戰力 <b>${fmt(teamPower(s))}</b>`;
+    const cur = el("#cur");
+    const html = CURRENCIES.map((c) => {
+      const v = (s as unknown as Record<string, number>)[c.id] ?? 0;
+      return `<span title="${c.name}"><img src="${art("currency", c.id)}" alt=""><small class="cname">${c.name}</small>${fmt(v)}</span>`;
+    }).join("");
+    if (cur.dataset.h !== html) { cur.dataset.h = html; cur.innerHTML = html; }
+    const jv = document.getElementById("jadev"); if (jv) jv.textContent = fmt(s.premium.jade);
+    const mb = document.getElementById("mallbtn");
+    const nowMs = this.clock();
+    const fresh = checkOffers(s, nowMs);
+    if (fresh.length) this.se.save(); // a trigger is a one-time event: keep it even if the page closes right away
+    for (const o of fresh) { this.toast(`🎁 限時禮包出現：${o.name}（1 小時內有效，到「仙玉閣→限時禮包」查看）`); if (this.tab === "summon" && this.summonSub === "mall") this.renderPanel(); }
+    const md = mallDot(this.se, nowMs);
+    const setDot = (btn: Element | null, on: boolean) => { if (!btn) return; if (!!btn.querySelector(".dotr") !== on) { if (on) btn.insertAdjacentHTML("beforeend", `<i class="dotr"></i>`); else btn.querySelector(".dotr")?.remove(); } };
+    setDot(mb, md);
+    const modeDot = hasClaimable(this.se, nowMs);
+    const sdot = stratDot(this.se);
+    const cdot = hasReadyGoal(s);
+    const nReady = readyGoals(s).length;
+    if (this.tab === "archive" && this.archiveSub === "codex" && nReady !== this.codexReady) this.renderPanel();
+    this.codexReady = nReady;
+    setDot(this.root.querySelector('.tabs button[data-id="battle"]'), !!s.adventure?.pending);
+    setDot(this.root.querySelector('.tabs button[data-id="trial"]'), modeDot || sdot);
+    setDot(this.root.querySelector('.tabs button[data-id="summon"]'), md || s.ticket >= 10);
+    setDot(this.root.querySelector('.tabs button[data-id="archive"]'), cdot || canPrestige(s));
+    if (this.tab === "trial" && this.trialSub === "strat") { if (stratSig(this.se, nowMs) !== this.stratSigV) this.renderPanel(); else stratTick(el("#panel"), nowMs); }
+    // someone is on the way to one of my veins: say so wherever the player is (once per incursion)
+    for (const x of s.domain.inc) {
+      if (x.id <= this.seenInc || x.plot == null) continue;
+      this.seenInc = x.id;
+      if (x.at - nowMs > 5000) this.toast(`⚠ ${NEIGHBORS[x.by]?.name ?? "鄰居"} 來犯 ${x.plot + 1} 號地，威懾約 ${x.est[0]}–${x.est[1]}，${Math.round((x.at - nowMs) / 1000)} 秒後到（到「謀略」處理）`, 4200);
+    }
+    this.seenInc = Math.max(this.seenInc, ...s.domain.inc.map((x) => x.id), 0);
+  }
+
+  /** 戰況 tab: progress, boss preview, team strip, resonance. */
+  private adventureCard(): string {
+    const s = this.se.state;
+    const ev = s.adventure?.pending ? advById.get(s.adventure.pending) : null;
+    const ab = adventureBuff(s);
+    const buffLine = ab ? `<div class="card abuff"><b>✦ 奇遇增益・${esc(ab.name)}</b>　<span class="meta">${ab.atk ? `攻擊 +${Math.round(ab.atk * 100)}% ` : ""}${ab.hp ? `生命 +${Math.round(ab.hp * 100)}% ` : ""}${ab.gold ? `靈石 +${Math.round(ab.gold * 100)}% ` : ""}（剩 ${ab.left} 關）</span></div>` : "";
+    if (!ev) return buffLine;
+    return buffLine + `<div class="card advcard">
+      <div class="advhero" style="background-image:url('${art("bg", "adventure")}')"><span>奇遇抉擇</span><h3>${esc(ev.title)}</h3></div>
+      <div class="meta" style="margin:6px 0">${esc(ev.body)}</div>
+      <div class="advopts">${ev.choices.map((c) => `<button class="eopt" data-act="advchoice" data-id="${c.id}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("")}</div>
+    </div>`;
+  }
+
+  private pBattle(): string {
+    const s = this.se.state;
+    const ch = chapterOf(s.stage);
+    const inCh = (s.stage - 1) % STAGES_PER_CHAPTER + 1;
+    const f = blessedFaction(s);
+    const inTeamBlessed = s.team.filter((id) => id && heroById.get(id)?.faction === f).length;
+    const blessTip = `今日祝福：${FACTION_NAME[f]}神明攻血 +${Math.round(BLESS_BONUS * 100)}%（上場 ${inTeamBlessed} 位）｜明天 ${FACTION_NAME[blessedOn(s, 1)]}・後天 ${FACTION_NAME[blessedOn(s, 2)]}`;
+    const nextBoss = Math.ceil(s.stage / 10) * 10;
+    const showBoss = nextBoss - s.stage <= 3;
+    const bossDef = enemyById.get(chapterOf(nextBoss).boss);
+    const kit = kitOf(chapterOf(nextBoss).boss);
+    const bossHtml = showBoss ? `<div class="card boss"><h3>魔王預警・第 ${nextBoss} 關</h3><div class="bossprev"><img src="${art("enemies", bossDef?.id ?? "")}" alt=""><div><b>${bossDef?.name ?? ""}</b>　<span class="meta">${kit.title}</span>
+        <div class="meta"><b style="color:#ff9a7a">${kit.skill.name}</b>（蓄力 2s／每 ${kit.skill.cd}s）${kit.skill.desc}</div></div></div>
+        <details class="compact-det"><summary>三階段機制</summary><div class="phases">${BOSS_PHASES.map((p) => `<div><b>${Math.round(p.at * 100)}%</b><span><u>${p.name}</u>　${p.desc}</span></div>`).join("")}</div></details></div>` : "";
+    const polBtns = (["team", "even", "squads"] as GrowPolicy[]).map((p) => `<button class="mini-pill ${this.growPolicy === p ? "on" : ""}" data-act="growpol" data-id="${p}">${GROW_POLICY_NAME[p]}</button>`).join("");
+    return `${this.adventureCard()}
+      <div class="card hero-hub">
+        <div class="hub-head">
+          <div>
+            <h3>${ch.name} <span class="stage-num">${inCh}/${STAGES_PER_CHAPTER}</span></h3>
+            <div class="hub-pills">
+              <span class="hpill">最高 <b>${s.cleared}</b> 關</span>
+              <span class="hpill">神獸 <b>${s.activePet ? petById.get(s.activePet)!.name.slice(0, 4) : "無"}</b></span>
+              <span class="hpill bless-pill" style="--bc:${FACTION_COLOR[f]}" title="${esc(blessTip)}">✦ ${FACTION_NAME[f]} +${Math.round(BLESS_BONUS * 100)}%</span>
+            </div>
+          </div>
+          <div class="pol-row" title="一鍵養成資源分配方針">${polBtns}</div>
+        </div>
+        <div class="pity"><i style="width:${(inCh / STAGES_PER_CHAPTER) * 100}%"></i></div>
+        <div class="bar big1">
+          <button class="primary grow" data-act="oneclickgrow">⚡ 一鍵養成</button>
+          <button class="gold grow" data-act="oneclickdaily">☀ 一鍵日常</button>
+        </div>
+      </div>
+      ${this.battleTacticsCard()}
+      ${bossHtml}
+      <div class="card squad-card">
+        <div class="sq-head"><h3>出戰陣容</h3><button class="small ghost" data-act="tab" data-id="form">佈陣 ▸</button></div>
+        <div class="slots" id="slots"></div>
+        <div class="syn" id="syn"></div>
+      </div>
+      <div class="log" id="log"></div>`;
+  }
+
+  /** Combined, clean, scannable stage intel + tactical focus card (no wall of prose!) */
+  private battleTacticsCard(): string {
+    const s = this.se.state;
+    const NAMES: Record<FocusPolicy, [string, string]> = {
+      front: ["前排", "優先攻擊最前排敵人"],
+      back: ["後排", "直取後排術士與治療"],
+      weak: ["殘血", "集火血量比例最低者"],
+      threat: ["威脅", "優先斬殺蓄力、治療、詛咒單位"],
+    };
+    let intelHtml = "";
+    if (this.se.challenge) {
+      intelHtml = `<div class="intel-line"><b>挑戰中</b><span>${esc(this.se.challenge.title)}</span></div>`;
+    } else {
+      const pz = puzzleOf(s.stage);
+      const tr = stageTraits(s.stage);
+      const trTags = tr.map((t) => `<span class="tr-tag">${esc(t.name)}</span>`).join("");
+      intelHtml = `<details class="intel-det"><summary><span class="intel-k">第 ${s.stage} 關・${esc(pz.name)}</span><span class="intel-tags">${trTags}</span><i class="chev">▾</i></summary>
+        <div class="tip">${esc(pz.tip)}</div>
+        <div class="trl">${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i></div>`).join("")}</div></details>`;
+    }
+    return `<div class="card tactic-hub">
+      ${intelHtml}
+      <div class="tac-bar">
+        <div class="seg">${FOCUS_POLICIES.map((f) => `<button class="small ${s.tactic.focus === f ? "on" : ""}" data-act="tacfocus" data-id="${f}" title="${NAMES[f][1]}">${NAMES[f][0]}</button>`).join("")}</div>
+        <button class="small hold-btn ${s.tactic.holdStun ? "on" : ""}" data-act="tachold" title="保留眩暈技能，等敵方蓄力大招時打斷">${s.tactic.holdStun ? "✔ " : ""}留暈斷招</button>
+      </div>
+    </div>`;
+  }
+
+  private ctlHtml = "";
+  private hudBattleBar(): void {
+    const s = this.se.state;
+    const left = quickClaimsLeft(s, this.clock());
+    this.hudSynergy();
+    const cb = document.getElementById("chbar");
+    if (cb) {
+      const ch = this.se.challenge;
+      const wbf = !!ch && ch.title.startsWith("世界王");
+      const h = ch ? `<b>${esc(ch.title)}</b>${wbf ? `<span id="wbscore" class="wbscore"></span>` : ""}<button data-act="giveup" class="small danger">放棄</button>` : "";
+      if (cb.dataset.h !== h) { cb.dataset.h = h; cb.innerHTML = h; cb.style.display = ch ? "flex" : "none"; }
+      // world boss: a live damage counter (its own span, so the 放棄 button is never re-created under the player's finger)
+      const sc = document.getElementById("wbscore");
+      if (sc && wbf) { const b = this.se.battle; sc.textContent = `傷害 ${fmt(b.dmgDealt)}　${Math.max(0, Math.ceil(b.limit - b.t))}s`; }
+    }
+    const ctl = document.getElementById("ctl");
+    if (ctl) {
+      const h = this.se.challenge
+        ? `<button data-act="speed" title="切換戰鬥倍速">×${this.speed}</button><button data-act="autocast" class="${this.se.autoCast ? "on" : ""}">${this.se.autoCast ? "自動技" : "手動技"}</button>`
+        : `<button data-act="speed" title="切換戰鬥倍速">×${this.speed}</button>
+           <button data-act="auto" class="${s.autoPush ? "on" : ""}" title="自動往下一關推進">${s.autoPush ? "推關" : "刷關"}</button>
+           <button data-act="autocast" class="${this.se.autoCast ? "on" : ""}" title="自動施放主動技能">${this.se.autoCast ? "自動技" : "手動技"}</button>
+           <button data-act="fx" class="icon-ctl ${this.view.effects ? "on" : ""}" title="切換華麗特效演出">${this.view.effects ? "✦" : "✧"}</button>
+           ${!s.autoPush ? `<button data-act="challenge" class="primary">挑戰 ${s.cleared + 1}</button>` : ""}
+           <button data-act="quick" class="gold" ${quickUnlocked(s) ? "" : "disabled"} title="${quickUnlocked(s) ? "領取 2 小時 100% 放置收益" : `通關第 ${B.quickMinStage} 關開放巡遊`}">${quickUnlocked(s) ? `巡遊 ${left}/${quickMax(s, this.clock())}` : `巡遊 🔒${B.quickMinStage}`}</button>
+           ${left > 1 && quickUnlocked(s) ? `<button data-act="quickall" class="gold" title="一次領完所有巡遊">全領</button>` : ""}
+           ${this.root.dataset.focus === "1" ? `<button data-act="oneclickgrow" class="primary">⚡ 養成</button><button data-act="oneclickdaily" class="gold">☀ 日常</button>` : ""}`;
+      if (this.ctlHtml !== h) { this.ctlHtml = h; ctl.innerHTML = h; }
+    }
+    const slots = document.getElementById("slots");
+    if (slots) {
+      const h = s.team.map((id, i) => {
+        if (!id) return `<div class="slot empty" data-act="slotpick" data-id="${i}"><div class="ph" style="--c:#444">＋</div><span>空位</span></div>`;
+        const d = heroById.get(id)!; const hh = s.heroes[id]!;
+        return `<div class="slot rar-${d.rarity}" style="--fc:${FACTION_COLOR[d.faction]}" data-act="slotpick" data-id="${i}"><span class="slv">Lv${hh.level}</span><div class="spic">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}</div><span class="snm">${d.name.slice(0, 5)}</span></div>`;
+      }).join("");
+      if (slots.dataset.h !== h) { slots.dataset.h = h; slots.innerHTML = h; }
+    }
+    const lg = document.getElementById("log");
+    if (lg) lg.innerHTML = this.log.length ? this.log.map((x) => `<div>${x}</div>`).join("") : `擊敗敵人獲得靈石與法器；Boss 關每 10 關。`;
+  }
+
+  private synHtml = "";
+  /** resonance / pair chips under the team slots, plus this stage's affix */
+  private hudSynergy(): void {
+    const box = document.getElementById("syn"); if (!box) return;
+    const s = this.se.state, b = this.se.battle;
+    const all = synergies(s.team), on = all.filter((x) => x.active);
+    const aff = b.affix;
+    const html = `${aff ? `<div class="affix"><b>本關詞條・${aff.name}</b>　${aff.desc}<small>${aff.hint}</small></div>` : ""}
+      <div class="chips">${on.length ? on.map((x) => `<span class="chip2 k-${x.kind}"><b>${x.name}</b>${x.desc}</span>`).join("") : `<span class="meta">還沒有羈絆：同陣營 2 人以上，或湊特定搭檔就會啟動。</span>`}</div>
+      <details><summary>全部羈絆　已啟動 ${on.length}/${all.length}</summary>${all.map((x) => `<div class="syn-row ${x.active ? "on" : ""}"><b>${x.active ? "✔ " : ""}${x.name}</b><span>${x.need}</span><small>${x.desc}</small></div>`).join("")}
+      <div class="meta">戰鬥中：點敵人＝集火；🔻破綻＝被定住、破甲或灼燒的單位，被打多 20%（敵我皆然，我方被灼燒時也一樣，所以要準備淨化）；⚠蓄力中的術士與魔王，用眩暈可以打斷。</div></details>`;
+    if (box.dataset.h === html) return;
+    const open = box.querySelector("details")?.open ?? false;
+    box.dataset.h = html; box.innerHTML = html; this.synHtml = html;
+    if (open) (box.querySelector("details") as HTMLDetailsElement).open = true;
+  }
+
+  // ---------------------------------------------------------------- panels
+  renderPanel(): void {
+    const p = el("#panel");
+    const main = el("#main"); const y = main.scrollTop;
+    const now = this.clock();
+    const s = this.se.state;
+    const subBar = (act: string, cur: string, items: Array<[string, string, boolean?]>) =>
+      `<div class="subtabs">${items.map(([k, n, dot]) => `<button class="subtab ${cur === k ? "on" : ""}" data-act="${act}" data-id="${k}">${n}${dot ? `<i class="dot"></i>` : ""}</button>`).join("")}</div>`;
+
+    let html = "";
+    if (this.tab === "battle") {
+      html = this.pBattle();
+    } else if (this.tab === "roster") {
+      html = subBar("rostersub", this.rosterSub, [["heroes", "神明"], ["form", "佈陣"], ["gear", "法器"], ["pets", "神獸坐騎"]])
+        + ({ heroes: () => this.pHeroes(), form: () => this.pFormation(), gear: () => this.pGear(), pets: () => this.pPets() }[this.rosterSub])();
+    } else if (this.tab === "trial") {
+      const mDot = hasClaimable(this.se, now), sDot = stratDot(this.se);
+      html = subBar("trialsub", this.trialSub, [["mode", "副本挑戰", mDot], ["strat", "洞天謀略", sDot]])
+        + (this.trialSub === "mode" ? renderChallenge(this.se, now, this.ps) : renderStrategy(this.se, now, this.st));
+    } else if (this.tab === "summon") {
+      const mDot = mallDot(this.se, now);
+      html = subBar("summonsub", this.summonSub, [["gacha", "天命祈願", s.ticket >= 10], ["shop", "靈石坊"], ["mall", "仙玉閣", mDot]])
+        + (this.summonSub === "gacha" ? this.pSummon() : this.summonSub === "shop" ? this.shopCard() : renderMall(this.se, now, this.ms));
+    } else {
+      html = subBar("archivesub", this.archiveSub, [["codex", "圖鑑成就", hasReadyGoal(s)], ["prestige", "輪迴天命", canPrestige(s)]])
+        + (this.archiveSub === "codex" ? this.pCodex() : this.pPrestige());
+    }
+    p.innerHTML = html;
+    if (this.tab === "trial" && this.trialSub === "strat") { this.stratSigV = stratSig(this.se, now); stratTick(p, now); }
+    main.scrollTop = y;
+    if (this.tab === "battle") this.hudBattleBar();
+  }
+
+  private gearName(g: GearItem): string {
+    return `${B.tierNames[g.tier]}・${setById.get(g.set)!.items[g.slot]}`;
+  }
+
+  private pHeroes(): string {
+    const s = this.se.state;
+    const sorted = [...HEROES].sort((a, b) => Number(!!s.heroes[b.id]) - Number(!!s.heroes[a.id]) || ["SSR", "SR", "R"].indexOf(a.rarity) - ["SSR", "SR", "R"].indexOf(b.rarity));
+    const top = `<div class="card"><div class="bar" style="padding-top:0"><button class="primary grow" data-act="growteam">⚡ 出戰隊伍升級</button><button class="small" data-act="growall">全部升級</button></div></div>`;
+    return top + sorted.map((d) => {
+      const h = s.heroes[d.id];
+      const color = FACTION_COLOR[d.faction];
+      const badges = `<span class="badge b-${d.rarity}">${d.rarity}</span><span class="badge f-${d.faction}">${FACTION_NAME[d.faction]}</span><span class="badge b-role">${ROLE_NAME[d.role]}</span>`;
+      if (!h) return `<div class="card hero-card rar-${d.rarity}"><div class="hero-row locked" style="--fc:${color}"><div class="hava">${pic("heroes", d.id, d.name, color)}</div><div><b>${d.name}</b><div class="meta">${badges}</div><div class="meta">未獲得・於「祈願」召請</div></div></div></div>`;
+      const st = heroStats(s, d.id);
+      const open = this.expandedHero === d.id;
+      const stars = "★".repeat(Math.min(5, h.star));
+      let detail = "";
+      if (open) {
+        const act = skillById.get(d.active)!; const pas = skillById.get(d.passive)!;
+        const need = h.star < B.maxStar ? (B.starShards[h.star] as number) : 0;
+        detail = `
+          <div class="hero-showcase" style="--fc:${color}">
+            <div class="hs-art">${pic("heroes", d.id, d.name, color)}</div>
+            <div class="hs-info">
+              <div class="hs-lore">${esc(d.lore)}</div>
+              <div class="kv"><span>生命 <b>${fmt(st.hp)}</b></span><span>攻擊 <b>${fmt(st.atk)}</b></span><span>防禦 <b>${fmt(st.def)}</b></span><span>速度 <b>${st.spd}</b></span>
+                <span>暴擊 <b>${(st.crit * 100).toFixed(0)}%</b></span><span>暴傷 <b>${(st.critDmg * 100).toFixed(0)}%</b></span></div>
+            </div>
+          </div>
+          <div class="skill">${pic("skills", act.id, act.name, color)}<div><b>${act.name}</b> <small class="meta">主動・${act.cd}s</small><br>${act.desc}</div></div>
+          <div class="skill">${pic("skills", pas.id, pas.name, color)}<div><b>${pas.name}</b> <small class="meta">被動</small><br>${pas.desc}</div></div>
+          <div class="skill">${pic("skills", `basic_${d.id}`, d.basic, color)}<div><b>${d.basic}</b> <small class="meta">普攻</small></div></div>
+          <div class="pickrow">
+            <button data-act="lvup" data-id="${d.id}" class="small">升級 (${fmt(B.levelCost(h.level))})</button>
+            <button data-act="lvup10" data-id="${d.id}" class="small">×10</button>
+            <button data-act="growhero" data-id="${d.id}" class="small primary">⚡ 滿育</button>
+            <button data-act="rank" data-id="${d.id}" class="small">進階 (${h.rank >= B.maxRank ? "滿" : fmt(B.rankCostDew(h.rank)) + "露"})</button>
+            <button data-act="star" data-id="${d.id}" class="small">升星 (${h.shards}/${need || "滿"})</button>
+          </div>`;
+      }
+      return `<div class="card hero-card rar-${d.rarity} ${open ? "open" : ""}"><div class="hero-row" style="--fc:${color}" data-act="expand" data-id="${d.id}"><div class="hava">${pic("heroes", d.id, d.name, color)}</div>
+        <div style="flex:1;min-width:0"><div class="hname-line"><b>${d.name}</b>${s.team.includes(d.id) ? `<span class="inteam">出戰</span>` : ""}</div>
+        <div class="meta">${badges} <span class="hstars">${stars}</span></div>
+        <div class="meta">Lv ${h.level}/${levelCap(h)} ・ 境界 ${h.rank} ・ 戰力 ${fmt(Math.round(st.hp * 0.2 + st.atk * 2.4 + st.def * 1.5))}</div></div></div>${detail}</div>`;
+    }).join("");
+  }
+
+  private pSummon(): string {
+    const s = this.se.state;
+    const c = pullChances(s);
+    const g = B.gacha;
+    const pool = (r: string) => HEROES.filter((h) => h.rarity === r).map((h) => h.name).join("、");
+    const featuredIds = ["h_yujian", "h_chiyan", "h_yaochi", "h_fenyu"];
+    const feat = featuredIds.map((id) => heroById.get(id)!).filter(Boolean);
+    return `<div class="card gacha-banner">
+        <div class="gb-art">${feat.map((h) => `<img src="${art("heroes", h.id)}" alt="${esc(h.name)}" title="${esc(h.name)}">`).join("")}</div>
+        <div class="gb-overlay">
+          <div class="gb-tag">天命召請・諸神降世</div>
+          <h3>萬象仙神祈願壇</h3>
+          <div class="gb-stats"><span>持有天命符 <b>${s.ticket}</b></span><span>保底 <b>${s.gacha.sinceSSR}/${g.hardPity}</b></span><span>SSR <b>${(c.ssr * 100).toFixed(1)}%</b></span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="pity"><i style="width:${Math.min(100, ((s.gacha.sinceSSR + 1) / g.hardPity) * 100)}%"></i></div>
+        <div class="bar big1"><button class="primary grow" data-act="pull1" ${s.ticket < 1 ? "disabled" : ""}>單抽（1 符）</button><button class="gold grow" data-act="pull10" ${s.ticket < 10 ? "disabled" : ""}>✨ 十連祈願</button></div>
+        <div class="bar"><button class="small grow" data-act="pullall" ${s.ticket < 1 ? "disabled" : ""}>⚡ 一次用光（${Math.min(100, s.ticket)} 抽）</button></div>
+        <details class="compact-det" style="margin-top:8px"><summary>機率與神明卡池（累計 ${s.gacha.total} 抽）</summary>
+          <div class="meta" style="margin-top:6px">第 ${g.hardPity} 抽必得 SSR；每 ${g.srGuaranteeEvery} 抽必得 SR；重複自動轉碎片（R ${B.dupShards.R}／SR ${B.dupShards.SR}／SSR ${B.dupShards.SSR}）。</div>
+          <div class="meta" style="margin-top:6px"><span class="badge b-SSR">SSR</span> ${pool("SSR")}<br><span class="badge b-SR">SR</span> ${pool("SR")}<br><span class="badge b-R">R</span> ${pool("R")}</div>
+        </details>
+      </div>`;
+  }
+
+  /** 商店: the gold sink — gold buys dew / tickets / gear, a few per day */
+  private shopCard(): string {
+    const s = this.se.state; const now = this.clock();
+    if (!shopUnlocked(s)) return `<div class="card"><h3>商店</h3><div class="meta">通關第 5 關後開放：把閒置靈石換成仙露、天命符和法器，每日限購。</div></div>`;
+    const rows = SHOP.map((it) => {
+      const left = leftToday(s, now, it); const price = itemPrice(s, it);
+      return `<div class="shoprow"><div><b>${it.name}</b><div class="meta">${it.desc}　今日剩 ${left}/${it.limit}</div></div>
+        <button class="small ${s.gold >= price && left ? "gold" : ""}" data-act="shopbuy" data-id="${it.id}" ${left && s.gold >= price ? "" : "disabled"}>${left ? `${fmt(price)} 靈石` : "售完"}</button></div>`;
+    }).join("");
+    const any = SHOP.some((it) => leftToday(s, now, it) > 0 && s.gold >= itemPrice(s, it));
+    return `<div class="card"><h3>商店</h3><div class="meta">靈石 ${fmt(s.gold)}　價格依你的放置收益浮動，每天 UTC 0 點（台灣 08:00）重置限購。</div>${rows}
+      <div class="bar big1"><button class="gold grow" data-act="shopall" ${any ? "" : "disabled"}>⚡ 一鍵購買</button></div></div>`;
+  }
+
+  private pGear(): string {
+    const s = this.se.state;
+    const eqUids = new Set(Object.values(s.equipped).flatMap((m) => Object.values(m)));
+    const items = s.gear.filter((g) => this.gearFilter === "all" || g.slot === this.gearFilter)
+      .sort((a, b) => b.tier - a.tier || b.level - a.level);
+    const sel = s.gear.find((g) => g.uid === this.selGear) ?? null;
+    const team = s.team.filter(Boolean) as string[];
+    const eqRow = team.map((id) => {
+      const d = heroById.get(id)!;
+      return `<div class="meta">${d.name}：${GEAR.slots.map((sl) => {
+        const uid = s.equipped[id]?.[sl]; const g = uid != null ? s.gear.find((x) => x.uid === uid) : null;
+        return g ? `<span class="badge" style="background:var(--${["r", "r", "sr", "sr", "ssr"][g.tier]})">${GEAR.slotNames[sl]}${B.tierNames[g.tier]}+${g.level}</span>` : `<span class="badge" style="background:#444;color:#aaa">${GEAR.slotNames[sl]}空</span>`;
+      }).join("")}</div>`;
+    }).join("");
+    let detail = "";
+    if (sel) {
+      const cost = B.gearLevelCost(sel.tier, sel.level);
+      const maxed = sel.level >= B.gearLevelCap(sel.tier);
+      detail = `<div class="card"><h3>${this.gearName(sel)} +${sel.level}</h3>
+        <div class="meta">${setById.get(sel.set)!.name}套裝・${GEAR.slotNames[sel.slot]}　主屬性 ${STAT_NAME[B.gearSlotMain[sel.slot]]} +${(gearMainValue(sel) * 100).toFixed(1)}%　等級上限 ${B.gearLevelCap(sel.tier)}</div>
+        <div class="pickrow"><button class="small" data-act="gup" ${maxed ? "disabled" : ""}>強化（${fmt(cost)} 靈石）</button>
+        <button class="small primary" data-act="gupmax" ${maxed ? "disabled" : ""}>強化到上限</button>
+        <button class="small" data-act="gsmelt" ${eqUids.has(sel.uid) ? "disabled" : ""}>分解（+${fmt(smeltGold(sel))}）</button></div>
+        <div class="pickrow">${team.map((id) => `<button class="small" data-act="gequip" data-id="${id}">裝備給 ${heroById.get(id)!.name.slice(0, 4)}</button>`).join("")}</div></div>`;
+    }
+    const merges = GEAR.slots.map((sl) => {
+      const row = [0, 1, 2, 3].map((t) => {
+        const n = s.gear.filter((g) => g.slot === sl && g.tier === t && !eqUids.has(g.uid)).length;
+        return `<button class="small" data-act="gmerge" data-id="${sl}:${t}" ${n < B.gearMergeCount ? "disabled" : ""}>${B.tierNames[t]}→${B.tierNames[t + 1]} ${n}/${B.gearMergeCount}</button>`;
+      }).join("");
+      return `<div class="meta">${GEAR.slotNames[sl]}合成</div><div class="pickrow">${row}</div>`;
+    }).join("");
+    return `<div class="card"><h3>法器　${s.gear.length}/${B.gearCap}</h3>${eqRow}
+      <div class="bar"><button class="gold small" data-act="gauto">一鍵最佳裝備</button><button class="primary small" data-act="gwornup">穿戴全強化</button><button class="small" data-act="gmergeall">一鍵合成</button></div>
+      <div class="bar"><span class="meta">批量分解（不含穿戴中）：</span>${[0, 1, 2].map((t) => `<button class="small" data-act="gsmeltbulk" data-id="${t}">${B.tierNames[t]}以下</button>`).join("")}</div>
+      <div class="bar">
+      ${(["all", ...GEAR.slots] as const).map((f) => `<button class="small ${this.gearFilter === f ? "primary" : ""}" data-act="gfilter" data-id="${f}">${f === "all" ? "全部" : GEAR.slotNames[f]}</button>`).join("")}</div></div>
+      ${detail}
+      <div class="grid">${items.map((g) => `<div class="item t${g.tier} ${g.uid === this.selGear ? "sel" : ""}" data-act="gsel" data-id="${g.uid}">
+        ${pic("gear", `${g.set}_${g.slot}`, GEAR.slotNames[g.slot])}<span class="lv">+${g.level}</span>${setById.get(g.set)!.name}${eqUids.has(g.uid) ? " ✔" : ""}</div>`).join("") || `<div class="meta" style="grid-column:1/-1">還沒有法器。擊敗敵人有機率掉落，離線也會累積。</div>`}</div>
+      <div class="card"><h3>合成</h3>${merges}<div class="meta">3 件同部位同階（未裝備）合成 1 件高一階隨機套裝。2 件同套 +5% 增傷，4 件同套 +10% 攻擊／生命。</div></div>`;
+  }
+
+  private pPets(): string {
+    const s = this.se.state;
+    const pa = petAura(s);
+    const pets = PETS.map((p) => {
+      const st = s.pets[p.id];
+      if (!st) return `<div class="card"><div class="hero-row locked">${pic("pets", p.id, p.name, "#c9a")}<div><b>${p.name}</b><div class="meta">通關第 ${p.unlock.stage} 關解鎖</div></div></div></div>`;
+      const extra = Math.floor(st.level / B.petStarEvery);
+      const v = p.base * (1 + B.petLevelGain * (st.level - 1)) * (1 + B.petStarGain * extra);
+      return `<div class="card"><div class="hero-row">${pic("pets", p.id, p.name, "#c9a")}<div style="flex:1"><b>${p.name}</b> ${s.activePet === p.id ? "【出戰】" : ""}
+        <div class="meta">熟練度 Lv ${st.level}/${B.petMaxLevel}　額外星 ${extra}/5（每 ${B.petStarEvery} 級）</div>
+        <div class="meta">光環：${STAT_NAME[p.aura]} +${(v * 100).toFixed(1)}%</div>
+        <div class="skill">${pic("skills", `pet_${p.id}`, p.skill.name, "#c9a")}<div><b>${p.skill.name}</b>（每 ${p.skill.cd}s）</div></div></div></div>
+        <div class="pickrow"><button class="small" data-act="petup" data-id="${p.id}">培養（${B.petLevelCostDew(st.level)} 仙露）</button>
+        <button class="small" data-act="petuse" data-id="${p.id}" ${s.activePet === p.id ? "disabled" : ""}>出戰</button></div></div>`;
+    }).join("");
+    const mounts = MOUNTS.map((m) => {
+      const st = s.mounts[m.id];
+      if (!st) return `<div class="card"><div class="hero-row locked">${pic("mounts", m.id, m.name, "#9cd")}<div><b>${m.name}</b><div class="meta">通關第 ${m.unlock.stage} 關解鎖</div></div></div></div>`;
+      const v = B.mountBase + B.mountPerLevel * (st.level - 1);
+      return `<div class="card"><div class="hero-row">${pic("mounts", m.id, m.name, "#9cd")}<div style="flex:1"><b>${m.name}</b>
+        <div class="meta">Lv ${st.level}/${B.mountMaxLevel}　全隊攻擊／防禦／生命 +${(v * 100).toFixed(1)}%</div></div></div>
+        <div class="pickrow"><button class="small" data-act="mountup" data-id="${m.id}">升級（${B.mountLevelCostDew(st.level)} 仙露）</button></div></div>`;
+    }).join("");
+    return `<div class="card"><h3>神獸</h3><div class="meta">${pa ? `目前光環：${STAT_NAME[pa.stat]} +${(pa.value * 100).toFixed(1)}%` : "通關第 10 關解鎖第一隻神獸"}。仙露來自通關與離線。</div>
+      <div class="bar"><button class="primary grow" data-act="growpets">⚡ 神獸一鍵升級</button><button class="primary grow" data-act="growmounts">⚡ 坐騎一鍵升級</button></div></div>${pets}
+      <div class="card"><h3>坐騎（全部坐騎加成疊加：${(mountBonus(s) * 100).toFixed(1)}%）</h3></div>${mounts}`;
+  }
+
+  /** 圖鑑・成就: progress bars read straight from the save; one button claims everything that is finished */
+  private pCodex(): string {
+    const s = this.se.state;
+    const ready = readyGoals(s).length;
+    const claimedCx = GOALS.filter((g) => g.group === "codex" && isClaimed(s, g.id)).length, totalCx = GOALS.filter((g) => g.group === "codex").length;
+    const row = (g: Goal) => {
+      const cur = goalProgress(s, g), done = isClaimed(s, g.id), can = !done && cur >= g.need;
+      return `<div class="goal ${done ? "done" : can ? "ready" : ""}"><div class="gtxt"><b>${esc(g.name)}</b><div class="meta">${esc(g.desc)}　<span class="rw">${esc(rewardLine(g.reward).join("　"))}${g.group === "codex" ? `　攻血 +${(CODEX_BONUS_PER * 100).toFixed(2)}%` : ""}</span></div>
+        <div class="gbar"><i style="width:${Math.min(100, (cur / g.need) * 100)}%"></i></div></div>
+        <div class="gside"><span class="meta">${fmt(Math.min(cur, g.need))}/${fmt(g.need)}</span>${done ? `<span class="tick">✔ 已領</span>` : `<button class="small ${can ? "gold" : ""}" data-act="goalclaim" data-id="${g.id}" ${can ? "" : "disabled"}>領取</button>`}</div></div>`;
+    };
+    const sections = (group: Goal["group"]) => {
+      const secs: string[] = []; for (const g of GOALS) if (g.group === group && !secs.includes(g.section)) secs.push(g.section);
+      return secs.map((sec) => `<div class="card"><h3>${esc(sec)}</h3>${GOALS.filter((g) => g.group === group && g.section === sec).map(row).join("")}</div>`).join("");
+    };
+    return `<div class="card"><h3>圖鑑・成就</h3>
+      <div class="meta">神明圖鑑：集齊同門神明領獎勵，每領一項全隊永久攻擊／生命 +${(CODEX_BONUS_PER * 100).toFixed(2)}%（目前 +${(codexBonus(s) * 100).toFixed(2)}%，已領 ${claimedCx}/${totalCx}；輪迴不會歸零）。妖物圖鑑與成就只給資源；成就看歷史紀錄（舊存檔也算），妖物擊殺數從 v6 起累計。</div>
+      <div class="bar big1"><button class="gold grow" data-act="goalall" ${ready ? "" : "disabled"}>⚡ 一鍵領取（${ready} 項）</button></div></div>
+      <div class="sechead">神明圖鑑</div>${sections("codex")}<div class="sechead">妖物圖鑑</div>${sections("bestiary")}<div class="sechead">成就</div>${sections("achieve")}`;
+  }
+
+  private pPrestige(): string {
+    const s = this.se.state;
+    const talents = TALENTS.map((t) => {
+      const lv = s.prestige.talents[t.id] ?? 0;
+      return `<div class="talent"><div><b>${t.name}</b> Lv${lv}/${t.max}<div class="meta">${t.desc}</div></div>
+        <button class="small" data-act="talent" data-id="${t.id}" ${lv >= t.max ? "disabled" : ""}>${lv >= t.max ? "滿" : `${B.talentCost(lv)} 道果`}</button></div>`;
+    }).join("");
+    const rate = idleRatePerHour(s, Math.max(1, s.cleared));
+    return `<div class="card" style="padding:0;overflow:hidden">
+      <div class="mode-hero" style="background-image:url('${art("ui", "logo")}')"><span>破境飛昇・永久道果</span><h3>輪迴・渡劫重修</h3></div>
+      <div style="padding:10px 12px 12px">
+      <div class="meta">通關第 ${B.prestigeMinStage} 關後可輪迴：保留神明、星級、法器、神獸與坐騎，獲得道果強化永久「天命」。<br>
+      道果之力：全隊攻血靈石 +${(daoPower(s) * 100).toFixed(0)}% ・ 輪迴可得 <b style="color:var(--gold)">${pendingDao(s)}</b> 道果（已輪迴 ${s.prestige.count} 次）。</div>
+      <div class="bar"><button class="primary grow" data-act="prestige" ${canPrestige(s) ? "" : "disabled"}>輪迴重修</button></div></div></div>
+      <div class="card"><h3>天命（持有道果 ${s.dao}）</h3><div class="bar"><button class="primary grow" data-act="talentall" ${s.dao < 1 ? "disabled" : ""}>⚡ 一鍵購買天命（輪流升級）</button></div>${talents}</div>
+      <div class="card"><h3>離線收益</h3><div class="meta">離線上限 ${offlineCapHours(s)} 小時，效率 ${B.offlineEfficiency * 100}%。每小時約：靈石 ${fmt(rate.gold)}、仙露 ${rate.dew}、天命符 ${rate.ticket.toFixed(1)}、法器 ${rate.gear} 件。快速巡遊一次 = ${B.quickClaimHours} 小時（以 100% 效率結算，不受離線效率影響；每日 ${quickMax(s, this.clock())} 次）。</div></div>`;
+  }
+
+  // ---------------------------------------------------------------- 佈陣 (formation)
+  private fmSel: number | null = null;
+  private dragAt = -1e9;
+
+  /** where seat i is drawn on the board, in % of the board (front row on the right, facing the enemy) */
+  private seatXY(i: number): { x: number; y: number; depth: number | null } {
+    const f = formationOf(this.se.state.formation);
+    if (!f.pos) return { x: 84 - i * 17, y: 50, depth: null };
+    const p = f.pos[i] as { depth: number; lane: number };
+    return { x: [76, 47, 18][p.depth] as number, y: 20 + p.lane * 27, depth: p.depth };
+  }
+
+  private pFormation(): string {
+    const s = this.se.state; const f = formationOf(s.formation);
+    const cards = FORMATIONS.map((fm) => {
+      const open = isUnlocked(s, fm);
+      return `<button class="fm-card ${fm.id === f.id ? "on" : ""} ${open ? "" : "lock"}" data-act="fmset" data-id="${fm.id}"><b>${fm.name}</b><small>${open ? esc(fm.tip) : `🔒 通關第 ${fm.unlock} 關`}</small></button>`;
+    }).join("");
+    const nodes = [0, 1, 2, 3, 4].map((i) => {
+      const id = s.team[i] ?? null; const d = id ? heroById.get(id) : null; const { x, y, depth } = this.seatXY(i);
+      const fit = d && f.pos && roleFit(d.role, depth as number);
+      return `<div class="node ${d ? "has" : ""} ${f.pos && i === f.eye ? "eye" : ""} ${this.fmSel === i ? "sel" : ""}" data-act="fmnode" data-id="${i}" style="left:${x}%;top:${y}%">
+        ${f.pos && i === f.eye ? `<span class="eyeb">陣眼</span>` : ""}${d ? pic("heroes", d.id, d.name, FACTION_COLOR[d.faction]) : "＋"}
+        <span class="tag">${d ? esc(d.name.slice(0, 4)) : "空位"}${fit ? " ✓" : ""}</span></div>`;
+    }).join("");
+    const cols = f.pos ? [["前排", 76], ["中排", 47], ["後排", 18]].map(([n, x]) => `<span class="col-l" style="left:${x}%">${n}</span>`).join("") : `<span class="col-l" style="left:50%">依序站位：前方為前排，末 1～2 位為後排</span>`;
+    const report = s.team.map((id, i) => {
+      if (!id) return "";
+      const d = heroById.get(id)!; const m = seatMods(f, i, d.role);
+      return `<div class="meta"><b>${esc(d.name)}</b>（${ROLE_NAME[d.role]}）${f.pos ? `：${esc(describeMods(m.mods) || "沒有加成")}${m.notes.length ? `<br><small>${m.notes.map(esc).join("・")}</small>` : ""}` : ""}</div>`;
+    }).join("");
+    const inTeam = new Set(s.team);
+    const bench = Object.keys(s.heroes).map((id) => {
+      const d = heroById.get(id)!;
+      return `<div class="item ${inTeam.has(id) ? "used" : ""}" data-act="fmbench" data-id="${id}">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}${esc(d.name.slice(0, 4))}<br>${ROLE_NAME[d.role]}</div>`;
+    }).join("");
+    const selHero = this.fmSel != null && s.team[this.fmSel];
+    return `<div class="fmwrap"><div class="fmhead"><h3>佈陣：${f.name}</h3><div class="pickrow"><button class="small primary" data-act="fmarr">一鍵最佳站位</button>${selHero ? `<button class="small" data-act="fmoff">移出</button>` : ""}</div></div>
+      <div class="board ${f.pos ? "" : "flat"}">${cols}<span class="enemy-hint">敵 方</span>${nodes}</div>
+      <div class="meta fmhint">點一個座位再點另一個（或拖曳）互換；點下方神明放進選中的座位。✓＝站得適合自己的職責。</div>
+      <div class="meta">${esc(f.desc)}</div>
+      <div class="fm-list">${cards}</div>
+      <div class="sub">站位效果</div>${report}
+      <div class="sub">神明（灰色＝已在隊伍）</div><div class="bench">${bench}</div></div>`;
+  }
+
+  private fmApply(change: () => { ok: boolean; msg?: string }, okMsg?: string): void {
+    const before = this.se.state.team.join("|");
+    const r = change();
+    if (!r.ok) { this.toast((r as { msg: string }).msg); return; }
+    this.fmSel = null;
+    if (this.se.state.team.join("|") === before) { this.renderPanel(); return; }
+    if (okMsg) this.toast(okMsg);
+    if (this.se.challenge) this.toast("挑戰進行中：新站位從下一場開始生效");
+    this.se.restartBattle(); this.afterAct();
+  }
+
+  /** drag a hero from one seat onto another seat of the board */
+  private bindDrag(): void {
+    document.addEventListener("pointerdown", (e) => {
+      const n = (e.target as HTMLElement).closest(".node.has") as HTMLElement | null;
+      if (!n || e.button > 0) return;
+      const from = Number(n.dataset.id); const sx = e.clientX, sy = e.clientY; const pid = e.pointerId;
+      let ghost: HTMLElement | null = null;
+      const move = (m: PointerEvent) => {
+        if (m.pointerId !== pid) return;
+        if (!ghost && Math.hypot(m.clientX - sx, m.clientY - sy) > 8) {
+          ghost = n.cloneNode(true) as HTMLElement; ghost.classList.add("ghost"); ghost.removeAttribute("data-act");
+          ghost.style.left = ""; ghost.style.top = ""; document.body.appendChild(ghost);
+        }
+        if (!ghost) return;
+        ghost.style.left = `${m.clientX - 32}px`; ghost.style.top = `${m.clientY - 38}px`;
+        document.querySelectorAll(".node.drop").forEach((x) => x.classList.remove("drop"));
+        (document.elementFromPoint(m.clientX, m.clientY)?.closest(".node") as HTMLElement | null)?.classList.add("drop");
+      };
+      const up = (u: PointerEvent) => {
+        if (u.pointerId !== pid) return;
+        window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+        document.querySelectorAll(".node.drop").forEach((x) => x.classList.remove("drop"));
+        if (!ghost) return;
+        ghost.remove(); this.dragAt = performance.now();
+        if (u.type === "pointercancel") return; // a cancelled gesture never swaps
+        const to = document.elementFromPoint(u.clientX, u.clientY)?.closest(".node") as HTMLElement | null;
+        if (to && Number(to.dataset.id) !== from) this.fmApply(() => swapTeamSlots(this.se.state, from, Number(to.dataset.id)));
+      };
+      window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+    });
+  }
+
+  // ---------------------------------------------------------------- actions
+  private onClick(e: MouseEvent): void {
+    if (performance.now() - this.dragAt < 350) return; // the click that ends a drag
+    const t = (e.target as HTMLElement).closest("[data-act]") as HTMLElement | null;
+    if (!t) { if ((e.target as HTMLElement).classList.contains("modal")) this.closeModal(); return; }
+    const act = t.dataset.act!; const id = t.dataset.id ?? "";
+    const s = this.se.state;
+    const res = (r: { ok: boolean; msg?: string }, okMsg?: string) => { if (!r.ok) this.toast((r as { msg: string }).msg); else if (okMsg) this.toast(okMsg); this.afterAct(); };
+    switch (act) {
+      case "tab": this.setTab(id as Tab); break;
+      case "rostersub": this.rosterSub = id as RosterSub; this.renderPanel(); break;
+      case "trialsub": this.trialSub = id as TrialSub; this.renderPanel(); break;
+      case "summonsub": this.summonSub = id as SummonSub; this.root.querySelector("#mallbtn")?.classList.toggle("on", this.summonSub === "mall"); this.renderPanel(); break;
+      case "archivesub": this.archiveSub = id as ArchiveSub; this.renderPanel(); break;
+      case "focus": if (t.closest("#modal")) this.closeModal(); this.setFocus(this.root.dataset.focus !== "1"); break;
+      case "speed": this.speed = this.speed >= (perks(s).speed4 ? 4 : 3) ? 1 : this.speed + 1; this.hudBattleBar(); break;
+      case "riftopen": if (t.closest("#modal")) this.closeModal(); if (this.root.dataset.focus === "1") this.setFocus(false); this.ps.sub = "rift"; this.setTab("mode"); break;
+      case "autocast": this.se.autoCast = !this.se.autoCast; this.se.battle.autoCast = this.se.autoCast; this.hudBattleBar(); break;
+      case "fx": this.view.effects = !this.view.effects; this.hudBattleBar(); break;
+      case "auto": s.autoPush = !s.autoPush; if (s.autoPush && s.stage <= s.cleared) { challengeNext(s); this.se.restartBattle(); } this.afterAct(); break;
+      case "challenge": challengeNext(s); this.se.restartBattle(); this.afterAct(); break; // afterAct redraws the puzzle card for the new stage
+      case "quick": {
+        const r = claimQuick(s, this.clock(), this.se.rng);
+        if (r.ok) this.showOffline(r.value, "快速巡遊"); else this.toast(r.msg);
+        this.afterAct(); break;
+      }
+      case "fmset": {
+        const was = s.formation; const r = setFormation(s, id);
+        if (r.ok && was !== id) { this.fmSel = null; this.toast(`陣法：${formationOf(id).name}`); this.se.restartBattle(); this.afterAct(); } else if (!r.ok) this.toast(r.msg);
+        break;
+      }
+      case "fmnode": {
+        const i = Number(id);
+        if (this.fmSel === null || this.fmSel === i) { this.fmSel = this.fmSel === i ? null : i; this.renderPanel(); }
+        else { const a = this.fmSel; this.fmApply(() => swapTeamSlots(s, a, i)); };
+        break;
+      }
+      case "fmbench": {
+        const at = this.fmSel ?? s.team.findIndex((x) => !x);
+        if (at < 0) { this.toast("隊伍滿了：先點一個座位，再點要換上的神明"); break; }
+        this.fmApply(() => setTeamSlot(s, at, id)); break;
+      }
+      case "fmoff": if (this.fmSel != null) { const a = this.fmSel; this.fmApply(() => setTeamSlot(s, a, null)); }; break;
+      case "fmarr": this.fmApply(() => arrangeTeam(s), "已排出最佳站位"); break;
+      case "slotpick": this.pickHero(Number(id)); break;
+      case "slotset": { const [slot, hid] = id.split(":"); const r = setTeamSlot(s, Number(slot), hid === "-" ? null : (hid as string)); if (!r.ok) { this.toast(r.msg); break; } this.closeModal(); this.se.restartBattle(); this.afterAct(); break; }
+      case "expand": this.expandedHero = this.expandedHero === id ? null : id; this.renderPanel(); break;
+      case "lvup": res(levelUpHero(s, id)); break;
+      case "lvup10": res(levelUpHero(s, id, 10)); break;
+      case "rank": res(rankUpHero(s, id), "境界突破！"); break;
+      case "star": res(starUpHero(s, id), "升星成功！"); break;
+      case "pull1": this.doSummon(1); break;
+      case "pull10": this.doSummon(10); break;
+      case "gsel": this.selGear = Number(id); this.renderPanel(); break;
+      case "gfilter": this.gearFilter = id as Slot | "all"; this.renderPanel(); break;
+      case "gup": if (this.selGear != null) res(upgradeGear(s, this.selGear)); break;
+      case "gsmelt": if (this.selGear != null) { res(smeltGear(s, this.selGear)); this.selGear = null; this.renderPanel(); } break;
+      case "gequip": if (this.selGear != null) res(equipGear(s, id, this.selGear), "已裝備"); break;
+      case "gauto": { const n = autoEquip(s); this.toast(`已為隊伍裝備 ${n} 件法器`); this.afterAct(); break; }
+      case "gmerge": { const [sl, tier] = id.split(":"); const r = mergeGear(s, sl as Slot, Number(tier), this.se.rng); if (r.ok) this.selGear = r.value.uid; res(r, "合成成功！"); break; }
+      case "petup": res(levelUpPet(s, id)); break;
+      case "petuse": res(setActivePet(s, id), "神獸出戰"); this.se.restartBattle(); break;
+      case "mountup": res(levelUpMount(s, id)); break;
+      case "talent": res(buyTalent(s, id)); break;
+      case "tacfocus": { const r = setTactic(s, { focus: id as FocusPolicy }); if (r.ok) { this.se.battle.tactic = { ...s.tactic }; this.afterAct(); } else this.toast(r.msg); break; }
+      case "tachold": setTactic(s, { holdStun: !s.tactic.holdStun }); this.se.battle.tactic = { ...s.tactic }; this.afterAct(); break;
+      case "goalclaim": { const r = claimGoal(s, id); if (r.ok) this.toast(`<b>領取成功</b>${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}`, 2600, true); else this.toast(r.msg); this.afterAct(); break; }
+      case "goalall": { const r = claimAllGoals(s); this.bulk("一鍵領取", r.ok ? { ok: true, lines: r.lines } as BulkReport : { ok: false, lines: [r.msg] } as BulkReport); break; }
+      case "shopbuy": { const r = buy(s, this.clock(), id, this.se.rng); if (r.ok) this.toast(`<b>購買成功</b>${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}`, 2400, true); else this.toast(r.msg); this.afterAct(); break; }
+      case "shopall": { const r = buyAll(s, this.clock(), this.se.rng); this.bulk("一鍵購買", r.ok ? { ok: true, lines: r.lines } as BulkReport : { ok: false, lines: [r.msg] } as BulkReport); break; }
+      case "growpol": this.growPolicy = id as GrowPolicy; this.renderPanel(); break;
+      case "advchoice": {
+        const r = resolveAdventure(s, id, this.clock(), this.se.rng);
+        if (!r.ok) this.toast(r.msg); else { this.toast(`<b>奇遇抉擇</b>${r.value.map((x) => `<span>${esc(x)}</span>`).join("")}`, 3600, true); this.se.save(); this.se.restartBattle(); this.renderPanel(); }
+        break;
+      }
+      case "oneclickgrow": this.bulk(`一鍵養成（${GROW_POLICY_NAME[this.growPolicy]}）`, oneClickGrow(s, this.growPolicy)); break;
+      case "oneclickdaily": this.bulk("一鍵日常", oneClickDaily(s, this.clock(), this.se.rng)); break;
+      case "growteam": this.bulk("全隊一鍵升級", growHeroes(s, "team")); break;
+      case "growall": this.bulk("全部神明一鍵升級", growHeroes(s, "all")); break;
+      case "growhero": this.bulk("一鍵養成", growHero(s, id)); break;
+      case "pullall": {
+        const { report, results } = summonAll(s, this.se.rng);
+        if (!report.ok) { this.toast(report.lines[0] ?? "天命符不足"); break; }
+        this.showPulls(results, report.lines); this.afterAct(); break;
+      }
+      case "gwornup": this.bulk("穿戴法器強化", upgradeWornGear(s)); break;
+      case "gupmax": if (this.selGear != null) this.bulk("強化到上限", upgradeGearMax(s, this.selGear)); break;
+      case "gmergeall": this.bulk("一鍵合成", mergeAll(s, this.se.rng)); break;
+      case "gsmeltbulk": {
+        const t = Number(id); const pv = smeltPreview(s, t);
+        if (!pv.count) { this.toast("沒有可分解的法器"); break; }
+        if (confirm(`分解 ${pv.count} 件「${B.tierNames[t]}以下」未穿戴法器，得 ${fmt(pv.gold)} 靈石。分解後無法復原，確定？`)) { this.selGear = null; this.bulk("批量分解", smeltBulk(s, t)); }
+        break;
+      }
+      case "growpets": this.bulk("神獸一鍵升級", growPets(s)); break;
+      case "growmounts": this.bulk("坐騎一鍵升級", growMounts(s)); break;
+      case "talentall": this.bulk("一鍵購買天命", buyTalents(s)); break;
+      case "quickall": this.bulk("一鍵巡遊", quickAll(s, this.clock(), this.se.rng)); break;
+      case "prestige":
+        if (confirm(`輪迴後關卡與神明等級重置，可得 ${pendingDao(s)} 道果。確定？`)) {
+          const r = prestige(s); res(r, r.ok ? `輪迴完成，獲得 ${r.value} 道果` : undefined); this.se.restartBattle();
+        }
+        break;
+      case "giveup": if (confirm("放棄挑戰？今日次數不會退還。")) { this.se.abandonChallenge(); } break;
+      case "close": if (performance.now() - this.modalAt > 400) this.closeModal(); break;
+      default: {
+        // a button inside a result box closes the box first, then does its job (e.g. 「下一層」 starts the next fight)
+        if (t.closest("#modal")) this.closeModal();
+        const had = this.se.challenge;
+        if (strategyAct(act, id, {
+          se: this.se, now: this.clock(), st: this.st, toast: (m) => this.toast(m, 2600), confirm: (m) => confirm(m),
+          result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0;grid-template-columns:1fr">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
+          rerender: () => this.afterAct(),
+        })) { if (!had && this.se.challenge && act === "duelgo") this.lastCh = { act, id }; break; }
+        if (mallAct(act, id, {
+          se: this.se, now: this.clock(), ms: this.ms, toast: (m) => this.toast(m),
+          result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
+          rerender: () => this.afterAct(),
+        })) break;
+        challengeAct(act, id, {
+          se: this.se, now: this.clock(), ps: this.ps, toast: (m) => this.toast(m),
+          result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
+          watch: () => { /* the stage is always visible: nothing to switch */ }, rerender: () => this.afterAct(),
+        });
+        if (!had && this.se.challenge && (act === "towergo" || act === "dggo" || act === "arenago")) { this.lastCh = { act, id }; this.afterAct(); }
+        break;
+      }
+    }
+  }
+
+  /** what the player last started, so the result box can offer 「再戰」 and 「下一層」 without a trip back through the menus */
+  private lastCh: { act: string; id: string } | null = null;
+  private challengeResult(r: { won: boolean; title: string; lines: string[]; neutral?: boolean }): void {
+    const s = this.se.state, lc = this.lastCh;
+    const acts: string[] = [];
+    if (lc) {
+      const again = (label: string, a: string, i: string) => acts.push(`<button class="${r.won ? "" : "primary"} grow" data-act="${a}" data-id="${i}">${label}</button>`);
+      if (lc.act === "towergo") {
+        const f = Number(lc.id);
+        if (r.won && f === s.tower.best) acts.push(`<button class="primary grow" data-act="towergo" data-id="${f + 1}">下一層（第 ${f + 1} 層）</button>`);
+        again(r.won ? "重打本層" : "再試一次", "towergo", lc.id);
+      } else if (lc.act === "dggo") {
+        const [d, lvs] = lc.id.split(":"); const lv = Number(lvs);
+        if (r.won && lv === (s.dungeon.cleared[d as string] ?? 0) && lv < B.dungeonLevels) acts.push(`<button class="primary grow" data-act="dggo" data-id="${d}:${lv + 1}">下一層（第 ${lv + 1} 層）</button>`);
+        again("再戰", "dggo", lc.id);
+      } else if (lc.act === "arenago") again("再戰這位", "arenago", lc.id);
+      else if (lc.act === "duelgo") acts.push(`<button class="primary grow" data-act="duelstart">再來一場論道</button>`);
+    }
+    // 秘境: after a fight the run goes on (pick a blessing, choose the next node) — one tap back to the map
+    if (s.rift.run || lc?.act === "riftfight") acts.unshift(`<button class="primary grow" data-act="riftopen">${s.rift.run ? "回到秘境地圖" : "查看秘境"}</button>`);
+    if (this.root.dataset.focus === "1") acts.push(`<button class="grow" data-act="focus">☰ 開啟面板</button>`); // the dock is hidden in 沉浸模式: give a way back to the claim / retry buttons
+    this.modal(`<div class="${r.neutral || r.won ? "res-win" : "res-lose"}">${r.neutral ? "挑 戰 結 束" : r.won ? "勝 利" : "敗 北"}</div><h2 style="text-align:center">${esc(r.title)}</h2>
+      <div class="kv" style="font-size:15px;margin:10px 0;grid-template-columns:1fr">${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`, acts.join(""));
+  }
+
+  private afterAct(): void { this.hud(); this.hudBattleBar(); this.renderPanel(); this.se.save(); }
+
+  /** one tap, one save: show what the bulk action did (or why it did nothing) */
+  private bulk(title: string, r: BulkReport): void {
+    if (!r.ok) { this.toast(r.lines[0] ?? "沒有可做的事"); return; }
+    // 一鍵 results are a non-blocking card (it never steals the next tap); only pulls and confirms use a modal
+    this.toast(`<b>${esc(title)}</b>${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}`, 3600, true);
+    this.afterAct();
+  }
+
+  private doSummon(n: 1 | 10): void {
+    const r = summon(this.se.state, n, this.se.rng);
+    if (!r.ok) { this.toast(r.msg); return; }
+    this.showPulls(r.value);
+    this.afterAct();
+  }
+
+  // ---------------------------------------------------------------- modals
+  private modal(html: string, actions = ""): void {
+    this.closeModal();
+    const m = document.createElement("div");
+    m.className = "modal"; m.id = "modal"; this.modalAt = performance.now();
+    m.innerHTML = `<div class="box">${html}<div class="bar">${actions}<button class="${actions ? "ghost" : "primary"} grow" data-act="close">${actions ? "返回" : "確定"}</button></div></div>`;
+    this.root.appendChild(m);
+  }
+  private closeModal(): void { document.getElementById("modal")?.remove(); }
+
+  private showPulls(list: PullResult[], summary: string[] = []): void {
+    this.modal(`<h2 style="text-align:center">✦ 天命祈願・諸神降臨 ✦</h2>${summary.length ? `<div class="kv" style="margin:6px 0">${summary.map((l) => `<span>${esc(l)}</span>`).join("")}</div>` : ""}<div class="pulls ${list.length === 1 ? "single" : ""}">${list.map((p, i) => {
+      const d = heroById.get(p.heroId)!;
+      return `<div class="pull ${p.rarity}" style="--fc:${FACTION_COLOR[d.faction]};animation-delay:${i * 75}ms"><span class="pr-rar">${p.rarity}</span><div class="pr-art">${pic("heroes", d.id, d.name, FACTION_COLOR[d.faction])}</div><b>${d.name.slice(0, 5)}</b><small>${p.isNew ? "✦ 新神明" : `碎片 +${p.shards}`}</small></div>`;
+    }).join("")}</div>`);
+  }
+
+  private showOffline(r: IdleReward, title: string): void {
+    this.modal(`<h2>${title}</h2><div class="meta">${fmtTime(r.seconds)}的收益${r.capped ? "（已達離線上限）" : ""}</div>
+      <div class="kv" style="font-size:15px;margin:10px 0"><span>靈石 +${fmt(r.gold)}</span><span>仙露 +${fmt(r.dew)}</span><span>天命符 +${r.ticket}</span><span>法器 ×${r.gear}</span></div>
+      ${r.smelted ? `<div class="meta">背包已滿，多餘法器分解得 ${fmt(r.smelted)} 靈石。</div>` : ""}`);
+    this.afterAct();
+  }
+
+  private pickHero(slot: number): void {
+    const s = this.se.state;
+    const owned = Object.keys(s.heroes);
+    const members = s.team.filter(Boolean).length + (s.team[slot] ? 0 : 1);
+    const idx = s.team.slice(0, slot).filter(Boolean).length;
+    const fm = formationOf(s.formation);
+    const isBackRow = fm.pos ? (fm.pos[slot] as { depth: number }).depth === 2 : idx >= members - Math.min(2, Math.floor(members / 2));
+    const nowOn = new Set(synergies(s.team).filter((x) => x.active).map((x) => x.id));
+    const gain = (id: string): string => {
+      const t = [...s.team]; const at = t.indexOf(id); if (at >= 0) t[at] = t[slot] ?? null; t[slot] = id;
+      const names = synergies(t).filter((x) => x.active && !nowOn.has(x.id)).map((x) => x.name.replace(/（.*）/, ""));
+      return names.length ? `<br><small style="color:var(--gold)">＋${names.join("、")}</small>` : "";
+    };
+    this.modal(`<h2>安排第 ${slot + 1} 位（${!isBackRow ? "前排：敵人的近戰攻擊打這裡，可放守護" : "後排：敵方術士會盯上這裡，放輔助與輸出"}）</h2>
+      <div class="meta">${fm.pos ? `目前陣法「${esc(fm.name)}」：座位固定，前後排看座位。` : "自由陣：隊伍不滿 5 人時，最後面的 1~2 位算後排。"}下方金字是放進去會啟動的羈絆。</div>
+      <div class="pickrow"><button class="small" data-act="slotset" data-id="${slot}:-">空位</button></div>
+      <div class="grid" style="padding:8px 0">${owned.map((id) => {
+        const d = heroById.get(id)!;
+        return `<div class="item" data-act="slotset" data-id="${slot}:${id}">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}${d.name.slice(0, 5)}<br>${ROLE_NAME[d.role]}${gain(id)}</div>`;
+      }).join("")}</div>`);
+  }
+
+  private modalAt = 0;
+  private toastT = 0;
+  private codexReady = 0;
+  private cardT = 0;
+  toast(msg: string, ms = 1800, html = false): void {
+    // a result card and a plain message live side by side, so a stage-clear message cannot wipe a one-click summary
+    const id = html ? "toastcard" : "toast";
+    document.getElementById(id)?.remove();
+    const t = document.createElement("div");
+    t.className = html ? "toast card" : "toast"; t.id = id;
+    if (html) t.innerHTML = msg; else t.textContent = msg;
+    this.root.appendChild(t);
+    if (html) { window.clearTimeout(this.cardT); this.cardT = window.setTimeout(() => t.remove(), ms); }
+    else { window.clearTimeout(this.toastT); this.toastT = window.setTimeout(() => t.remove(), ms); }
+  }
+
+  private onVisibility(): void {
+    if (document.visibilityState === "visible") {
+      const r = this.se.catchUp();
+      if (r) this.showOffline(r, "離線歸來");
+    } else {
+      this.wasHidden = true;
+      this.se.save();
+    }
+  }
+}
+
+export { CHAPTERS, STAGES_PER_CHAPTER, enemyById, mountById, petById };

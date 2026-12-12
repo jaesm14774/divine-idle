@@ -1,0 +1,662 @@
+[
+  {
+    "id": "s_chiyan_a",
+    "hero": "h_chiyan",
+    "kind": "active",
+    "name": "焚天怒鎚",
+    "cd": 9,
+    "desc": "怒鎚砸向全場，嘲諷全部敵人 4 秒、自身獲得護盾；這 4 秒內攻擊他的敵人會額外被反彈 30% 傷害（與他被動的反傷疊加）。",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.1
+      },
+      {
+        "type": "taunt",
+        "target": "self",
+        "dur": 4
+      },
+      {
+        "type": "shield",
+        "target": "self",
+        "coef": 0.25,
+        "dur": 6
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "reflect",
+        "value": 0.3,
+        "dur": 4
+      }
+    ],
+    "icon": "a flaming bronze mace smashing downward with a ring of red-gold fire, emblem style"
+  },
+  {
+    "id": "s_chiyan_p",
+    "hero": "h_chiyan",
+    "kind": "passive",
+    "name": "赤燄護體",
+    "desc": "全隊防禦 +8%；自身反彈 15% 所受傷害。",
+    "mods": [
+      {
+        "stat": "def_pct",
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "reflect",
+        "value": 0.15,
+        "scope": "self"
+      }
+    ],
+    "icon": "a red-gold flame shield emblem with a sun in the middle"
+  },
+  {
+    "id": "s_yaochi_a",
+    "hero": "h_yaochi",
+    "kind": "active",
+    "name": "百鳥朝鳳",
+    "cd": 10,
+    "desc": "全隊治療、攻擊 +15%（6 秒），並淨化全隊的眩暈與灼燒（例：被邪咒燒著的隊友立刻解除）。",
+    "effects": [
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 1.0
+      },
+      {
+        "type": "buff",
+        "target": "ally_all",
+        "stat": "atk_pct",
+        "value": 0.15,
+        "dur": 6
+      },
+      {
+        "type": "cleanse",
+        "target": "ally_all"
+      }
+    ],
+    "icon": "a golden phoenix with spread wings surrounded by small birds and pink feathers, emblem style"
+  },
+  {
+    "id": "s_yaochi_p",
+    "hero": "h_yaochi",
+    "kind": "passive",
+    "name": "鳳羽重生",
+    "desc": "全隊生命 +8%；自身治療量 +20%。",
+    "mods": [
+      {
+        "stat": "hp_pct",
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "heal_pct",
+        "value": 0.2,
+        "scope": "self"
+      }
+    ],
+    "icon": "a single glowing phoenix feather in a pink-gold circle"
+  },
+  {
+    "id": "s_leiding_a",
+    "hero": "h_leiding",
+    "kind": "active",
+    "name": "九霄鼓雷",
+    "cd": 8,
+    "desc": "雷霆重擊單體並定住 1.5 秒。被定住的敵人進入「破綻」，隊友這段時間打他多 20%；若他正在蓄力，蓄力會被打斷。",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 2.2
+      },
+      {
+        "type": "stun",
+        "target": "enemy_one",
+        "dur": 1.5
+      }
+    ],
+    "icon": "a round drum emitting a yellow lightning bolt and shock rings, emblem style"
+  },
+  {
+    "id": "s_leiding_p",
+    "hero": "h_leiding",
+    "kind": "passive",
+    "name": "天雷餘韻",
+    "desc": "自身暴擊率 +10%。",
+    "mods": [
+      {
+        "stat": "crit",
+        "value": 0.1,
+        "scope": "self"
+      }
+    ],
+    "icon": "a small blue-white lightning spark in a circle"
+  },
+  {
+    "id": "s_yunjie_a",
+    "hero": "h_yunjie",
+    "kind": "active",
+    "name": "引路燈明",
+    "cd": 9,
+    "desc": "全隊（含自己）獲得護盾，且所有主動技能冷卻立刻縮短 1.5 秒（例：差 1 秒就能放的技能馬上可放，讓大招連在一起）。",
+    "effects": [
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.12,
+        "dur": 5
+      },
+      {
+        "type": "cdcut",
+        "target": "ally_all",
+        "value": 1.5
+      }
+    ],
+    "icon": "a glowing blue lantern casting a wide soft light ring, emblem style"
+  },
+  {
+    "id": "s_yunjie_p",
+    "hero": "h_yunjie",
+    "kind": "passive",
+    "name": "不熄之燈",
+    "desc": "自身生命 +15%。",
+    "mods": [
+      {
+        "stat": "hp_pct",
+        "value": 0.15,
+        "scope": "self"
+      }
+    ],
+    "icon": "a tiny steady candle flame in a blue circle"
+  },
+  {
+    "id": "s_duee_a",
+    "hero": "h_duee",
+    "kind": "active",
+    "name": "甘露淨瓶",
+    "cd": 10,
+    "desc": "對生命比例最低的隊友大量治療、加護盾，並淨化他身上的負面狀態。",
+    "effects": [
+      {
+        "type": "heal",
+        "target": "ally_lowhp",
+        "coef": 2.4
+      },
+      {
+        "type": "shield",
+        "target": "ally_lowhp",
+        "coef": 0.15,
+        "dur": 6
+      },
+      {
+        "type": "cleanse",
+        "target": "ally_lowhp"
+      }
+    ],
+    "icon": "a jade vase pouring sparkling water droplets with a willow twig, emblem style"
+  },
+  {
+    "id": "s_duee_p",
+    "hero": "h_duee",
+    "kind": "passive",
+    "name": "慈悲光環",
+    "desc": "全隊防禦 +6%、生命 +6%。",
+    "mods": [
+      {
+        "stat": "def_pct",
+        "value": 0.06,
+        "scope": "team"
+      },
+      {
+        "stat": "hp_pct",
+        "value": 0.06,
+        "scope": "team"
+      }
+    ],
+    "icon": "a pink lotus flower with a soft white halo ring"
+  },
+  {
+    "id": "s_fumo_a",
+    "hero": "h_fumo",
+    "kind": "active",
+    "name": "金剛不壞",
+    "cd": 9,
+    "desc": "嘲諷全部敵人 4 秒，自身獲得護盾並防禦 +30%（5 秒）。把敵人的攻擊都吃下來，保護後排。",
+    "effects": [
+      {
+        "type": "taunt",
+        "target": "self",
+        "dur": 4
+      },
+      {
+        "type": "shield",
+        "target": "self",
+        "coef": 0.3,
+        "dur": 6
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "def_pct",
+        "value": 0.3,
+        "dur": 5
+      }
+    ],
+    "icon": "a golden vajra fist wrapped in a golden bell shape, emblem style"
+  },
+  {
+    "id": "s_fumo_p",
+    "hero": "h_fumo",
+    "kind": "passive",
+    "name": "拳意護法",
+    "desc": "自身防禦 +12%。",
+    "mods": [
+      {
+        "stat": "def_pct",
+        "value": 0.12,
+        "scope": "self"
+      }
+    ],
+    "icon": "a golden clenched fist in a circle"
+  },
+  {
+    "id": "s_banruo_a",
+    "hero": "h_banruo",
+    "kind": "active",
+    "name": "當頭棒喝",
+    "cd": 9,
+    "desc": "棒喝單體並定住 2 秒（全隊最長的單體控制）。敵方術士與魔王蓄力時挨這一下就會被打斷；對魔王只有一半時間。",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 1.5
+      },
+      {
+        "type": "stun",
+        "target": "enemy_one",
+        "dur": 2
+      }
+    ],
+    "icon": "a ringed monk staff striking with a golden sound-wave ring, emblem style"
+  },
+  {
+    "id": "s_banruo_p",
+    "hero": "h_banruo",
+    "kind": "passive",
+    "name": "清心",
+    "desc": "全隊速度 +5%。",
+    "mods": [
+      {
+        "stat": "spd_pct",
+        "value": 0.05,
+        "scope": "team"
+      }
+    ],
+    "icon": "a small bronze bell with ripple rings"
+  },
+  {
+    "id": "s_puti_a",
+    "hero": "h_puti",
+    "kind": "active",
+    "name": "果擲連珠",
+    "cd": 7,
+    "desc": "擲出菩提果。對生命低於 40% 的敵人傷害 ×1.6（收尾技，例：用來補掉殘血的術士）。",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 1.8,
+        "execute": {
+          "below": 0.4,
+          "mult": 1.6
+        }
+      }
+    ],
+    "icon": "a glowing green fruit thrown with a motion trail and leaves, emblem style"
+  },
+  {
+    "id": "s_puti_p",
+    "hero": "h_puti",
+    "kind": "passive",
+    "name": "樹下之緣",
+    "desc": "自身攻擊 +10%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.1,
+        "scope": "self"
+      }
+    ],
+    "icon": "a single green bodhi leaf in a circle"
+  },
+  {
+    "id": "s_yujian_a",
+    "hero": "h_yujian",
+    "kind": "active",
+    "name": "萬劍歸宗",
+    "cd": 9,
+    "desc": "萬劍落向全場。對「破綻」目標（被定住、破甲或灼燒）再多 40%；先用定身符陣定住全場，再放這一招最痛。",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.5,
+        "vsExposed": 0.4
+      }
+    ],
+    "icon": "many cyan flying swords converging in a rain pattern, emblem style"
+  },
+  {
+    "id": "s_yujian_p",
+    "hero": "h_yujian",
+    "kind": "passive",
+    "name": "劍心通明",
+    "desc": "自身暴擊率 +10%、暴擊傷害 +30%。",
+    "mods": [
+      {
+        "stat": "crit",
+        "value": 0.1,
+        "scope": "self"
+      },
+      {
+        "stat": "crit_dmg",
+        "value": 0.3,
+        "scope": "self"
+      }
+    ],
+    "icon": "a single cyan sword in a clear circle with a sparkle"
+  },
+  {
+    "id": "s_fulu_a",
+    "hero": "h_fulu",
+    "kind": "active",
+    "name": "定身符陣",
+    "cd": 10,
+    "desc": "以符陣定住全場敵人 1.5 秒並造成傷害。全部敵人進入「破綻」，隊友這段時間打他們多 20%，正在蓄力的也會被打斷。",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 0.8
+      },
+      {
+        "type": "stun",
+        "target": "enemy_all",
+        "dur": 1.5
+      }
+    ],
+    "icon": "a glowing yellow paper talisman with red runes inside a bagua circle, emblem style"
+  },
+  {
+    "id": "s_fulu_p",
+    "hero": "h_fulu",
+    "kind": "passive",
+    "name": "符籙加持",
+    "desc": "全隊攻擊 +6%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.06,
+        "scope": "team"
+      }
+    ],
+    "icon": "a small yellow talisman strip glowing"
+  },
+  {
+    "id": "s_danlu_a",
+    "hero": "h_danlu",
+    "kind": "active",
+    "name": "九轉金丹",
+    "cd": 9,
+    "desc": "全隊治療並防禦 +12%（5 秒）。越殘血的人補得越多（最多 ×2.2），專門救快倒的隊友。",
+    "effects": [
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 0.7,
+        "scaleMissing": 1.2
+      },
+      {
+        "type": "buff",
+        "target": "ally_all",
+        "stat": "def_pct",
+        "value": 0.12,
+        "dur": 5
+      }
+    ],
+    "icon": "a glowing golden elixir pill floating above a small bronze cauldron, emblem style"
+  },
+  {
+    "id": "s_danlu_p",
+    "hero": "h_danlu",
+    "kind": "passive",
+    "name": "火候精準",
+    "desc": "全隊生命 +5%。",
+    "mods": [
+      {
+        "stat": "hp_pct",
+        "value": 0.05,
+        "scope": "team"
+      }
+    ],
+    "icon": "a small orange flame under a tiny cauldron"
+  },
+  {
+    "id": "s_lingui_a",
+    "hero": "h_lingui",
+    "kind": "active",
+    "name": "背山",
+    "cd": 10,
+    "desc": "嘲諷 3 秒、自身獲得 35% 護盾，並另外護住最虛弱的隊友（以山護人）。",
+    "effects": [
+      {
+        "type": "taunt",
+        "target": "self",
+        "dur": 3
+      },
+      {
+        "type": "shield",
+        "target": "self",
+        "coef": 0.35,
+        "dur": 6
+      },
+      {
+        "type": "shield",
+        "target": "ally_lowhp",
+        "coef": 0.2,
+        "dur": 6
+      }
+    ],
+    "icon": "a jade turtle shell with a small mountain on top, emblem style"
+  },
+  {
+    "id": "s_lingui_p",
+    "hero": "h_lingui",
+    "kind": "passive",
+    "name": "千年老殼",
+    "desc": "自身防禦 +20%。",
+    "mods": [
+      {
+        "stat": "def_pct",
+        "value": 0.2,
+        "scope": "self"
+      }
+    ],
+    "icon": "a mossy hexagon shell pattern in a circle"
+  },
+  {
+    "id": "s_fenyu_a",
+    "hero": "h_fenyu",
+    "kind": "active",
+    "name": "焚獄紫焰",
+    "cd": 9,
+    "desc": "業火焚燒全場敵人，並附加灼燒 5 秒。灼燒中的敵人也是「破綻」，隊友打他多 20%；夜叉可以把灼燒一次引爆。",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.0
+      },
+      {
+        "type": "dot",
+        "target": "enemy_all",
+        "coef": 0.35,
+        "dur": 5
+      }
+    ],
+    "icon": "a swirling purple flame ball with small skull sparks, emblem style"
+  },
+  {
+    "id": "s_fenyu_p",
+    "hero": "h_fenyu",
+    "kind": "passive",
+    "name": "魔皇血脈",
+    "desc": "自身攻擊 +15%、吸血 10%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.15,
+        "scope": "self"
+      },
+      {
+        "stat": "lifesteal",
+        "value": 0.1,
+        "scope": "self"
+      }
+    ],
+    "icon": "a pair of curved black horns with a drop of purple blood"
+  },
+  {
+    "id": "s_panguan_a",
+    "hero": "h_panguan",
+    "kind": "active",
+    "name": "硃筆勾魂",
+    "cd": 9,
+    "desc": "重擊單體並讓其防禦 −25%（6 秒）。破甲的敵人是「破綻」，隊友打他多 20%；是萬劍、果擲的最佳前菜。",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 1.8
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_one",
+        "stat": "def_pct",
+        "value": -0.25,
+        "dur": 6
+      }
+    ],
+    "icon": "a large red brush pen drawing a glowing red check stroke, emblem style"
+  },
+  {
+    "id": "s_panguan_p",
+    "hero": "h_panguan",
+    "kind": "passive",
+    "name": "賞善罰惡",
+    "desc": "全隊造成傷害 +5%。",
+    "mods": [
+      {
+        "stat": "dmg_pct",
+        "value": 0.05,
+        "scope": "team"
+      }
+    ],
+    "icon": "a balance scale with a red ledger scroll"
+  },
+  {
+    "id": "s_yinhun_a",
+    "hero": "h_yinhun",
+    "kind": "active",
+    "name": "引魂燈火",
+    "cd": 10,
+    "desc": "治療最虛弱的隊友，速度 +20%（5 秒），並讓他的技能冷卻縮短 2 秒（例：奶位被打殘時，可以更快再補一次）。",
+    "effects": [
+      {
+        "type": "heal",
+        "target": "ally_lowhp",
+        "coef": 1.6
+      },
+      {
+        "type": "buff",
+        "target": "ally_lowhp",
+        "stat": "spd_pct",
+        "value": 0.2,
+        "dur": 5
+      },
+      {
+        "type": "cdcut",
+        "target": "ally_lowhp",
+        "value": 2
+      }
+    ],
+    "icon": "a pale blue ghost lantern with a spiraling soul wisp, emblem style"
+  },
+  {
+    "id": "s_yinhun_p",
+    "hero": "h_yinhun",
+    "kind": "passive",
+    "name": "渡魂",
+    "desc": "全隊生命 +5%。",
+    "mods": [
+      {
+        "stat": "hp_pct",
+        "value": 0.05,
+        "scope": "team"
+      }
+    ],
+    "icon": "a small paper boat with a blue flame"
+  },
+  {
+    "id": "s_yecha_a",
+    "hero": "h_yecha",
+    "kind": "active",
+    "name": "月影連爪",
+    "cd": 7,
+    "desc": "刺客：無視嘲諷，直取後排最虛弱的敵人（常是術士）。先引爆他身上的灼燒（剩餘傷害 ×1.5 一次打完），再重擊並附加流血；若引爆就把他打倒，後面的重擊會落空。",
+    "effects": [
+      {
+        "type": "detonate",
+        "target": "enemy_back",
+        "coef": 1.5
+      },
+      {
+        "type": "damage",
+        "target": "enemy_back",
+        "coef": 1.4
+      },
+      {
+        "type": "dot",
+        "target": "enemy_back",
+        "coef": 0.4,
+        "dur": 4
+      }
+    ],
+    "icon": "three red claw slash marks under a crimson moon, emblem style"
+  },
+  {
+    "id": "s_yecha_p",
+    "hero": "h_yecha",
+    "kind": "passive",
+    "name": "血月狂性",
+    "desc": "自身攻擊 +10%、速度 +5%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.1,
+        "scope": "self"
+      },
+      {
+        "stat": "spd_pct",
+        "value": 0.05,
+        "scope": "self"
+      }
+    ],
+    "icon": "a crimson full moon with a thin black fang silhouette"
+  }
+]

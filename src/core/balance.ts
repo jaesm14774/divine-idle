@@ -1,0 +1,152 @@
+/** All tunable balance constants live here (see docs/GAME_DESIGN.md). */
+export const B = {
+  // ---- hero stats (linear per-level scaling: stat = base * (1 + perLevel * (L - 1))) ----
+  roleBase: {
+    guard: { hp: 1400, atk: 70, def: 80, spd: 90 },
+    striker: { hp: 900, atk: 120, def: 45, spd: 105 },
+    support: { hp: 1000, atk: 80, def: 50, spd: 100 },
+    controller: { hp: 1000, atk: 90, def: 55, spd: 100 },
+  },
+  rarityMult: { R: 1.0, SR: 1.25, SSR: 1.6 },
+  perLevel: 0.08,            // +8% of base per level (linear)
+  starMult: 0.15,            // stat x (1 + 0.15 * star)
+  starSkillMult: 0.10,       // skill coef x (1 + 0.10 * star)
+  rankLevelCap: (rank: number) => 20 + 20 * rank, // ranks 0..9 -> 20..200
+  maxRank: 9,
+  maxStar: 5,
+  starShards: [10, 20, 40, 80, 160], // shards required for star n -> n+1
+  dupShards: { R: 8, SR: 12, SSR: 20 },
+  baseCrit: 0.05,
+  baseCritDmg: 1.5,
+  // ---- damage ----
+  defK: 1.5,                 // reduction = def / (def + defK * atkRef)
+  defCap: 0.75,
+  advantage: 1.2, disadvantage: 0.85, // faction cycle
+  minDamage: 1,
+  // ---- enemies ----
+  enemyArch: {
+    swarm: { hp: 0.7, atk: 0.8, def: 0.8, spd: 1.15 },
+    brute: { hp: 1.6, atk: 0.9, def: 1.3, spd: 0.85 },
+    caster: { hp: 0.8, atk: 1.3, def: 0.7, spd: 1.0 },
+    boss: { hp: 6.0, atk: 1.4, def: 1.4, spd: 1.0 },
+  },
+  enemyBase: { hp: 400, atk: 50, def: 30, spd: 100 },
+  /** campaign-only: fixed hand-built waves (src/core/encounters.ts) scale HP here separately from enemyBase. */
+  campaignHp: 1.4,
+  /** 新手坡道: stages 1-12 (excluding Boss stage) are softer (HP x0.5 -> x1) and send fewer monsters (2 -> full) */
+  earlyHp: (n: number) => Math.min(1, 0.5 + 0.5 * ((n - 1) / 12)),
+  earlyCrowd: (n: number) => 2 + Math.floor((n - 1) / 3),
+  stageScale: (n: number) => 1 + 0.12 * (n - 1) * (1 + n / 60),
+  stageTime: 60, bossTime: 90,
+  // ---- economy ----
+  goldPerKill: (n: number) => Math.floor(6 * Math.pow(1 + 0.12 * (n - 1) * (1 + n / 60), 1.3)),
+  levelCost: (lv: number) => Math.floor(40 * Math.pow(1.065, lv - 1)),
+  rankCostDew: (rank: number) => Math.floor(12 * Math.pow(rank + 1, 1.7)),
+  dewPerWin: (n: number) => 1 + Math.floor(n / 12),
+  ticketPerStage: 0.2,       // expected tickets per first-time stage clear (every 5 stages = 1)
+  // ---- idle (per-hour income = rate * count; up to 3 quick patrols per day) ----
+  killsPerSec: 0.55,
+  offlineBaseHours: 8,
+  offlineEfficiency: 0.5,
+  offlineDewPerHour: (n: number) => 60 * (1 + n / 12),
+  offlineTicketPerHour: 0.5,
+  offlineGearPerHour: 40,
+  quickMinStage: 10, // quick patrol unlocks after stage 10 so early tutorial stages aren't skipped
+  quickClaimHours: 2, quickClaimMax: 3, quickClaimCooldownMs: 10_000,
+  // ---- gacha (soft pity from 45, hard pity at 60, SR every 10) ----
+  gacha: { SSR: 0.03, SR: 0.25, softStart: 45, softStep: 0.06, hardPity: 60, srGuaranteeEvery: 10 },
+  // ---- gear ----
+  gearDropChance: 0.05,
+  gearCap: 80,
+  tierMult: [1, 1.8, 3.2, 5.8, 10],
+  tierNames: ["凡", "靈", "寶", "仙", "神"],
+  gearSlotMain: { weapon: "atk_pct", charm: "def_pct", armor: "hp_pct", ring: "dmg_pct" } as const,
+  gearBase: 0.04,
+  gearLevelCap: (tier: number) => 10 + 10 * tier,
+  gearLevelBonus: 0.10,
+  gearLevelCost: (tier: number, lv: number) => Math.floor(30 * (tier + 1) * Math.pow(1.18, lv)),
+  gearSmeltGold: (tier: number) => 40 * Math.pow(3, tier),
+  gearMergeCount: 3,
+  setBonus2: { dmg_pct: 0.05 }, setBonus4: { atk_pct: 0.10, hp_pct: 0.10 },
+  // ---- pets (100 levels, extra star 0..5 at 20/40/60/80/100) ----
+  petMaxLevel: 100, petStarEvery: 20,
+  petLevelCostDew: (lv: number) => Math.floor(3 + lv * 1.5),
+  petLevelGain: 0.03, petStarGain: 0.5,
+  // ---- mounts (lvl 1 = 4%, +0.2% per level to team hp/atk/def) ----
+  mountBase: 0.04, mountPerLevel: 0.002, mountMaxLevel: 100,
+  mountLevelCostDew: (lv: number) => Math.floor(5 + lv * 2),
+  // ---- prestige 輪迴 ----
+  prestigeMinStage: 30,
+  daoGain: (cleared: number) => Math.floor(Math.pow(cleared / 15, 1.6)),
+  enemyBossSkill: { cd: 8, coef: 1.0 },   // 魔威: boss AoE
+  enemyCasterSkill: { cd: 10, coef: 0.7 }, // 邪咒: caster AoE
+  // strategy layer
+  exposedMult: 1.2,        // 破綻: a stunned / armour-broken / burning target takes this much more damage
+  windupCaster: 1.5, windupBoss: 2.0, // seconds a monster skill is charged (and can be interrupted by a stun)
+  bossStunMult: 0.5,       // bosses shake off stuns twice as fast
+  // campaign boss phases
+  bossAdds: { count: 2, hp: 0.4, atk: 0.6 },                 // 號令群妖: escorts summoned at 75% HP (weaker than normal escorts)
+  bossEnrage: { atk: 0.3, spd: 0.2, cd: 0.75 },              // 狂暴 at 50% HP
+  bossLastStand: { coef: 1.8, windup: 3.0, retry: 7 },       // 垂死・天崩 at 25% HP: a 3 s telegraphed AoE, a stun interrupts it
+  curseBurn: { coef: 0.2, dur: 3 }, // 邪咒 also leaves a burn on the weakest hero (cleanse answers it)
+  daoPowerPer: 0.01, // +1% atk/hp/gold per dao ever earned
+  talentCost: (lv: number) => 1 + lv,
+  // ---- challenge modes ----
+  /** 世界王: daily rotating boss with effectively endless HP; score is total damage dealt in `limit` seconds.
+   *  `tiers[i].x` is a multiple of an ordinary stage boss's HP at the player's strength; each tier can be claimed once per day. */
+  worldBoss: {
+    attempts: 3, limit: 60, strength: 1.6, minStage: 8,
+    tiers: [
+      { x: 1.5, dew: 5, ticket: 0, goldK: 20 }, { x: 3, dew: 10, ticket: 0, goldK: 40 }, { x: 4.5, dew: 18, ticket: 1, goldK: 80 },
+      { x: 6.5, dew: 28, ticket: 1, goldK: 150 }, { x: 9, dew: 45, ticket: 2, goldK: 300 },
+    ],
+  },
+  /** 商店: gold sink with daily limits; prices scale in minutes of idle gold income so they stay relevant at every stage. */
+  shop: [
+    { id: "s_dew", name: "仙露包", desc: "仙露 +12", minutes: 10, limit: 5, dew: 12 },
+    { id: "s_ticket", name: "天命符", desc: "天命符 +1", minutes: 25, limit: 3, ticket: 1 },
+    { id: "s_gear", name: "法器箱", desc: "隨機法器 ×1（依你的進度）", minutes: 8, limit: 3, gear: 1 },
+  ],
+  tower: { baseStage: 6, stagePerFloor: 2.2, strength: 1.1, limit: 45, bossLimit: 60, bossEvery: 10 },
+  dungeons: [
+    { id: "d_gold", name: "金蟾洞府", sub: "靈石秘境", art: "a hidden cave full of golden coins and a smiling golden toad statue" },
+    { id: "d_dew", name: "瑤露仙池", sub: "仙露洞天", art: "a misty fairy pond with glowing pink dew drops and lotus" },
+    { id: "d_gear", name: "九曜熔爐", sub: "煉器熔爐", art: "a huge divine forge with blazing furnace and floating weapons" },
+    { id: "d_ticket", name: "祈願玄壇", sub: "天命祭壇", art: "a dark jade altar with red talisman lanterns and floating scrolls" },
+  ],
+  dungeonLevels: 60, dungeonEntriesPerDay: 3, dungeonBaseStage: 8, dungeonStagePerLevel: 3.2, dungeonLimit: 50,
+  arena: {
+    ticketsPerDay: 3, startRating: 1000, k: 28, limit: 60,
+    foeStrength: [0.9, 1.15, 1.4, 1.7, 2.05], // calibrated with tests/arena_cal.ts: 50% win vs the 3rd foe for the 8h bot
+    tiers: [
+      { at: 0, name: "凡胎", dew: 6, ticket: 1 }, { at: 1000, name: "靈徒", dew: 10, ticket: 2 },
+      { at: 1150, name: "地仙", dew: 16, ticket: 2 }, { at: 1300, name: "天仙", dew: 24, ticket: 3 },
+      { at: 1500, name: "金仙", dew: 36, ticket: 4 }, { at: 1750, name: "太乙", dew: 52, ticket: 5 },
+    ],
+  },
+  daily: {
+    tasks: [
+      { id: "kill", name: "擊敗 150 名妖魔", need: 150, pts: 30 },
+      { id: "stage", name: "通關 5 次關卡", need: 5, pts: 30 },
+      { id: "summon", name: "祈願 1 次", need: 1, pts: 30 },
+      { id: "levelup", name: "神明升級 10 次", need: 10, pts: 30 },
+      { id: "tower", name: "挑戰試煉之塔 3 次", need: 3, pts: 40 },
+      { id: "dungeon", name: "進入副本 2 次", need: 2, pts: 40 },
+      { id: "arena", name: "競技場出戰 2 次", need: 2, pts: 40 },
+      { id: "patrol", name: "快速巡遊 1 次", need: 1, pts: 40 },
+    ],
+    milestones: [
+      { pts: 50, dew: 20, gold: 0, ticket: 0 }, { pts: 100, dew: 0, gold: 3000, ticket: 1 },
+      { pts: 150, dew: 40, gold: 0, ticket: 2 }, { pts: 200, dew: 0, gold: 8000, ticket: 3 },
+      { pts: 280, dew: 80, gold: 0, ticket: 5 },
+    ],
+    signin: [
+      { gold: 1000, dew: 0, ticket: 0 }, { gold: 0, dew: 20, ticket: 0 }, { gold: 2000, dew: 0, ticket: 1 },
+      { gold: 0, dew: 40, ticket: 0 }, { gold: 4000, dew: 0, ticket: 2 }, { gold: 0, dew: 60, ticket: 2 },
+      { gold: 8000, dew: 100, ticket: 5 },
+    ],
+  },
+};
+
+/** faction advantage cycle: tian > you > xuan > fan > tian; yao is neutral */
+export const BEATS: Record<string, string> = { tian: "you", you: "xuan", xuan: "fan", fan: "tian" };

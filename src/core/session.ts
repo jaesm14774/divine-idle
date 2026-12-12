@@ -1,0 +1,173 @@
+import { Battle, type BEvent } from "./battle";
+import { enemyById } from "./data";
+import {
+  afterBattle, applyOffline, createState, onKill, onStageWin, syncUnlocks,
+  type ClearReward, type IdleReward,
+} from "./game";
+import { rollDays } from "./modes/daily";
+import { settleInterrupted } from "./modes/rift";
+import { advance as advanceDomain } from "./modes/domain";
+import { advanceWar } from "./modes/war";
+import { maybeTriggerAdventure } from "./modes/adventure";
+import type { Challenge, ChallengeResult } from "./modes/common";
+import { Rng } from "./rng";
+import { deserialize, serialize, type SaveStore } from "./save";
+import type { GameState, GearItem } from "./types";
+
+export interface SessionEvents {
+  onBattleEvents?: (ev: BEvent[], battle: Battle) => void;
+  onKillReward?: (gold: number, gear: GearItem | null, uid: number) => void;
+  onKillCoin?: (uid: number, gold: number) => void;
+  onChallengeEnd?: (r: ChallengeResult) => void;
+  onStageEnd?: (won: boolean, stage: number, reward: ClearReward | null) => void;
+}
+
+const STEP = 0.1;
+
+/** Owns the live game: state + RNG + current battle. No DOM, injectable clock. */
+export class Session {
+  state!: GameState;
+  rng!: Rng;
+  battle!: Battle;
+  private acc = 0;
+  private seenEvents = 0;
+  offlineReward: IdleReward | null = null;
+  loadNotice: string | null = null;
+  /** player setting (not saved): heroes cast their active skill by themselves */
+  autoCast = true;
+  /** player setting (not saved): a full 神通 gauge fires at once (true, bots/tests) or waits ULT.autoDelay for a timed tap (the UI sets false) */
+  autoUlt = true;
+  /** a tower / dungeon / arena fight that currently replaces the campaign battle */
+  challenge: Challenge | null = null;
+  private dayCheckAt = 0;
+  lastClear: ClearReward | null = null;
+  ev: SessionEvents = {};
+
+  constructor(private store: SaveStore, private clock: () => number, seed = 20261114) {
+    const raw = store.read();
+    const now = clock();
+    // Booting from a save can fail after it parsed (a bad field only shows up when the first battle is built).
+    // Every candidate is therefore started for real; a failure keeps the raw data aside and tries the next one.
+    const boot = (state: GameState, offline: boolean): void => {
+      const rng = new Rng(state.rngState);
+      const reward = offline ? applyOffline(state, now, rng) : null;
+      syncUnlocks(state);
+      rollDays(state, now);
+      advanceDomain(state, now); // 洞天 kept working (and being raided) while the game was closed
+      advanceWar(state, now); // 三界爭鋒 kept running while closed
+      const lost = settleInterrupted(state);
+      if (lost) this.loadNotice = `${lost.title}：${lost.lines.join("、")}`;
+      const battle = new Battle(state, state.stage, rng);
+      battle.autoCast = this.autoCast; battle.autoUlt = this.autoUlt;
+      this.state = state; this.rng = rng; this.battle = battle; this.offlineReward = reward;
+    };
+    const attempt = (text: string | null): boolean => {
+      try { const st = deserialize(text, now); if (!st) return false; boot(st, true); return true; } catch (e) { console.warn("[save] boot failed, trying the next candidate", e); return false; }
+    };
+    if (attempt(raw)) return;
+    if (raw) {
+      // a save that exists but cannot be used is kept aside, never silently overwritten
+      store.backup?.(raw);
+      if (attempt(store.readBackup?.() ?? null)) { this.loadNotice = "存檔損毀，已還原上一份備份"; return; }
+      this.loadNotice = "存檔無法讀取或版本不符，已另存備份並開始新遊戲";
+    }
+    boot(createState(seed, now), false);
+  }
+
+  save(): void {
+    // never move savedAt backwards: a rewound system clock must not mint offline time
+    this.state.savedAt = Math.max(this.state.savedAt, this.clock());
+    this.state.rngState = this.rng.state;
+    this.store.write(serialize(this.state));
+  }
+
+  /** advance by real seconds * speed; deterministic fixed-step inside */
+  update(realDt: number, speed = 1): void {
+    this.acc += Math.min(realDt, 1) * speed;
+    const now = this.clock();
+    if (now - this.dayCheckAt > 1000) { this.dayCheckAt = now; rollDays(this.state, now); advanceDomain(this.state, now); advanceWar(this.state, now); maybeTriggerAdventure(this.state, now, new Rng((this.state.maxCleared * 2654435761 ^ this.state.adventure.made * 97 ^ 0x517cc1b7) >>> 0)); }
+    let guard = 0;
+    while (this.acc >= STEP && guard++ < 200) {
+      this.acc -= STEP;
+      this.stepOnce();
+    }
+  }
+
+  /** replace the campaign battle with a prepared challenge; the entry cost was already charged by the mode */
+  startChallenge(ch: Challenge): void {
+    this.challenge = ch;
+    this.battle = new Battle(this.state, 1, this.rng, ch.setup);
+    this.battle.autoCast = this.autoCast; this.battle.autoUlt = this.autoUlt;
+    this.seenEvents = 0;
+    this.save(); // the entry is spent now: reloading mid-fight must not refund it
+  }
+
+  /** give up the current challenge (counts as a loss; the entry stays spent) */
+  abandonChallenge(): void {
+    if (this.challenge) this.finishChallenge(false);
+  }
+
+  private finishChallenge(won: boolean): void {
+    const ch = this.challenge;
+    if (!ch) return;
+    this.challenge = null;
+    const res = ch.onEnd(won, this.battle);
+    this.restartBattle();
+    this.save();
+    this.ev.onChallengeEnd?.(res);
+  }
+
+  private stepOnce(): void {
+    const b = this.battle;
+    b.step(STEP);
+    if (this.challenge) {
+      b.pendingKills.length = 0; // challenge kills pay through the mode, not the campaign
+      if (b.events.length > this.seenEvents) {
+        const fresh = b.events.slice(this.seenEvents);
+        this.seenEvents = b.events.length;
+        this.ev.onBattleEvents?.(fresh, b);
+      }
+      if (b.result !== "ongoing") this.finishChallenge(b.result === "win");
+      return;
+    }
+    for (const k of b.pendingKills.splice(0)) {
+      if (enemyById.has(k.defId)) this.state.bestiary[k.defId] = (this.state.bestiary[k.defId] ?? 0) + 1;
+      const r = onKill(this.state, b.stage, k.boss, this.rng);
+      this.ev.onKillReward?.(r.gold, r.gear, k.uid);
+      this.ev.onKillCoin?.(k.uid, r.gold);
+    }
+    if (b.events.length > this.seenEvents) {
+      const fresh = b.events.slice(this.seenEvents);
+      this.seenEvents = b.events.length;
+      this.ev.onBattleEvents?.(fresh, b);
+    }
+    if (b.result !== "ongoing") {
+      const won = b.result === "win";
+      let reward: ClearReward | null = null;
+      if (won) {
+        reward = onStageWin(this.state, b.stage, this.rng);
+        maybeTriggerAdventure(this.state, this.clock(), new Rng((this.state.maxCleared * 2654435761 ^ this.state.adventure.made * 97 ^ 0x517cc1b7) >>> 0));
+      }
+      this.lastClear = reward;
+      afterBattle(this.state, won);
+      this.ev.onStageEnd?.(won, b.stage, reward);
+      this.restartBattle();
+      this.save();
+    }
+  }
+
+  /** called when the tab returns from the background: pay the idle period once */
+  catchUp(): IdleReward | null {
+    if (this.challenge) return null; // the reward is paid on the next return, never lost
+    const r = applyOffline(this.state, this.clock(), this.rng);
+    if (r) { this.restartBattle(); this.save(); }
+    return r;
+  }
+
+  restartBattle(): void {
+    if (this.challenge) return; // a running challenge keeps its own battle
+    this.battle = new Battle(this.state, this.state.stage, this.rng);
+    this.battle.autoCast = this.autoCast; this.battle.autoUlt = this.autoUlt;
+    this.seenEvents = 0;
+  }
+}

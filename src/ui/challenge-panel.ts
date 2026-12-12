@@ -1,0 +1,289 @@
+// 挑戰 hub: tower / dungeons / arena / daily. Pure HTML builders plus one action handler.
+import { B } from "../core/balance";
+import { heroById } from "../core/data";
+import { teamPower } from "../core/formulas";
+import type { Session } from "../core/session";
+import { themeTraitIds, type Challenge, type MResult, type Theme } from "../core/modes/common";
+import { TRAITS, TRAIT_OF } from "../core/traits";
+import { arenaFoes, claimArenaChest, expectedWin, prepareArena, refreshFoes, ticketsLeft, tierOf } from "../core/modes/arena";
+import { claimMilestone, claimSignin, claimTask, nextSignDay, points, signedToday } from "../core/modes/daily";
+import { dungeonReward, dungeonStageEq, dungeonTheme, entriesLeft, prepareDungeon, sweepDungeon, unlockedLevel } from "../core/modes/dungeon";
+import { isTowerBoss, prepareTower, towerReward, towerTheme } from "../core/modes/tower";
+import { towerStageEq } from "../core/modes/common";
+import { claimDailyAll, sweepAll } from "../core/bulk";
+import { claimWbAll, claimWbTier, prepareWorldBoss, wbAttemptsLeft, wbAttemptsMax, wbBossId, wbReady, wbTarget, wbTierReward, wbUnit, wbUnlocked } from "../core/modes/worldboss";
+import { enemyById } from "../core/data";
+import {
+  BLESSINGS, RARITY_NAME, RIFT, abandonRun, blessingById, chooseEvent, enter, eventById, leave, moves, pickBlessing, prepareFight,
+  runReward, runsLeft, shopBuy, spring, startRun, riftStageEq,
+} from "../core/modes/rift";
+import { EXTRA, buyExtra } from "../core/premium";
+import { extraBought } from "../core/vip";
+import { ULTS, ultOf } from "../core/divine";
+
+export type Sub = "rift" | "tower" | "dungeon" | "arena" | "boss" | "daily";
+const SUBS: [Sub, string][] = [["rift", "秘境"], ["tower", "試煉之塔"], ["dungeon", "副本"], ["arena", "競技場"], ["boss", "世界王"], ["daily", "每日"]];
+const art = (cat: string, id: string) => `./assets/${cat}/${id}.png`;
+const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fmt = (n: number) => (n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "K" : String(Math.floor(n)));
+const rewardText = (r: { gold?: number; dew?: number; ticket?: number; gear?: number }) =>
+  [r.gold ? `靈石 ${fmt(r.gold)}` : "", r.dew ? `仙露 ${r.dew}` : "", r.ticket ? `天命符 ${r.ticket}` : "", r.gear ? `法器 ×${r.gear}` : ""].filter(Boolean).join("　");
+
+/** a theme's name, tip and the traits it brings at this strength (the fight spawns exactly this) */
+function themeBox(t: Theme, stageEq: number): string {
+  const traits = themeTraitIds(stageEq, t).map((id) => TRAIT_OF[id]).filter(Boolean).map((tid) => TRAITS[tid as keyof typeof TRAITS]);
+  return `<div class="puzzle"><div class="tip">主題・<b>${esc(t.name)}</b>：${esc(t.tip)}</div>
+    <div class="trl">${traits.map((x) => `<div><b>${esc(x.name)}</b>　${esc(x.desc)}<i>破解：${esc(x.counter)}</i></div>`).join("")}</div></div>`;
+}
+
+export interface PanelState { sub: Sub; dgSel: Record<string, number>; towerSel: number }
+
+export function renderChallenge(se: Session, now: number, ps: PanelState): string {
+  const live = se.challenge ? `<div class="card inch"><h3>挑戰進行中</h3><div class="meta">${esc(se.challenge.title)}　正在左側戰場進行；你可以繼續操作其他分頁，結束後會有結算視窗，可直接「再戰／下一層」。</div><div class="bar"><button class="danger small" data-act="giveup">放棄挑戰</button></div></div>` : "";
+  const pills =`<div class="pills">${SUBS.map(([k, n]) => `<button class="pill ${ps.sub === k ? "on" : ""}" data-act="chsub" data-id="${k}">${n}${(k === "daily" && hasDailyClaim(se)) || (k === "boss" && wbReady(se.state, now).length) ? " <i class=\"dot\"></i>" : ""}</button>`).join("")}</div>`;
+  const body = ps.sub === "rift" ? rift(se, now) : ps.sub === "tower" ? tower(se, ps) : ps.sub === "dungeon" ? dungeons(se, ps) : ps.sub === "arena" ? arena(se) : ps.sub === "boss" ? worldBoss(se, now) : daily(se, now);
+  return live + pills + body;
+}
+
+/** a red dot on 挑戰: a finished daily task or chest, or a world boss damage tier that can be taken */
+// ---------------------------------------------------------------- 秘境 (roguelike run)
+const NODE: Record<string, [string, string]> = { fight: ["戰", "妖群"], elite: ["精", "精英"], event: ["奇", "奇遇"], shop: ["市", "妖市"], spring: ["泉", "靈泉"], boss: ["王", "秘境之主"] };
+const FCOL: Record<string, string> = { tian: "#f2c75c", fan: "#e8a04a", xuan: "#5fb8e8", you: "#a46be0", yao: "#9aa0a6" };
+const blessChip = (id: string) => { const b = blessingById.get(id); return b ? `<span class="bl r-${b.rarity}" title="${esc(b.desc)}">${esc(b.name)}</span>` : ""; };
+const blessCard = (id: string, act: string, extra = "") => {
+  const b = blessingById.get(id)!;
+  return `<button class="blcard r-${b.rarity}" data-act="${act}" data-id="${extra || id}"><small>${RARITY_NAME[b.rarity]}</small><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></button>`;
+};
+
+function rift(se: Session, now: number): string {
+  const s = se.state, run = s.rift.run;
+  if (!run) {
+    const left = runsLeft(s, now);
+    const team = s.team.filter((x): x is string => !!x);
+    const ult = team.length ? ultOf(team.map((id) => heroById.get(id)!.faction)) : null;
+    const r = runReward(s, RIFT.rows + 1, true);
+    return `<div class="card riftintro" style="padding:0;overflow:hidden">
+      <div class="mode-hero" style="background-image:url('${art("bg", "c5")}')"><span>肉鴿秘境・步步驚心</span><h3>秘境探索</h3></div>
+      <div style="padding:10px 12px 12px">
+      <div class="meta">攜手隊伍闖蕩分岔魔淵：<b>妖群／精英／奇遇／妖市／靈泉</b>，血量延續、三選一神明祝福改寫戰局。</div>
+      <div class="meta" style="margin-top:4px">怪物強度 ≈ 第 <b>${riftStageEq(s)}</b> 關・全破可得仙露 ${r.dew}、天命符 ${r.ticket}、仙玉 ${r.jade}・紀錄 ${s.rift.best} 節點 / ${s.rift.wins} 勝</div>
+      ${ult ? `<div class="meta" style="margin-top:4px">本隊神通：<b style="color:${FCOL[ult.faction]}">${esc(ult.name)}</b>　${esc(ult.desc)}</div>` : ""}
+      <div class="bar"><button class="primary grow" data-act="riftstart" ${left > 0 && !se.challenge ? "" : "disabled"}>進入秘境（今日剩 ${left} 次）</button>
+      <button class="small" data-act="riftextra">仙玉加次（${EXTRA.rift.cost}，${extraBought(s, "rift", now)}/${EXTRA.rift.max}）</button></div></div></div>
+      <div class="card"><h3>祝福一覽（${BLESSINGS.length}）</h3><details><summary class="meta">展開全部祝福與效果（詛咒祝福只會從奇遇取得）</summary><div class="blinfo">${BLESSINGS.map((b) => `<div class="blrow r-${b.rarity}"><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join("")}</div></details></div>
+      <div class="card"><h3>四大神通</h3>${(["tian", "fan", "xuan", "you"] as const).map((f) => `<div class="row2"><b style="color:${FCOL[f]}">${esc(ULTS[f].name)}</b><span class="meta">${esc(ULTS[f].desc)}</span></div>`).join("")}<div class="meta">隊伍中人數最多的陣營決定神通。戰鬥中蓄滿後點擊神通，在金圈重合時再點一次：完美 ×1.5。</div></div>`;
+  }
+  const hp = run.team.filter((x): x is string => !!x).map((id) => {
+    const v = run.hp[id] ?? 0; const d = heroById.get(id)!;
+    return `<div class="rh ${v <= 0 ? "dead" : ""}"><img src="${art("heroes", id)}" alt=""><i><u style="width:${Math.round(v * 100)}%"></u></i><small>${v <= 0 ? "陣亡" : Math.round(v * 100) + "%"}</small><span>${esc(d.name)}</span></div>`;
+  }).join("");
+  const can = moves(run);
+  const pend = run.pending;
+  // map, boss on top, with SVG connecting lines showing adjacent reachable paths
+  const totalRows = run.rows.length;
+  const colX = (len: number, ci: number) => (len === 1 ? 50 : ci === 0 ? 22 : ci === 1 ? 50 : 78);
+  const rowY = (ri: number) => ((totalRows - 1 - ri) + 0.5) * (100 / totalRows);
+  const rEdges: string[] = [];
+  for (let ri = 0; ri < totalRows - 1; ri++) {
+    const curLen = run.rows[ri]!.length, nxtLen = run.rows[ri + 1]!.length;
+    for (let ci = 0; ci < curLen; ci++) {
+      const nextCols = nxtLen === 1 ? [0] : [ci - 1, ci, ci + 1].filter((c) => c >= 0 && c < nxtLen);
+      for (const nc of nextCols) {
+        const active = ri === run.row && ci === run.col && can.includes(nc);
+        rEdges.push(`<line x1="${colX(curLen, ci)}" y1="${rowY(ri)}" x2="${colX(nxtLen, nc)}" y2="${rowY(ri + 1)}" class="${active ? "on" : ""}"/>`);
+      }
+    }
+  }
+  const map = `<div class="rmap-wrap"><svg class="rmap-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${rEdges.join("")}</svg>` + run.rows.map((row, ri) => {
+    const cells = row.map((n, ci) => {
+      const here = ri === run.row && ci === run.col;
+      const past = ri < run.row || (ri === run.row && !here);
+      const open = !pend && ri === run.row + 1 && can.includes(ci);
+      const [g, name] = NODE[n.kind]!;
+      return `<button class="rn k-${n.kind} ${here ? "here" : ""} ${open ? "open" : ""} ${past ? "past" : ""}" ${open ? `data-act="riftgo" data-id="${ci}"` : "disabled"} title="${name}"><b>${g}</b><small>${name}</small></button>`;
+    }).join("");
+    return `<div class="rrow ${ri === RIFT.rows ? "boss" : ""}"><span class="rl">${ri === RIFT.rows ? "終" : ri + 1}</span>${cells}</div>`;
+  }).reverse().join("") + `</div>`;
+  let box = "";
+  if (pend?.kind === "fight") {
+    const label = pend.node === "boss" ? "秘境之主（三階段 Boss）" : pend.node === "elite" ? "精英妖群（3 波、強度 ×1.3）" : "妖群（2 波）";
+    box = `<div class="card rpend"><h3>⚔ ${label}</h3><div class="meta">血量從目前狀態開始；勝利後血量保留到下一場。戰鬥中重新整理或放棄＝落敗。${pend.reward === "epic" ? "勝利必得史詩祝福三選一。" : ""}</div>
+      <div class="bar"><button class="primary grow" data-act="riftfight" ${se.challenge ? "disabled" : ""}>${se.challenge ? "戰鬥進行中…" : "迎戰"}</button></div></div>`;
+  } else if (pend?.kind === "bless") {
+    box = `<div class="card rpend"><h3>✦ 選擇一個祝福</h3><div class="blcards">${pend.options.map((id) => blessCard(id, "riftbless")).join("")}</div>
+      <div class="bar"><button class="small" data-act="riftbless" data-id="skip">略過（碎晶 +10）</button></div></div>`;
+  } else if (pend?.kind === "event") {
+    const ev = eventById.get(pend.id)!;
+    box = `<div class="card rpend revent"><h3>❖ ${esc(ev.title)}</h3><p class="etext">${esc(ev.text)}</p>${ev.options.map((o, i) => `<button class="eopt" data-act="riftevent" data-id="${i}"><b>${esc(o.label)}</b><span>${esc(o.desc)}</span></button>`).join("")}</div>`;
+  } else if (pend?.kind === "shop") {
+    box = `<div class="card rpend"><h3>☖ 妖市（碎晶 ${run.coins}）</h3><div class="blcards">${pend.items.map((it, i) => it.sold ? `<div class="blcard sold"><b>已售出</b></div>` : `<div class="shopit">${blessCard(it.id, "riftshop", String(i))}<em>${it.price} 碎晶</em></div>`).join("")}</div>
+      <div class="bar"><button class="small" data-act="riftshop" data-id="heal" ${pend.healSold ? "disabled" : ""}>仙丹：全隊回復 35%、復活陣亡（${RIFT.healPrice} 碎晶）</button><button class="small primary" data-act="riftleave">離開</button></div></div>`;
+  } else if (pend?.kind === "spring") {
+    box = `<div class="card rpend"><h3>♨ 靈泉</h3><div class="meta">在泉邊歇息，或在泉中冥想。</div><div class="bar"><button class="primary grow" data-act="riftspring" data-id="heal">療傷：全隊回復 40%，陣亡者復活</button><button class="gold grow" data-act="riftspring" data-id="bless">冥想：祝福三選一</button></div></div>`;
+  } else {
+    box = `<div class="card rpend"><div class="meta">選擇下一個要前往的節點（發光的格子）。越往精英走，祝福越好，但血量也越危險。</div></div>`;
+  }
+  return `<div class="card rifthead"><div class="rstat"><span>秘境碎晶 <b>${run.coins}</b></span><span>已破 <b>${run.cleared}</b> 戰</span><span>怪物強度 第 ${run.stageEq + Math.max(0, run.row) * RIFT.stagePerRow | 0} 關</span>
+    <button class="small danger" data-act="riftquit" ${se.challenge ? "disabled" : ""}>結束探索</button></div>
+    <div class="rteam">${hp}</div><div class="bls">${run.blessings.length ? run.blessings.map(blessChip).join("") : '<span class="meta">尚無祝福</span>'}</div></div>`
+    + box + `<div class="card rmap">${map}</div>`;
+}
+
+export function hasClaimable(se: Session, now = Date.now()): boolean {
+  const s = se.state;
+  return hasDailyClaim(se) || wbReady(s, now).length > 0;
+}
+function hasDailyClaim(se: Session): boolean {
+  const s = se.state;
+  return B.daily.tasks.some((t) => (s.daily.progress[t.id] ?? 0) >= t.need && !s.daily.done.includes(t.id))
+    || B.daily.milestones.some((m) => points(s) >= m.pts && !s.daily.milestones.includes(m.pts));
+}
+
+function tower(se: Session, ps: PanelState): string {
+  const s = se.state;
+  const next = s.tower.best + 1;
+  const sel = Math.min(Math.max(1, ps.towerSel || next), next);
+  const r = towerReward(sel);
+  const first = sel > s.tower.best;
+  const rows: string[] = [];
+  for (let f = next; f >= Math.max(1, next - 4); f--) {
+    rows.push(`<div class="row2"><span>第 ${f} 層${isTowerBoss(f) ? " 〈鎮塔妖王〉" : ""}</span><span class="meta">${f > s.tower.best ? "未通關" : "已通關"}</span><button class="small ${f === sel ? "primary" : ""}" data-act="towersel" data-id="${f}">選擇</button></div>`);
+  }
+  return `<div class="card"><h3>試煉之塔　已通關 ${s.tower.best} 層</h3>
+    <div class="meta">逐層挑戰，每層限時 ${B.tower.limit} 秒（Boss 層 ${B.tower.bossLimit} 秒），可無限重試；每 ${B.tower.bossEvery} 層有鎮塔妖王，首次通關有仙露、靈石與法器。你的戰力 ${fmt(teamPower(s))}。</div>
+    <div class="towerhero">${isTowerBoss(sel) ? "👹" : "🗼"} 第 ${sel} 層${isTowerBoss(sel) ? "（Boss）" : ""}</div>
+    ${themeBox(towerTheme(sel), towerStageEq(sel))}
+    <div class="meta">${first ? `首次通關獎勵：${rewardText({ dew: r.dew, gold: r.gold, ticket: r.ticket, gear: r.gear ? 1 : 0 })}` : "已通關過的樓層沒有獎勵"}</div>
+    <div class="bar"><button class="primary grow" data-act="towergo" data-id="${sel}">挑戰第 ${sel} 層</button></div></div>
+    <div class="card"><h3>近期樓層</h3>${rows.join("")}</div>`;
+}
+
+function dungeons(se: Session, ps: PanelState): string {
+  const s = se.state;
+  const anySweep = B.dungeons.some((d) => entriesLeft(s, d.id) > 0 && (s.dungeon.cleared[d.id] ?? 0) >= 1);
+  const head = `<div class="card"><div class="bar"><button class="gold grow" data-act="sweepall" ${anySweep ? "" : "disabled"}>⚡ 一鍵掃蕩全部副本</button></div><div class="meta">把每個已通關副本的剩餘次數全部用完，領走所有獎勵。</div></div>`;
+  return head + B.dungeons.map((d) => {
+    const un = unlockedLevel(s, d.id);
+    const sel = Math.min(Math.max(1, ps.dgSel[d.id] ?? un), un);
+    const left = entriesLeft(s, d.id);
+    const cleared = s.dungeon.cleared[d.id] ?? 0;
+    const r = dungeonReward(d.id, sel);
+    return `<div class="card"><h3>${esc(d.name)} <span class="meta">${esc(d.sub)}</span></h3>
+      <div class="meta">今日次數 ${left}/${B.dungeonEntriesPerDay}　最高通關 ${cleared}/${B.dungeonLevels} 層</div>
+      <div class="row2"><button class="small" data-act="dgstep" data-id="${d.id}:-1">◀</button><b>第 ${sel} 層${sel % 5 === 0 ? "（Boss）" : ""}</b><button class="small" data-act="dgstep" data-id="${d.id}:1">▶</button></div>
+      <div class="meta">獎勵：${rewardText(r)}</div>
+      <details><summary>本層怪物與破解法</summary>${themeBox(dungeonTheme(d.id), dungeonStageEq(sel))}</details>
+      <div class="bar"><button class="primary grow" data-act="dggo" data-id="${d.id}:${sel}" ${left <= 0 ? "disabled" : ""}>挑戰</button>
+        <button class="gold" data-act="dgsweep" data-id="${d.id}" ${left <= 0 || cleared < 1 ? "disabled" : ""}>${cleared >= 1 ? `掃蕩第 ${cleared} 層` : "通關後可掃蕩"}</button></div></div>`;
+  }).join("") + `<div class="card meta">每日 UTC 00:00（台北 08:00）重置次數。通關過的層可以「掃蕩」直接領獎勵（同樣扣 1 次）。</div>`;
+}
+
+function arena(se: Session): string {
+  const s = se.state;
+  const t = tierOf(s.arena.rating);
+  const foes = arenaFoes(s);
+  const cards = foes.map((f) => `<div class="card"><div class="hero-row">
+      <div class="minis">${f.heroes.map((h) => `<img src="${art("heroes", h)}" alt="${esc(heroById.get(h)?.name ?? h)}" title="${esc(heroById.get(h)?.name ?? h)}">`).join("")}</div>
+      <div style="flex:1"><b>${esc(f.name)}</b><div class="meta">戰力 ${fmt(f.power)}　勝率約 ${Math.round(expectedWin(f.factor) * 100)}%</div>
+      <div class="meta">陣容：${f.heroes.map((h) => esc(heroById.get(h)?.name ?? h)).join("、")}</div>
+      <button class="primary small" data-act="arenago" data-id="${f.id}" ${ticketsLeft(s) <= 0 ? "disabled" : ""}>挑戰</button></div></div></div>`).join("");
+  return `<div class="card" style="padding:0;overflow:hidden">
+    <div class="mode-hero" style="background-image:url('${art("bg", "arena")}')"><span>演武論劍・${esc(t.name)}</span><h3>競技場　${s.arena.rating} 分</h3></div>
+    <div style="padding:10px 12px 12px">
+    <div class="meta">今日挑戰 ${ticketsLeft(s)}/${B.arena.ticketsPerDay}　勝 ${s.arena.wins} 敗 ${s.arena.losses}　最高 ${s.arena.best}（本機模擬對手）</div>
+    <div class="bar"><button class="gold small" data-act="arenachest">領取段位每日獎勵</button><button class="small" data-act="arenarefresh" ${s.arena.refresh >= 5 ? "disabled" : ""}>免費刷新（剩 ${Math.max(0, 5 - s.arena.refresh)}/5）</button></div></div></div>${cards}`;
+}
+
+function daily(se: Session, now: number): string {
+  const s = se.state;
+  const pts = points(s);
+  const top = (B.daily.milestones[B.daily.milestones.length - 1] as { pts: number }).pts;
+  const tasks = B.daily.tasks.map((t) => {
+    const p = s.daily.progress[t.id] ?? 0;
+    const done = s.daily.done.includes(t.id);
+    const can = p >= t.need && !done;
+    return `<div class="row2"><div style="flex:1"><b>${t.name}</b> <span class="meta">+${t.pts} 活躍</span><div class="pity"><i style="width:${(p / t.need) * 100}%"></i></div></div>
+      <span class="meta">${p}/${t.need}</span><button class="small ${can ? "gold" : ""}" data-act="taskclaim" data-id="${t.id}" ${can ? "" : "disabled"}>${done ? "已領" : "領取"}</button></div>`;
+  }).join("");
+  const miles = B.daily.milestones.map((m) => {
+    const got = s.daily.milestones.includes(m.pts);
+    const can = pts >= m.pts && !got;
+    return `<button class="chest ${got ? "got" : can ? "can" : ""}" data-act="mile" data-id="${m.pts}" ${can ? "" : "disabled"}><b>${m.pts}</b><span>${rewardText(m)}</span></button>`;
+  }).join("");
+  const day = nextSignDay(s, now);
+  const signed = signedToday(s, now);
+  const days = B.daily.signin.map((r, i) => `<div class="sday ${i + 1 < day || (signed && i + 1 === day) ? "got" : i + 1 === day ? "today" : ""}"><b>第${i + 1}天</b><span>${rewardText(r)}</span></div>`).join("");
+  return `<div class="card"><h3>每日任務　活躍度 ${pts}/${top}</h3><div class="bar"><button class="gold grow" data-act="dailyall" ${hasDailyClaim(se) || !signedToday(s, now) ? "" : "disabled"}>⚡ 一鍵領取（簽到＋任務＋寶箱）</button></div><div class="pity"><i style="width:${Math.min(100, (pts / top) * 100)}%"></i></div>
+    <div class="chests">${miles}</div></div>
+    <div class="card"><h3>今日任務</h3>${tasks}</div>
+    <div class="card"><h3>七日簽到</h3><div class="sdays">${days}</div>
+      <div class="bar"><button class="gold grow" data-act="signin" ${signed ? "disabled" : ""}>${signed ? "今日已簽到" : `簽到（第 ${day} 天）`}</button></div></div>`;
+}
+
+/** 世界王: today's boss, attempts, the best score and the five damage tiers (each paid once a day) */
+function worldBoss(se: Session, now: number): string {
+  const s = se.state, wb = s.worldBoss;
+  if (!wbUnlocked(s)) return `<div class="card"><h3>世界王</h3><div class="meta">通關第 ${B.worldBoss.minStage} 關後開放。每天輪替一隻章節 Boss，沒有血量上限，60 秒內打出越多傷害，領的獎勵越多。</div></div>`;
+  const id = wbBossId(now), def = enemyById.get(id), left = wbAttemptsLeft(s, now), unit = wbUnit(s), ready = wbReady(s, now);
+  const rows = B.worldBoss.tiers.map((_, i) => {
+    const tgt = wbTarget(s, i), done = wb.claimed.includes(i), can = ready.includes(i), r = wbTierReward(s, i);
+    return `<div class="goal ${done ? "done" : can ? "ready" : ""}"><div class="gtxt"><b>第 ${i + 1} 階　${fmt(tgt)} 傷害</b><div class="meta">${B.worldBoss.tiers[i]!.x} 倍同級 Boss 血量　<span class="rw">${esc(rewardText({ gold: r.gold, dew: r.dew, ticket: r.ticket }))}</span></div>
+      <div class="gbar"><i style="width:${Math.min(100, (wb.best / tgt) * 100)}%"></i></div></div>
+      <div class="gside">${done ? `<span class="tick">✔ 已領</span>` : `<button class="small ${can ? "gold" : ""}" data-act="wbclaim" data-id="${i}" ${can ? "" : "disabled"}>領取</button>`}</div></div>`;
+  }).join("");
+  return `<div class="card"><h3>世界王　今日：${esc(def?.name ?? id)}</h3>
+    <div class="wbhero"><img src="${art("enemies", id)}" alt=""><div><div class="meta">血量沒有上限，限時 ${B.worldBoss.limit} 秒；結果是你打出的總傷害。每天換一隻章節 Boss，次日 0 點（UTC）重置次數與獎勵。</div>
+    <div class="meta">今日最佳 <b>${fmt(wb.best)}</b>（${(wb.best / unit).toFixed(1)} 隻同級 Boss）　歷史最佳 ${fmt(wb.top)}　剩餘 ${left}/${wbAttemptsMax(se.state, now)} 次</div></div></div>
+    <div class="puzzle"><div class="tip">打法提示：Boss 的「魔威」蓄力 ${2} 秒後全體受傷，用眩暈打斷它；盾與治療能讓隊伍撐滿 60 秒，輸出技能轉好就放。</div></div>
+    <div class="bar"><button class="primary grow" data-act="wbgo" ${left > 0 ? "" : "disabled"}>挑戰世界王（${left}/${wbAttemptsMax(se.state, now)}）</button><button class="gold grow" data-act="wbclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
+    <div class="card"><h3>傷害獎勵（每階每天領一次）</h3>${rows}</div>`;
+}
+
+export interface ActCtx {
+  se: Session; now: number; ps: PanelState;
+  toast: (m: string) => void;
+  /** show a result box (title, lines) */
+  result: (title: string, lines: string[]) => void;
+  /** a challenge just started (the stage is always visible, so nothing is switched) */
+  watch: () => void;
+  rerender: () => void;
+}
+
+/** returns true when the action belonged to this panel */
+export function challengeAct(act: string, id: string, c: ActCtx): boolean {
+  const s = c.se.state;
+  const start = (r: MResult<Challenge>) => {
+    if (!r.ok) { c.toast(r.msg); c.rerender(); return; }
+    c.se.startChallenge(r.value); c.watch();
+  };
+  switch (act) {
+    case "chsub": c.ps.sub = id as Sub; c.rerender(); return true;
+    case "riftstart": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = startRun(s, c.now, c.se.rng); if (!r.ok) c.toast(r.msg); c.se.save(); c.rerender(); return true; }
+    case "riftextra": { const r = buyExtra(s, "rift", c.now); c.toast(r.ok ? `已加購秘境次數（${r.value}）` : r.msg); c.se.save(); c.rerender(); return true; }
+    case "riftgo": { const r = enter(s, Number(id)); if (!r.ok) c.toast(r.msg); c.se.save(); c.rerender(); return true; }
+    case "riftfight": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareFight(s)); c.rerender(); return true;
+    case "riftbless": { const r = pickBlessing(s, id === "skip" ? null : id); c.toast(r.ok ? r.value : r.msg); c.se.save(); c.rerender(); return true; }
+    case "riftevent": { const r = chooseEvent(s, Number(id)); if (!r.ok) c.toast(r.msg); else if (r.value) c.result("奇遇", [r.value]); c.se.save(); c.rerender(); return true; }
+    case "riftshop": { const r = shopBuy(s, id === "heal" ? "heal" : Number(id)); c.toast(r.ok ? r.value : r.msg); c.se.save(); c.rerender(); return true; }
+    case "riftleave": { const r = leave(s); if (!r.ok) c.toast(r.msg); c.se.save(); c.rerender(); return true; }
+    case "riftspring": { const r = spring(s, id === "bless" ? "bless" : "heal"); c.toast(r.ok ? r.value : r.msg); c.se.save(); c.rerender(); return true; }
+    case "riftquit": { if (c.se.challenge) { c.toast("戰鬥中不能結束"); return true; } const r = abandonRun(s); if (!r.ok) c.toast(r.msg); else c.result(r.value.title, r.value.lines); c.se.save(); c.rerender(); return true; }
+    case "towersel": c.ps.towerSel = Number(id); c.rerender(); return true;
+    case "towergo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareTower(s, Number(id), c.se.rng)); return true;
+    case "dgstep": { const [d, delta] = id.split(":"); const un = unlockedLevel(s, d as string); c.ps.dgSel[d as string] = Math.min(un, Math.max(1, (c.ps.dgSel[d as string] ?? un) + Number(delta))); c.rerender(); return true; }
+    case "dggo": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const [d, lv] = id.split(":"); start(prepareDungeon(s, d as string, Number(lv), c.se.rng)); return true; }
+    case "sweepall": { const r = sweepAll(s, c.se.rng); if (!r.ok) c.toast(r.lines[0] ?? "沒有可掃蕩的副本"); else c.result("一鍵掃蕩", r.lines); c.se.save(); c.rerender(); return true; }
+    case "dailyall": { const r = claimDailyAll(s, c.now); if (!r.ok) c.toast(r.lines[0] ?? "今天沒有可領的獎勵"); else c.result("一鍵領取", r.lines); c.se.save(); c.rerender(); return true; }
+    case "dgsweep": { const r = sweepDungeon(s, id, c.se.rng); if (!r.ok) c.toast(r.msg); else c.result("掃蕩完成", r.value); c.se.save(); c.rerender(); return true; }
+    case "arenago": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareArena(s, Number(id), c.se.rng)); return true;
+    case "arenachest": { const r = claimArenaChest(s); if (!r.ok) c.toast(r.msg); else c.result("段位獎勵", r.value); c.se.save(); c.rerender(); return true; }
+    case "arenarefresh": { const r = refreshFoes(s); if (!r.ok) c.toast(r.msg); c.rerender(); return true; }
+    case "wbgo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareWorldBoss(s, c.now, c.se.rng)); return true;
+    case "wbclaim": { const r = claimWbTier(s, c.now, Number(id)); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
+    case "wbclaimall": { const r = claimWbAll(s, c.now); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
+    case "taskclaim": { const r = claimTask(s, id); if (!r.ok) c.toast(r.msg); c.se.save(); c.rerender(); return true; }
+    case "mile": { const r = claimMilestone(s, Number(id)); if (!r.ok) c.toast(r.msg); else c.result("活躍度獎勵", r.value); c.se.save(); c.rerender(); return true; }
+    case "signin": { const r = claimSignin(s, c.now); if (!r.ok) c.toast(r.msg); else c.result("簽到成功", r.value); c.se.save(); c.rerender(); return true; }
+    default: return false;
+  }
+}

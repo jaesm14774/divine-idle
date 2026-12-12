@@ -1,0 +1,132 @@
+// 關卡編排 — every campaign stage is a hand-built "puzzle": a fixed set of monsters per wave, chosen so that a specific
+// way of playing (who to hit first, which skill, who stands in front) clears it far more easily than raw stats.
+// 原創: all compositions, names and tips are this game's own. The result is deterministic (no RNG), so the preview in 戰況
+// shows exactly what the fight will spawn.
+//
+// Notation: A / B / C are the chapter's three ordinary monsters in data order (see CHAPTERS[i].enemies);
+// each wave is a string like "AAB" (waves hold 3, 4, 5 monsters; stages 1-12 are trimmed by trimCrowd, see 新手坡道 below). A chapter has 9 puzzles:
+//   0-2 teach ONE trait each, 3-5 pair two traits, 6-8 use all three. Stages 1-9 walk through them in that order.
+import { CHAPTERS, STAGES_PER_CHAPTER, chapterOf, isBossStage } from "./data";
+import { B } from "./balance";
+import { TRAIT_OF, TRAITS, type TraitDef } from "./traits";
+
+export interface Puzzle { id: string; name: string; tip: string; waves: [string, string, string] }
+
+const P = (name: string, tip: string, a: string, b: string, c: string): Puzzle => ({ id: name, name, tip, waves: [a, b, c] });
+
+/** chapter index -> its nine puzzles */
+export const PUZZLES: Puzzle[][] = [
+  // 靈山腳下: A 遊魂小鬼(抱團) B 山魈(鐵皮) C 九尾狐妖(回春)
+  [
+    P("群鬼夜行", "小鬼抱團減傷：集火一隻把團拆開，或用範圍技能。", "AAA", "AAAA", "AAAAA"),
+    P("鐵皮山魈", "山魈怕技能不怕平 A：技能轉好就放。", "BBB", "BBBA", "BBBBA"),
+    P("狐妖療陣", "狐妖會幫同伴回血：先殺她（她站後排）。", "ABC", "ABBC", "ABBCC"),
+    P("鬼影鐵衛", "鬼多鐵皮硬：用技能打擊，先集火拆團。", "AAB", "AABB", "AAABB"),
+    P("療鬼陣", "狐妖加上抱團小鬼：先殺狐妖，其餘才好拆。", "AAC", "AAAC", "AAACC"),
+    P("鐵壁醫館", "鐵皮加回春：後排優先，再用技能拆鐵皮。", "BBC", "ABBC", "BBBCC"),
+    P("三才陣", "三種特性混合：先殺狐妖，再集火小鬼，最後用技能。", "ABC", "AABC", "AABBC"),
+    P("後排奇襲", "雙狐妖在後排：「後排優先」戰術或點她們集火。", "ACC", "AACC", "AABCC"),
+    P("山林圍剿", "鐵皮為主：別平 A，技能與神獸才是主力。", "BBA", "BBBC", "ABBBC"),
+  ],
+  // 九幽古道: A 勾魂小吏(替身) B 枯骨兵(荊棘) C 水鬼(水咒)
+  [
+    P("替身群吏", "小吏每 7 秒挑釁：挑釁時用範圍技能打其他怪。", "AAA", "AAAA", "AAAAA"),
+    P("荊棘枯骨", "枯骨會反彈：用灼燒與神獸，別拿大招去轟它。", "BBB", "BBBA", "BBBBA"),
+    P("水鬼拖咒", "水鬼拖慢技能冷卻：優先殺水鬼。", "ABC", "ABBC", "ABCCC"),
+    P("引魂陣", "替身擋刀、荊棘反彈：範圍技能與灼燒最好用。", "AAB", "AABB", "AAABB"),
+    P("鬼吏水咒", "替身加水咒：挑釁期間集火水鬼。", "AAC", "AACC", "AAACC"),
+    P("枯骨水潭", "荊棘加水咒：灼燒為主，水鬼先死。", "BBC", "ABBC", "BBBCC"),
+    P("黃泉三煞", "三種特性混合：後排優先殺水鬼，範圍技能清替身。", "ABC", "AABC", "ABBCC"),
+    P("後排水鬼", "多水鬼壓你的技能：後排優先戰術。", "ACC", "AACC", "ABCCC"),
+    P("白骨連環", "荊棘為主：灼燒、神獸與護盾前排。", "BBA", "BBBC", "ABBBC"),
+  ],
+  // 血池地獄: A 蜈蚣精(劇毒) B 飛頭蠻(飄忽) C 夜行殭屍(屍變)
+  [
+    P("毒蟲窟", "劇毒每次命中都中毒：帶淨化的輔助，或先用護盾。", "AAA", "AAAA", "AAAAA"),
+    P("飛頭亂舞", "飛頭蠻閃單體：用範圍技能與灼燒。", "BBB", "BBBA", "BBBBA"),
+    P("起屍陣", "殭屍倒下會起身：用灼燒補最後一擊。", "ACC", "ACCC", "ACCCC"),
+    P("毒頭陣", "劇毒加飄忽：範圍技能 + 淨化。", "AAB", "AABB", "AAABB"),
+    P("毒屍陣", "劇毒加屍變：灼燒收屍，淨化解毒。", "AAC", "AACC", "AAACC"),
+    P("閃屍陣", "飄忽加屍變：範圍技能與灼燒是正解。", "BBC", "ABBC", "BBBCC"),
+    P("血池三絕", "三種特性混合：範圍技能、灼燒、淨化缺一不可。", "ABC", "AABC", "ABBCC"),
+    P("夜行百鬼", "殭屍成群：灼燒收尾，別在殭屍身上浪費單體大招。", "ACC", "BCCC", "ABCCC"),
+    P("毒霧飛頭", "毒加閃：先上護盾與淨化，再清場。", "ABB", "AABB", "AABBB"),
+  ],
+  // 九霄天闕: A 墮羽侍(咒羽) B 石魔(守護) C 雲霧(分裂)
+  [
+    P("墮羽咒侍", "咒羽削你最強的輸出：帶淨化，或先殺墮羽侍。", "AAA", "AAAA", "AAAAA"),
+    P("石魔守陣", "石魔站後排讓其他怪變硬：後排優先殺石魔。", "BBC", "BBBC", "BBBCC"),
+    P("分裂雲霧", "雲霧死了會分裂：範圍技能，或最後再殺。", "CCC", "CCCC", "CCCCC"),
+    P("守羽陣", "石魔加咒羽：先殺石魔，再殺墮羽侍。", "ABB", "AABB", "AABBB"),
+    P("羽雲陣", "咒羽加分裂：範圍技能清雲霧，淨化解咒。", "ACC", "AACC", "AACCC"),
+    P("石雲陣", "守護加分裂：先殺石魔，再用範圍技能。", "BCC", "BBCC", "BBCCC"),
+    P("天闕三衛", "三種特性混合：後排優先 → 範圍技能清場。", "ABC", "AABC", "ABBCC"),
+    P("後排雙衛", "石魔與墮羽侍都在後排：後排優先戰術。", "ABB", "ABBC", "AABBC"),
+    P("雲海圍城", "雲霧為主：範圍技能最划算。", "CCA", "CCCA", "CCCAB"),
+  ],
+  // 混沌魔淵: A 混沌影(吞噬) B 獅魂獸(狂怒) C 魔瞳(凝視)
+  [
+    P("混沌群影", "混沌影越吃越強：先殺它，別讓它吃到。", "AAA", "AAAA", "AAAAA"),
+    P("獅魂狂怒", "獅魂獸半血狂怒：眩暈壓制，或一口氣爆發打穿。", "BBB", "BBBA", "BBBBA"),
+    P("魔瞳凝視", "魔瞳蓄力會眩暈：用眩暈打斷，或後排優先殺魔瞳。", "ACC", "ACCC", "ACCCC"),
+    P("影獅陣", "吞噬加狂怒：先殺混沌影，再集中壓獅魂。", "AAB", "AABB", "AAABB"),
+    P("影瞳陣", "吞噬加凝視：打斷魔瞳，優先殺混沌影。", "AAC", "AACC", "AAACC"),
+    P("獅瞳陣", "狂怒加凝視：眩暈要留給蓄力中的魔瞳。", "BBC", "ABBC", "BBBCC"),
+    P("魔淵三災", "三種特性混合：眩暈留給魔瞳，開盾撐獅魂狂怒。", "ABC", "AABC", "ABBCC"),
+    P("後排魔瞳", "多隻魔瞳輪流眩暈：後排優先戰術。", "ACC", "AACC", "ABCCC"),
+    P("獅群奔襲", "獅魂為主：眩暈與護盾撐過狂怒期。", "BBA", "BBBC", "ABBBC"),
+  ],
+];
+
+/** which puzzle each of the 29 ordinary stages of a chapter uses (stage 1-9: the lessons in order; later laps reshuffle) */
+const ORDER_1 = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+const ORDER_2 = [6, 3, 0, 7, 4, 1, 8, 5, 2];
+const ORDER_3 = [8, 6, 7, 4, 5, 3, 6, 8, 7];
+
+function puzzleIndex(inCh: number): number {
+  const lap = Math.floor((inCh - 1) / 10); // 0, 1, 2
+  const i = (inCh - 1) % 10;               // 9 is the boss slot
+  const order = lap === 0 ? ORDER_1 : lap === 1 ? ORDER_2 : ORDER_3;
+  return order[Math.min(8, i)] as number;
+}
+
+const chapterIdx = (stage: number): number => Math.min(CHAPTERS.length - 1, Math.floor((stage - 1) / STAGES_PER_CHAPTER));
+
+export function puzzleOf(stage: number): Puzzle {
+  const set = PUZZLES[chapterIdx(stage)] as Puzzle[];
+  const inCh = (stage - 1) % STAGES_PER_CHAPTER + 1;
+  return set[puzzleIndex(inCh)] as Puzzle;
+}
+
+/** monster ids of one wave (0-based). On a boss stage the last wave is the boss with two escorts of the chapter's first monster. */
+export function waveOf(stage: number, wave: number): string[] {
+  const ch = chapterOf(stage);
+  const pz = puzzleOf(stage);
+  if (isBossStage(stage) && wave === 2) return [ch.boss, ch.enemies[0] as string, ch.enemies[0] as string];
+  const letters = pz.waves[Math.min(2, wave)] as string;
+  const full = [...letters].map((l) => ch.enemies[l.charCodeAt(0) - 65] as string);
+  return isBossStage(stage) ? full : trimCrowd(full, B.earlyCrowd(stage));
+}
+
+/** 新手坡道 (原創): the first stages send fewer monsters. Duplicates leave first (from the back), so every monster type of the puzzle stays. */
+export function trimCrowd(list: string[], cap: number): string[] {
+  const out = [...list];
+  const floor = new Set(list).size;
+  while (out.length > Math.max(cap, floor)) {
+    let cut = -1;
+    for (let i = out.length - 1; i >= 0; i--) if (out.indexOf(out[i] as string) !== i) { cut = i; break; }
+    if (cut < 0) break;
+    out.splice(cut, 1);
+  }
+  return out;
+}
+
+/** traits present in a stage (all waves), in order of first appearance — what the 戰況 card lists */
+export function stageTraits(stage: number): TraitDef[] {
+  const seen: TraitDef[] = [];
+  for (let w = 0; w < 3; w++) for (const id of waveOf(stage, w)) {
+    const t = TRAIT_OF[id];
+    if (t && !seen.some((x) => x.id === t)) seen.push(TRAITS[t]);
+  }
+  return seen;
+}

@@ -1,0 +1,276 @@
+// 一鍵功能 — "do it all" versions of the repeatable actions, so a player never has to tap the same button dozens of times.
+// Every function works on the plain GameState in one go (the UI saves and redraws once) and returns a short report of
+// what it spent and gained. The rules are the single-step functions of game.ts and the modes: nothing here can do
+// something a patient player could not do by hand. 輪迴 (prestige) is deliberately NOT bulk-able, and bulk smelting is
+// opt-in per tier.
+import { claimAllGoals } from "./codex";
+import { claimAllPremium } from "./premium";
+import { claimWbAll } from "./modes/worldboss";
+import { B } from "./balance";
+import { TALENTS } from "./data";
+import { GEAR } from "./data";
+import {
+  autoEquip, buyTalent, claimQuick, levelCap, levelUpHero, levelUpMount, levelUpPet, mergeGear,
+  quickClaimsLeft, quickUnlocked, rankUpHero, smeltGear, starUpHero, summon, upgradeGear,
+} from "./game";
+import { claimMilestone, claimSignin, claimTask, signedToday } from "./modes/daily";
+import { entriesLeft, sweepDungeon } from "./modes/dungeon";
+import type { Rng } from "./rng";
+import type { GameState, GearItem } from "./types";
+import type { PullResult } from "./game";
+
+export interface BulkReport { ok: boolean; lines: string[] }
+const rep = (lines: string[]): BulkReport => ({ ok: lines.length > 0, lines });
+const none = (why: string): BulkReport => ({ ok: false, lines: [why] });
+
+const equippedSet = (s: GameState): Set<number> => new Set(Object.values(s.equipped).flatMap((m) => Object.values(m)));
+
+// ---------------------------------------------------------------- heroes
+/** one hero: level to the cap (or as far as the stones go), then rank up when the dew allows, and keep going */
+export function growHero(s: GameState, id: string): BulkReport {
+  const h = s.heroes[id];
+  if (!h) return none("尚未獲得此神明");
+  const before = { level: h.level, rank: h.rank, star: h.star };
+  for (let guard = 0; guard < 400; guard++) {
+    const lv = levelUpHero(s, id, 200);
+    const rk = lv.ok && h.level >= levelCap(h) ? rankUpHero(s, id) : { ok: false as const, msg: "" };
+    if (!lv.ok && !rk.ok) break;
+    if (lv.ok && !rk.ok && h.level < levelCap(h)) break; // out of stones before the cap
+    if (!rk.ok && h.level >= levelCap(h)) break;
+  }
+  while (starUpHero(s, id).ok) { /* spend every shard that completes a star */ }
+  const lines: string[] = [];
+  if (h.level > before.level) lines.push(`等級 ${before.level} → ${h.level}`);
+  if (h.rank > before.rank) lines.push(`境界 ${before.rank} → ${h.rank}`);
+  if (h.star > before.star) lines.push(`星級 ${before.star} → ${h.star}`);
+  return lines.length ? rep(lines) : none(h.level >= levelCap(h) ? "資源不足，無法再進階" : "靈石不足");
+}
+
+/**
+ * Spend stones (and dew / shards) over a group of heroes — and optionally their worn gear — one cheapest step at a time,
+ * so nobody is left behind and no single item eats the whole budget.
+ */
+function growCore(s: GameState, ids: string[], withGear: boolean): { lv: number; rk: number; st: number; gear: number } {
+  const out = { lv: 0, rk: 0, st: 0, gear: 0 };
+  const wornOf = (): GearItem[] => {
+    if (!withGear) return [];
+    return [...equippedSet(s)].map((u) => s.gear.find((g) => g.uid === u)).filter((g): g is GearItem => !!g);
+  };
+  for (let guard = 0; guard < 20000; guard++) {
+    for (const id of ids) {
+      while (starUpHero(s, id).ok) out.st++;
+      const h = s.heroes[id];
+      while (h && h.level >= levelCap(h) && rankUpHero(s, id).ok) out.rk++;
+    }
+    let best: { cost: number; run: () => void } | null = null;
+    for (const id of ids) {
+      const h = s.heroes[id];
+      if (!h || h.level >= levelCap(h)) continue;
+      const cost = B.levelCost(h.level);
+      if (cost <= s.gold && (!best || cost < best.cost)) best = { cost, run: () => { levelUpHero(s, id, 1); out.lv++; } };
+    }
+    for (const g of wornOf()) {
+      if (g.level >= B.gearLevelCap(g.tier)) continue;
+      const cost = B.gearLevelCost(g.tier, g.level);
+      if (cost <= s.gold && (!best || cost < best.cost)) best = { cost, run: () => { upgradeGear(s, g.uid); out.gear++; } };
+    }
+    if (!best) break;
+    best.run();
+  }
+  return out;
+}
+
+export type GrowPolicy = "team" | "even" | "squads";
+export const GROW_POLICY_NAME: Record<GrowPolicy, string> = {
+  team: "出戰優先",
+  even: "全體平均",
+  squads: "爭鋒三隊",
+};
+
+function policyIds(s: GameState, policy: GrowPolicy): string[] {
+  if (policy === "even") return Object.keys(s.heroes);
+  if (policy === "squads") {
+    const set = new Set<string>();
+    for (const sq of s.war?.squads ?? []) for (const id of sq) if (id && s.heroes[id]) set.add(id);
+    if (set.size > 0) return [...set];
+  }
+  return s.team.filter((x): x is string => !!x && !!s.heroes[x]);
+}
+
+/** the whole team (or every owned hero, or war squads): always the cheapest next level first */
+export function growHeroes(s: GameState, scope: "team" | "all" | "squads" = "team"): BulkReport {
+  const ids = scope === "all" ? Object.keys(s.heroes) : policyIds(s, scope === "squads" ? "squads" : "team");
+  if (ids.length === 0) return none("沒有可培養的神明");
+  const r = growCore(s, ids, false);
+  const lines: string[] = [];
+  if (r.lv) lines.push(`共升 ${r.lv} 級`);
+  if (r.rk) lines.push(`進階 ${r.rk} 次`);
+  if (r.st) lines.push(`升星 ${r.st} 次`);
+  return lines.length ? rep(lines) : none("靈石、仙露或碎片不足");
+}
+
+// ---------------------------------------------------------------- gear
+/** one piece to its level cap (or as far as the stones go) */
+export function upgradeGearMax(s: GameState, uid: number): BulkReport {
+  const g = s.gear.find((x) => x.uid === uid);
+  if (!g) return none("找不到法器");
+  const from = g.level;
+  while (upgradeGear(s, uid).ok) { /* keep going */ }
+  return g.level > from ? rep([`法器 +${from} → +${g.level}`]) : none(g.level >= B.gearLevelCap(g.tier) ? "已達等級上限" : "靈石不足");
+}
+
+/** every worn piece, cheapest next level first, so the stones spread evenly */
+export function upgradeWornGear(s: GameState): BulkReport {
+  const worn = [...equippedSet(s)].map((u) => s.gear.find((g) => g.uid === u)).filter((g): g is GearItem => !!g);
+  if (worn.length === 0) return none("沒有穿戴中的法器");
+  let n = 0;
+  for (let guard = 0; guard < 6000; guard++) {
+    const open = worn.filter((g) => g.level < B.gearLevelCap(g.tier)).sort((a, b) => B.gearLevelCost(a.tier, a.level) - B.gearLevelCost(b.tier, b.level));
+    const g = open[0];
+    if (!g || !upgradeGear(s, g.uid).ok) break;
+    n++;
+  }
+  return n ? rep([`穿戴法器共升 ${n} 級`]) : none("靈石不足或已全部滿級");
+}
+
+/** what smelting everything unequipped at or below `maxTier` would pay (the UI asks once before doing it) */
+export function smeltPreview(s: GameState, maxTier: number): { count: number; gold: number } {
+  const eq = equippedSet(s);
+  let count = 0, gold = 0;
+  for (const g of s.gear) if (!eq.has(g.uid) && g.tier <= maxTier) { count++; gold += Math.floor(B.gearSmeltGold(g.tier)); }
+  return { count, gold };
+}
+export function smeltBulk(s: GameState, maxTier: number): BulkReport {
+  const eq = equippedSet(s);
+  const uids = s.gear.filter((g) => !eq.has(g.uid) && g.tier <= maxTier).map((g) => g.uid);
+  let gold = 0;
+  for (const u of uids) { const r = smeltGear(s, u); if (r.ok) gold += r.value; }
+  return uids.length ? rep([`分解 ${uids.length} 件，靈石 +${gold}`]) : none("沒有可分解的法器");
+}
+
+/** merge every full stack of 3 (same slot, same tier, not worn), lowest tier first, until nothing is left to merge */
+export function mergeAll(s: GameState, rng: Rng): BulkReport {
+  let n = 0;
+  for (let guard = 0; guard < 400; guard++) {
+    let did = false;
+    for (let tier = 0; tier < B.tierMult.length - 1 && !did; tier++) for (const slot of GEAR.slots) { if (mergeGear(s, slot, tier, rng).ok) { n++; did = true; break; } }
+    if (!did) break;
+  }
+  return n ? rep([`合成 ${n} 次`]) : none(`沒有湊滿 ${B.gearMergeCount} 件的同部位同階法器`);
+}
+
+// ---------------------------------------------------------------- pets, mounts, talents
+function spendDew(s: GameState, kind: "pet" | "mount"): number {
+  const pool = kind === "pet" ? s.pets : s.mounts;
+  const up = kind === "pet" ? levelUpPet : levelUpMount;
+  let n = 0;
+  for (let guard = 0; guard < 6000; guard++) {
+    const ids = Object.keys(pool).filter((id) => (pool[id] as { level: number }).level < (kind === "pet" ? B.petMaxLevel : B.mountMaxLevel));
+    ids.sort((a, b) => (pool[a] as { level: number }).level - (pool[b] as { level: number }).level);
+    // the active pet first, then the lowest levels; a pet whose next level is too dear is skipped, not the end of the loop
+    const order = kind === "pet" && s.activePet && ids.includes(s.activePet) ? [s.activePet, ...ids.filter((x) => x !== s.activePet)] : ids;
+    if (!order.some((id) => up(s, id).ok)) break;
+    n++;
+  }
+  return n;
+}
+export function growPets(s: GameState): BulkReport { const n = spendDew(s, "pet"); return n ? rep([`神獸共升 ${n} 級`]) : none("仙露不足或已滿級"); }
+export function growMounts(s: GameState): BulkReport { const n = spendDew(s, "mount"); return n ? rep([`坐騎共升 ${n} 級`]) : none("仙露不足或已滿級"); }
+
+/** buy talents round-robin (each talent one level at a time) until the 道果 runs out */
+export function buyTalents(s: GameState): BulkReport {
+  let n = 0;
+  for (let guard = 0; guard < 400; guard++) {
+    let did = false;
+    for (const t of TALENTS) if (buyTalent(s, t.id).ok) { n++; did = true; }
+    if (!did) break;
+  }
+  return n ? rep([`天命共升 ${n} 級`]) : none("道果不足或已全部滿級");
+}
+
+// ---------------------------------------------------------------- gacha
+/** pull with every 天命符 (at most `cap` pulls per tap) */
+export function summonAll(s: GameState, rng: Rng, cap = 100): { report: BulkReport; results: PullResult[] } {
+  const results: PullResult[] = [];
+  let left = Math.min(cap, s.ticket);
+  while (left > 0) {
+    const n: 1 | 10 = left >= 10 ? 10 : 1;
+    const r = summon(s, n, rng);
+    if (!r.ok) break;
+    results.push(...r.value); left -= n;
+  }
+  if (results.length === 0) return { report: none("天命符不足"), results };
+  const ssr = results.filter((x) => x.rarity === "SSR").length, sr = results.filter((x) => x.rarity === "SR").length;
+  const fresh = results.filter((x) => x.isNew).length;
+  return { report: rep([`共抽 ${results.length} 次：SSR ${ssr}、SR ${sr}`, fresh ? `新神明 ${fresh} 位` : "沒有新神明（碎片已入帳）"]), results };
+}
+
+// ---------------------------------------------------------------- daily
+/** sign in, claim every finished task, then every reachable activity chest */
+export function claimDailyAll(s: GameState, now: number): BulkReport {
+  const lines: string[] = [];
+  if (!signedToday(s, now)) { const r = claimSignin(s, now); if (r.ok) lines.push(...r.value); }
+  let tasks = 0;
+  for (const t of B.daily.tasks) if (claimTask(s, t.id).ok) tasks++;
+  if (tasks) lines.push(`領取 ${tasks} 個任務`);
+  let boxes = 0;
+  for (const m of B.daily.milestones) { const r = claimMilestone(s, m.pts); if (r.ok) { boxes++; lines.push(...r.value); } }
+  if (boxes) lines.push(`開啟 ${boxes} 個活躍度寶箱`);
+  return lines.length ? rep(lines) : none("今天沒有可領的獎勵");
+}
+
+/** use every remaining sweep of every dungeon you can already sweep */
+export function sweepAll(s: GameState, rng: Rng): BulkReport {
+  let runs = 0; const total: Record<string, number> = {};
+  for (const d of B.dungeons) {
+    while (entriesLeft(s, d.id) > 0) {
+      const r = sweepDungeon(s, d.id, rng);
+      if (!r.ok) break;
+      runs++;
+      for (const line of r.value) { const m = /^(.*?) ([+×])(\d+)$/.exec(line); if (m) total[m[1] as string] = (total[m[1] as string] ?? 0) + Number(m[3]); }
+    }
+  }
+  if (!runs) return none("沒有可掃蕩的副本（需先通關、且今日還有次數）");
+  return rep([`掃蕩 ${runs} 次`, ...Object.entries(total).map(([k, v]) => `${k} +${v}`)]);
+}
+
+/** all of today's 快速巡遊 claims, ignoring the 10 s button cooldown */
+export function quickAll(s: GameState, now: number, rng: Rng): BulkReport {
+  let n = 0; let gold = 0;
+  if (!quickUnlocked(s)) return none(`通關第 ${B.quickMinStage} 關後開放快速巡遊`);
+  while (quickClaimsLeft(s, now) > 0) {
+    const r = claimQuick(s, now, rng, true);
+    if (!r.ok) break;
+    n++; gold += (r.value as { gold?: number }).gold ?? 0;
+  }
+  return n ? rep([`巡遊 ${n} 次${gold ? `，靈石 +${Math.floor(gold)}` : ""}`]) : none("今日巡遊次數已用完");
+}
+
+// ---------------------------------------------------------------- the two big buttons
+/**
+ * 一鍵養成: wear the best gear, then spread stones over the team and worn gear, dew over ranks, pets and mounts.
+ * It never touches prestige, smelting or the gacha, and it only spends what the single-step buttons would.
+ */
+export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkReport {
+  const lines: string[] = [];
+  if (s.gear.length > 0) { const n = autoEquip(s); if (n) lines.push(`換上最佳法器 ${n} 件`); }
+  const ids = policyIds(s, policy);
+  const r = growCore(s, ids, true);
+  if (r.lv) lines.push(`神明共升 ${r.lv} 級`);
+  if (r.rk) lines.push(`進階 ${r.rk} 次`);
+  if (r.st) lines.push(`升星 ${r.st} 次`);
+  if (r.gear) lines.push(`穿戴法器共升 ${r.gear} 級`);
+  for (const x of [growPets(s), growMounts(s), s.dao > 0 ? buyTalents(s) : none("")]) if (x.ok) lines.push(...x.lines);
+  return lines.length ? rep(lines) : none("資源不足，沒有可養成的項目");
+}
+
+/** 一鍵日常: sign in, claim tasks and chests, quick patrols, sweeps, then claim (sweeps run before the claim so the tasks they finish are paid in the same press), then finished 圖鑑／成就 goals */
+export function oneClickDaily(s: GameState, now: number, rng: Rng): BulkReport {
+  const lines: string[] = [];
+  const push = (r: BulkReport) => { if (r.ok) lines.push(...r.lines); };
+  push(quickAll(s, now, rng)); push(sweepAll(s, rng)); push(claimDailyAll(s, now));
+  { const w = claimWbAll(s, now); if (w.ok) lines.push(...w.lines); }
+  { const g = claimAllGoals(s); if (g.ok) lines.push(...g.lines); }
+  lines.push(...claimAllPremium(s, now)); // 月卡／終身卡仙玉、VIP 禮包、天命令、首儲禮 (claims only, nothing is bought)
+  return lines.length ? rep(lines) : none("今日的日常都做完了");
+}
