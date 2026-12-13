@@ -10,6 +10,7 @@ import { settleInterrupted } from "./modes/rift";
 import { advance as advanceDomain } from "./modes/domain";
 import { advanceWar } from "./modes/war";
 import { maybeTriggerAdventure } from "./modes/adventure";
+import { OMEN, applyOmen, nextOmenGap, omenUnlocked, rollOmens, type OmenKind } from "./modes/omen";
 import type { Challenge, ChallengeResult } from "./modes/common";
 import { Rng } from "./rng";
 import { deserialize, serialize, type SaveStore } from "./save";
@@ -21,7 +22,11 @@ export interface SessionEvents {
   onKillCoin?: (uid: number, gold: number) => void;
   onChallengeEnd?: (r: ChallengeResult) => void;
   onStageEnd?: (won: boolean, stage: number, reward: ClearReward | null) => void;
+  /** 天降祥瑞 appeared or left (an empty list = gone) */
+  onOmen?: (omens: ActiveOmen[]) => void;
 }
+
+export interface ActiveOmen { kind: OmenKind; until: number }
 
 const STEP = 0.1;
 
@@ -45,6 +50,10 @@ export class Session {
   /** 戰報 of the last finished campaign stage fight (not saved) */
   lastReport: (BattleReport & { stage: number }) | null = null;
   ev: SessionEvents = {};
+  /** 天降祥瑞 currently flying over the campaign battle (not saved) */
+  omens: ActiveOmen[] = [];
+  private omenIn: number = OMEN.firstAfter;
+  private omenN = 0;
 
   constructor(private store: SaveStore, private clock: () => number, seed = 20261114) {
     const raw = store.read();
@@ -99,6 +108,7 @@ export class Session {
   /** replace the campaign battle with a prepared challenge; the entry cost was already charged by the mode */
   startChallenge(ch: Challenge): void {
     this.challenge = ch;
+    this.dropOmens();
     this.battle = new Battle(this.state, 1, this.rng, ch.setup);
     this.battle.autoCast = this.autoCast; this.battle.autoUlt = this.autoUlt;
     this.seenEvents = 0;
@@ -133,6 +143,7 @@ export class Session {
       if (b.result !== "ongoing") this.finishChallenge(b.result === "win");
       return;
     }
+    this.tickOmens();
     for (const k of b.pendingKills.splice(0)) {
       if (enemyById.has(k.defId)) this.state.bestiary[k.defId] = (this.state.bestiary[k.defId] ?? 0) + 1;
       const r = onKill(this.state, b.stage, k.boss, this.rng);
@@ -158,6 +169,38 @@ export class Session {
       this.restartBattle();
       this.save();
     }
+  }
+
+  /** 天降祥瑞: count campaign battle time and let a spirit appear now and then */
+  private tickOmens(): void {
+    if (this.omens.length) {
+      if (this.clock() > (this.omens[0] as ActiveOmen).until) this.dropOmens();
+      return;
+    }
+    if (!omenUnlocked(this.state) || this.battle.result !== "ongoing") return;
+    this.omenIn -= STEP;
+    if (this.omenIn > 0) return;
+    this.omenN++;
+    this.omenIn = nextOmenGap(this.state, this.omenN);
+    const until = this.clock() + OMEN.life * 1000;
+    this.omens = rollOmens(this.state, this.omenN).map((kind) => ({ kind, until }));
+    this.ev.onOmen?.(this.omens);
+  }
+
+  private dropOmens(): void {
+    if (!this.omens.length) return;
+    this.omens = [];
+    this.ev.onOmen?.(this.omens);
+  }
+
+  /** the player tapped spirit i: grant its boon; any other spirit flies away */
+  claimOmen(i: number): { kind: OmenKind; title: string; lines: string[] } | null {
+    const o = this.omens[i];
+    if (!o || this.challenge || this.clock() > o.until) return null;
+    this.omens = [];
+    const r = applyOmen(this.state, this.battle, o.kind);
+    this.ev.onOmen?.(this.omens);
+    return { kind: o.kind, ...r };
   }
 
   /** called when the tab returns from the background: pay the idle period once */

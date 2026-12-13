@@ -835,6 +835,9 @@ export class Battle {
     return true;
   }
 
+  /** outside help (天降祥瑞): add 神通 gauge to the player's side */
+  boostUlt(n: number): void { this.charge("ally", n); }
+
   /** 神通: add gauge to one side (only sides that have an ult) */
   private charge(side: "ally" | "enemy", n: number): void {
     const st = side === "ally" ? this.ult : this.foeUlt;
