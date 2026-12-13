@@ -5,7 +5,7 @@
 // opt-in per tier.
 import { claimAllGoals } from "./codex";
 import { claimAllPremium } from "./premium";
-import { claimWbAll } from "./modes/worldboss";
+import { claimWbAll, quickWorldBoss, wbAttemptsLeft, wbQuickOpen } from "./modes/worldboss";
 import { claimWeeklyAll } from "./modes/weekly";
 import { claimArenaChest } from "./modes/arena";
 import { B } from "./balance";
@@ -266,11 +266,14 @@ export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkRep
   return lines.length ? rep(lines) : none("資源不足，沒有可養成的項目");
 }
 
-/** 一鍵日常: sign in, claim tasks and chests, quick patrols, sweeps, then claim (sweeps run before the claim so the tasks they finish are paid in the same press), 世界王 and 周天試煉 tiers, the 鬥法 rank chest, then finished 圖鑑／成就 goals */
-export function oneClickDaily(s: GameState, now: number, rng: Rng): BulkReport {
+/** 一鍵日常: sign in, claim tasks and chests, quick patrols, sweeps, instant 世界王 fights, then claim (sweeps run before the claim so the tasks they finish are paid in the same press), 世界王 and 周天試煉 tiers, the 鬥法 rank chest, then finished 圖鑑／成就 goals */
+/** `fights` false skips the instant 世界王 fights: the agenda asks this on a copy every render and must stay cheap */
+export function oneClickDaily(s: GameState, now: number, rng: Rng, fights = true): BulkReport {
   const lines: string[] = [];
   const push = (r: BulkReport) => { if (r.ok) lines.push(...r.lines); };
   push(quickAll(s, now, rng)); push(sweepAll(s, rng)); push(claimDailyAll(s, now));
+  // 世界王 attempts left are fought instantly once the player has fought one for real (快速挑戰 claims what they earn)
+  if (fights && wbQuickOpen(s) && wbAttemptsLeft(s, now) > 0) { const w = quickWorldBoss(s, now, rng); if (w.ok) lines.push(...w.lines); }
   { const w = claimWbAll(s, now); if (w.ok) lines.push(...w.lines); }
   { const w = claimWeeklyAll(s, now); if (w.ok) lines.push(...w.lines); }
   { const a = claimArenaChest(s); if (a.ok) lines.push(a.value.join("　")); }

@@ -154,3 +154,35 @@ describe("世界王", () => {
     expect(wbReady(n, 10 * DAY).length).toBeLessThanOrEqual(5);
   });
 });
+
+describe("世界王・快速挑戰", () => {
+  it("stays closed until the first real fight, then spends every attempt instantly and claims what the best run earned", async () => {
+    const { quickWorldBoss, wbQuickOpen } = await import("../src/core/modes/worldboss");
+    const s = strong(); const now = 10 * DAY + 1000;
+    expect(wbQuickOpen(s)).toBe(false);
+    expect(quickWorldBoss(s, now, new Rng(3)).ok).toBe(false);
+    expect(s.worldBoss.used).toBe(0);
+    s.worldBoss.top = 1; // one real fight on an earlier day
+    const dew0 = s.dew;
+    const r = quickWorldBoss(s, now, new Rng(3));
+    expect(r.ok).toBe(true);
+    expect(wbAttemptsLeft(s, now)).toBe(0);
+    expect(s.worldBoss.best).toBeGreaterThan(0);
+    expect(wbReady(s, now)).toEqual([]); // everything earned is already claimed
+    if (s.worldBoss.claimed.length) expect(s.dew).toBeGreaterThan(dew0);
+    expect(r.ok && r.lines[0]).toMatch(/快速挑戰 3 次/);
+    expect(quickWorldBoss(s, now, new Rng(3)).ok).toBe(false);
+  });
+});
+
+describe("一鍵日常 and 世界王", () => {
+  it("fights the attempts left instantly once quick fights are open, and leaves them alone before", () => {
+    const s = strong(); const now = 10 * DAY + 1000;
+    oneClickDaily(s, now, new Rng(5));
+    expect(wbAttemptsLeft(s, now)).toBe(B.worldBoss.attempts); // never fought for real: the first fight stays the player's
+    s.worldBoss.top = 1;
+    oneClickDaily(s, now, new Rng(5));
+    expect(wbAttemptsLeft(s, now)).toBe(0);
+    expect(s.worldBoss.best).toBeGreaterThan(0);
+  });
+});
