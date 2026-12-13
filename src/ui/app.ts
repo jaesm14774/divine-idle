@@ -1,7 +1,7 @@
 import { shortName } from "./names";
 import { B } from "../core/balance";
 import { BLESS_BONUS, blessedFaction, blessedOn } from "../core/blessing";
-import { SHOP, buy, buyAll, itemPrice, leftToday, shopUnlocked } from "../core/modes/shop";
+import { SHOP, buy, buyAll, extraPrice, itemPrice, leftToday, shopUnlocked } from "../core/modes/shop";
 import { CODEX_BONUS_PER, GOALS, claimAllGoals, claimGoal, codexBonus, goalProgress, hasReadyGoal, isClaimed, readyGoals, rewardLine, type Goal } from "../core/codex";
 import type { Battle, BEvent } from "../core/battle";
 import { ArenaView } from "./arena-view";
@@ -753,6 +753,11 @@ export class App {
     if (!shopUnlocked(s)) return `<div class="card"><h3>商店</h3><div class="meta">通關第 5 關後開放：把閒置靈石換成仙露、天命符和法器，每日限購。</div></div>`;
     const rows = SHOP.map((it) => {
       const left = leftToday(s, now, it); const price = itemPrice(s, it);
+      const ex = left ? null : extraPrice(s, now, it);
+      if (ex !== null) {
+        return `<div class="shoprow"><div><b>${it.name}</b><div class="meta">${it.desc}　今日限購已買完，可以加購，每多買一次價格翻倍</div></div>
+        <button class="small" data-act="shopbuy" data-id="${it.id}" ${s.gold >= ex ? "" : "disabled"}>加購 ${fmt(ex)} 靈石</button></div>`;
+      }
       return `<div class="shoprow"><div><b>${it.name}</b><div class="meta">${it.desc}　今日剩 ${left}/${it.limit}</div></div>
         <button class="small ${s.gold >= price && left ? "gold" : ""}" data-act="shopbuy" data-id="${it.id}" ${left && s.gold >= price ? "" : "disabled"}>${left ? `${fmt(price)} 靈石` : "售完"}</button></div>`;
     }).join("");

@@ -166,7 +166,7 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
     carry: int((ar as { carry?: unknown }).carry, 0, B.arena.carryMax, 0) }; // carry was added after v11: an older save simply starts at 0
   const sh = (s.shop ?? {}) as unknown as { day?: unknown; bought?: unknown };
   s.shop = { day: int(sh.day, 0, today, today), bought: {} };
-  if (sh.bought && typeof sh.bought === "object" && !Array.isArray(sh.bought)) for (const it of B.shop) { const v = int((sh.bought as Record<string, unknown>)[it.id], 0, it.limit, 0); if (v > 0) s.shop.bought[it.id] = v; }
+  if (sh.bought && typeof sh.bought === "object" && !Array.isArray(sh.bought)) for (const it of B.shop) { const v = int((sh.bought as Record<string, unknown>)[it.id], 0, it.limit + ("extra" in it ? 60 : 0), 0); if (v > 0) s.shop.bought[it.id] = v; }
   const wb = (s.worldBoss ?? {}) as unknown as Record<string, unknown>;
   const wbDay = int(wb.day, 0, today, today);
   s.worldBoss = {

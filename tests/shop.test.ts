@@ -5,7 +5,7 @@ import { GEAR } from "../src/core/data";
 const B_SET = GEAR.sets[0]!.id;
 import { Rng } from "../src/core/rng";
 import { deserialize, normalize, serialize } from "../src/core/save";
-import { SHOP, buy, buyAll, itemPrice, leftToday, shopUnlocked } from "../src/core/modes/shop";
+import { SHOP, buy, buyAll, extraPrice, itemPrice, leftToday, shopById, shopUnlocked } from "../src/core/modes/shop";
 
 const DAY = 86_400_000;
 const rich = () => { const s = createState(1, 10 * DAY); s.maxCleared = 40; s.cleared = 40; s.gold = 1e9; return s; };
@@ -50,6 +50,28 @@ describe("商店", () => {
     expect(leftToday(s, 9 * DAY, SHOP[0]!)).toBe(0);
     expect(leftToday(s, 11 * DAY, SHOP[0]!)).toBe(SHOP[0]!.limit);
     expect(s.shop.day).toBe(11);
+  });
+  it("User with spare gold can buy more 天命符 past the daily limit, each extra twice the last; 一鍵購買 never does", () => {
+    const s = rich(); const it = shopById.get("s_ticket")!; const base = itemPrice(s, it);
+    buyAll(s, 10 * DAY, new Rng(1));
+    expect(s.shop.bought.s_ticket).toBe(it.limit);
+    expect(extraPrice(s, 10 * DAY, shopById.get("s_dew")!)).toBeNull();
+    const p1 = extraPrice(s, 10 * DAY, it)!;
+    expect(p1).toBe(Math.floor(base * it.extra!));
+    const tk = s.ticket, gold = s.gold;
+    expect(buy(s, 10 * DAY, "s_ticket", new Rng(1)).ok).toBe(true);
+    expect(s.ticket).toBe(tk + 1);
+    expect(s.gold).toBe(gold - p1);
+    expect(extraPrice(s, 10 * DAY, it)).toBe(Math.floor(base * it.extra! * 2));
+    // the count survives a reload, so the price keeps doubling
+    const back = deserialize(serialize(s), 10 * DAY);
+    expect(back!.shop.bought.s_ticket).toBe(it.limit + 1);
+    // short of gold: refused, nothing taken
+    s.gold = 0;
+    expect(buy(s, 10 * DAY, "s_ticket", new Rng(1)).ok).toBe(false);
+    expect(s.shop.bought.s_ticket).toBe(it.limit + 1);
+    // a new day starts at the normal price again
+    expect(leftToday(s, 11 * DAY, it)).toBe(it.limit);
   });
   it("一鍵購買 buys everything affordable in one go and says so when nothing is left", () => {
     const s = rich();

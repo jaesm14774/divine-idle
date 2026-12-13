@@ -116,6 +116,17 @@ describe("UI smoke run", () => {
     (document.querySelector('[data-act="tab"][data-id="battle"]') as HTMLElement | null)?.click(); app.render();
     expect(document.body.textContent).toContain("可以考慮輪迴");
     expect(document.querySelector('[data-act="tab"][data-id="prestige"]')).not.toBeNull();
+    // 靈石坊: after the daily 天命符 are bought, the row offers a 加購 at a higher price, and pressing it buys one more
+    se.state.gold = 1e12;
+    (document.querySelector('[data-act="tab"][data-id="summon"]') as HTMLElement | null)?.click(); app.render();
+    (document.querySelector('[data-act="summonsub"][data-id="shop"]') as HTMLElement | null)?.click(); app.render();
+    (document.querySelector('[data-act="shopall"]') as HTMLElement | null)?.click(); vi.advanceTimersByTime(50); app.render();
+    (document.querySelector('[data-act="summonsub"][data-id="shop"]') as HTMLElement | null)?.click(); app.render();
+    const extra = document.querySelector<HTMLButtonElement>('[data-act="shopbuy"][data-id="s_ticket"]')!;
+    expect(extra.textContent).toContain("加購");
+    expect(extra.disabled).toBe(false);
+    const tk = se.state.ticket; extra.click(); vi.advanceTimersByTime(50);
+    expect(se.state.ticket).toBe(tk + 1);
     console.error = origErr;
     console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);
     expect(errors).toEqual([]);

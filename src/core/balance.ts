@@ -124,7 +124,8 @@ export const B = {
   /** 商店: gold sink with daily limits; prices scale in minutes of idle gold income so they stay relevant at every stage. */
   shop: [
     { id: "s_dew", name: "仙露包", desc: "仙露 +12", minutes: 10, limit: 5, dew: 12 },
-    { id: "s_ticket", name: "天命符", desc: "天命符 +1", minutes: 25, limit: 3, ticket: 1 },
+    // extra: once today's limit is used up, more can be bought at this price multiplier, doubling with each extra (late gold has a use, early gold is too dear for it)
+    { id: "s_ticket", name: "天命符", desc: "天命符 +1", minutes: 25, limit: 3, ticket: 1, extra: 2 },
     { id: "s_gear", name: "法器箱", desc: "隨機法器 ×1（依你的進度）", minutes: 8, limit: 3, gear: 1 },
   ],
   /** 周天試煉: one rule a week (see modes/weekly.ts), five waves at rising strength, free retries, score tiers paid once a week */
