@@ -1,0 +1,64 @@
+// Bugs from the seventh playtest round (2026-12-13); each test pins one fix.
+import { describe, expect, it } from "vitest";
+import { createState, refineCost } from "../src/core/game";
+import { idleRatePerHour } from "../src/core/formulas";
+import { oneClickGrow, refineTeam } from "../src/core/bulk";
+import { growthAdvice } from "../src/core/advisor";
+import { scaledReward } from "../src/core/modes/daily";
+import { B } from "../src/core/balance";
+import { TALENTS } from "../src/core/data";
+
+const topTeam = (s: ReturnType<typeof createState>) => {
+  for (const id of s.team) if (id) { const h = s.heroes[id]!; h.rank = B.maxRank; h.level = B.rankLevelCap(B.maxRank); }
+};
+
+describe("playtest fixes, round 7", () => {
+  it("仙露煉魂 for the team spends the 仙露 on stars, cheapest first", () => {
+    const s = createState(3, 0); s.dew = 50_000; s.maxCleared = s.cleared = B.refineOpenStage;
+    const ids = s.team.filter((x): x is string => !!x);
+    const stars = ids.reduce((a, id) => a + s.heroes[id]!.star, 0);
+    const r = refineTeam(s, ids);
+    expect(r.ok).toBe(true);
+    expect(ids.reduce((a, id) => a + s.heroes[id]!.star, 0)).toBeGreaterThan(stars);
+    expect(s.dew).toBeLessThan(50_000);
+    // stops only when the 仙露 cannot buy the next batch for anyone
+    for (const id of ids) { const c = refineCost(s, id); if (c) expect(c.dew).toBeGreaterThan(s.dew); }
+  });
+
+  it("一鍵養成 spends spare 仙露 on stars once levels and ranks are done, and not before", () => {
+    const s = createState(3, 0); s.dew = 50_000; s.gold = 0; s.maxCleared = s.cleared = B.refineOpenStage;
+    oneClickGrow(s, "team");
+    const ids = s.team.filter((x): x is string => !!x);
+    const early = s.dew;
+    expect(early).toBe(50_000);
+    topTeam(s);
+    const r = oneClickGrow(s, "team");
+    expect(s.dew).toBeLessThan(early);
+    expect(r.lines.join()).toContain("仙露煉魂");
+    expect(ids.length).toBeGreaterThan(0);
+  });
+
+  it("the stuck card suggests 煉魂 and 香火 when levels and ranks are maxed and 仙露 and 靈石 are spare", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = B.incenseUnlock;
+    topTeam(s); s.dew = 50_000; s.gold = 1e10;
+    const acts = growthAdvice(s, 6).map((t) => t.act);
+    expect(acts).toContain("refineteam");
+    expect(acts).toContain("incenseall");
+    const fresh = createState(3, 0); fresh.dew = 50_000; fresh.gold = 1e10;
+    expect(growthAdvice(fresh, 6).map((t) => t.act)).not.toContain("refineteam");
+  });
+
+  it("活躍度 and sign-in gold follow the player's own idle rate, 天命 gold bonus included", () => {
+    const a = createState(3, 0), b = createState(3, 0);
+    a.maxCleared = b.maxCleared = 200;
+    const t = TALENTS.find((x) => x.stat === "gold_pct")!;
+    b.prestige.talents[t.id] = 10;
+    const m = B.daily.milestones.find((x) => x.gold > 0)!;
+    expect(idleRatePerHour(b, 200).gold).toBeGreaterThan(idleRatePerHour(a, 200).gold);
+    expect(scaledReward(b, m).gold).toBeGreaterThan(scaledReward(a, m).gold);
+  });
+
+  it("香火 cost grows gently enough that a later life can still buy levels", () => {
+    expect(B.incenseCost(100) / B.incenseCost(0)).toBeLessThan(1e3);
+  });
+});

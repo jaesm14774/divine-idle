@@ -6,7 +6,7 @@ import { B } from "../balance";
 import type { GameState } from "../types";
 import { mfail, mok, type MResult } from "./common";
 import { addPassXp, rollPremium } from "../premium";
-import { idleDewPerMin, idleGoldPerMin } from "./dungeon";
+import { idleRatePerHour } from "../formulas";
 
 const dayOf = (now: number) => Math.floor(now / 86_400_000);
 
@@ -52,10 +52,11 @@ export function claimTask(s: GameState, id: string): MResult<number> {
  *  (靈石: amount / 200 minutes, 仙露: amount minutes), and the bigger of the two is paid. Flat 3000 靈石 was nothing after
  *  stage 100 (sixth playtest); now it stays worth about the same share of a day. */
 export function scaledReward(s: GameState, r: { gold: number; dew: number; ticket: number }): { gold: number; dew: number; ticket: number } {
-  const eq = Math.max(1, s.maxCleared);
+  // the player's own idle rate at their best stage, talents included (a 天命 gold_pct build used to see these lag far behind idle income)
+  const rate = idleRatePerHour(s, Math.max(1, s.maxCleared));
   return {
-    gold: r.gold ? Math.max(r.gold, Math.floor(idleGoldPerMin(eq) * r.gold / 200)) : 0,
-    dew: r.dew ? Math.max(r.dew, Math.floor(idleDewPerMin(eq) * r.dew)) : 0,
+    gold: r.gold ? Math.max(r.gold, Math.floor(rate.gold / 60 * r.gold / 200)) : 0,
+    dew: r.dew ? Math.max(r.dew, Math.floor(rate.dew / 60 * r.dew)) : 0,
     ticket: r.ticket,
   };
 }
