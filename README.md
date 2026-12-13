@@ -17,7 +17,7 @@
 
 ## 快速開始
 
-需要 Node.js 18+。
+需要 Node.js 20.19 以上（或 22.12 以上）。可用 `node -v` 查版本。
 
 ```bash
 npm install
