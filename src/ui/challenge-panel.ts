@@ -184,7 +184,7 @@ function arena(se: Session): string {
     <div class="mode-hero" style="background-image:url('${art("bg", "arena")}')"><span>演武論劍・${esc(t.name)}</span><h3>競技場　${s.arena.rating} 分</h3></div>
     <div style="padding:10px 12px 12px">
     <div class="meta">今日挑戰 ${ticketsLeft(s)}/${ticketsMax(s)}${s.arena.carry ? `（含之前留下的 ${s.arena.carry} 次）` : ""}　勝 ${s.arena.wins} 敗 ${s.arena.losses}　最高 ${s.arena.best}（本機模擬對手）</div>
-    <div class="bar"><button class="gold small" data-act="arenachest">領取段位每日獎勵</button><button class="small" data-act="arenarefresh" ${s.arena.refresh >= 5 ? "disabled" : ""}>免費刷新（剩 ${Math.max(0, 5 - s.arena.refresh)}/5）</button></div></div></div>${cards}`;
+    <div class="bar">${s.arena.rewardDay >= s.arena.day ? `<button class="small" disabled>今日段位獎勵已領取</button>` : `<button class="gold small" data-act="arenachest" ${s.arena.wins + s.arena.losses === 0 ? "disabled" : ""}>${s.arena.wins + s.arena.losses === 0 ? "出戰一次後可領段位獎勵" : "領取段位每日獎勵"}</button>`}<button class="small" data-act="arenarefresh" ${s.arena.refresh >= 5 ? "disabled" : ""}>免費刷新（剩 ${Math.max(0, 5 - s.arena.refresh)}/5）</button></div></div></div>${cards}`;
 }
 
 function daily(se: Session, now: number): string {

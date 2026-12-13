@@ -6,6 +6,8 @@
 import { claimAllGoals } from "./codex";
 import { claimAllPremium } from "./premium";
 import { claimWbAll } from "./modes/worldboss";
+import { claimWeeklyAll } from "./modes/weekly";
+import { claimArenaChest } from "./modes/arena";
 import { B } from "./balance";
 import { TALENTS } from "./data";
 import { GEAR } from "./data";
@@ -235,7 +237,8 @@ export function sweepAll(s: GameState, rng: Rng, keepForPush = false): BulkRepor
     }
   }
   const keptLine = kept ? [`${kept} 個副本各留 1 次挑戰新層`] : [];
-  if (!runs) return keptLine.length ? rep(keptLine) : none("沒有可掃蕩的副本（需先通關、且今日還有次數）");
+  // a try kept for pushing is nothing to collect: reporting it as a result kept the 一鍵日常 chip lit all day
+  if (!runs) return none(kept ? `${kept} 個副本各留 1 次挑戰新層，沒有可掃蕩的次數` : "沒有可掃蕩的副本（需先通關、且今日還有次數）");
   return rep([`掃蕩 ${runs} 次`, ...Object.entries(total).map(([k, v]) => `${k} +${v}`), ...keptLine]);
 }
 
@@ -269,12 +272,14 @@ export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkRep
   return lines.length ? rep(lines) : none("資源不足，沒有可養成的項目");
 }
 
-/** 一鍵日常: sign in, claim tasks and chests, quick patrols, sweeps, then claim (sweeps run before the claim so the tasks they finish are paid in the same press), then finished 圖鑑／成就 goals */
+/** 一鍵日常: sign in, claim tasks and chests, quick patrols, sweeps, then claim (sweeps run before the claim so the tasks they finish are paid in the same press), 世界王 and 周天試煉 tiers, the 鬥法 rank chest, then finished 圖鑑／成就 goals */
 export function oneClickDaily(s: GameState, now: number, rng: Rng): BulkReport {
   const lines: string[] = [];
   const push = (r: BulkReport) => { if (r.ok) lines.push(...r.lines); };
   push(quickAll(s, now, rng)); push(sweepAll(s, rng, true)); push(claimDailyAll(s, now));
   { const w = claimWbAll(s, now); if (w.ok) lines.push(...w.lines); }
+  { const w = claimWeeklyAll(s, now); if (w.ok) lines.push(...w.lines); }
+  { const a = claimArenaChest(s); if (a.ok) lines.push(a.value.join("　")); }
   { const g = claimAllGoals(s); if (g.ok) lines.push(...g.lines); }
   lines.push(...claimAllPremium(s, now)); // 月卡／終身卡仙玉、VIP 禮包、天命令、首儲禮 (claims only, nothing is bought)
   return lines.length ? rep(lines) : none("今日的日常都做完了");
