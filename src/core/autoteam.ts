@@ -9,21 +9,24 @@
 import { Battle } from "./battle";
 import { heroById } from "./data";
 import { Rng } from "./rng";
-import { DEFAULT_FORMATION, arrange, formationById } from "./formation";
+import { DEFAULT_FORMATION, FORMATIONS, arrange, formationById, isUnlocked } from "./formation";
 import { teamPower } from "./formulas";
-import type { GameState, Role } from "./types";
+import { FOCUS_POLICIES } from "./types";
+import type { FocusPolicy, GameState, Role } from "./types";
 
 type Team = (string | null)[];
 const QUOTA: [Role, number][] = [["guard", 1], ["support", 1], ["controller", 1], ["striker", 2]];
 const roleOf = (id: string): Role | undefined => heroById.get(id)?.role;
 
-/** how much the line-up's make-up is worth: a team without a guard or a healer melts, two healers deal too little */
+/** how much the line-up's make-up is worth, only as the greedy fill's starting guess (the fights decide):
+ * no guard melts a little faster, two healers deal too little, too few strikers end nothing. A team without a healer is
+ * not marked down any more: the playtests showed three area strikers behind a guard often beat guard + healer. */
 export function roleFactor(team: Team): number {
   const n: Record<Role, number> = { guard: 0, support: 0, controller: 0, striker: 0 };
   for (const id of team) { const r = id ? roleOf(id) : undefined; if (r) n[r]++; }
   let f = 1;
-  f *= n.guard === 0 ? 0.75 : n.guard > 2 ? 0.85 ** (n.guard - 2) : 1;
-  f *= n.support === 0 ? 0.8 : n.support === 1 ? 1 : 0.85 ** (n.support - 1);
+  f *= n.guard === 0 ? 0.9 : n.guard > 2 ? 0.85 ** (n.guard - 2) : 1;
+  f *= n.support <= 1 ? 1 : 0.85 ** (n.support - 1);
   f *= n.controller === 0 ? 0.92 : n.controller > 2 ? 0.9 : 1;
   f *= n.striker === 0 ? 0.6 : n.striker === 1 ? 0.85 : 1;
   return f;
@@ -43,7 +46,8 @@ function soloScore(s: GameState, id: string): number {
 }
 
 /** the best five of the owned gods, seated for the current formation */
-export function bestTeam(s: GameState, opts: { sim?: boolean } = {}): Team {
+export function bestTeam(s: GameState, opts: { sim?: boolean; set?: Setting } = {}): Team {
+  const set = opts.set ?? {};
   const all = Object.keys(s.heroes).filter((id) => heroById.has(id));
   // a god far below the team's level (a fresh SSR at Lv1) only looks good on paper or on a lucky seed: leave it out until it is raised
   const lv = (id: string) => s.heroes[id]?.level ?? 1;
@@ -72,45 +76,59 @@ export function bestTeam(s: GameState, opts: { sim?: boolean } = {}): Team {
     }
     if (!improved) break;
   }
-  const f = formationById.get(s.formation) ?? formationById.get(DEFAULT_FORMATION)!;
+  const f = formationById.get(set.formation ?? s.formation) ?? formationById.get(DEFAULT_FORMATION)!;
   const seat = (x: Team) => arrange(x, f, roleOf);
   if (opts.sim !== false && owned.length > 5) {
-    team = refineBySim(s, team.map((x) => x), owned, solo, seat);
-    // the last word goes to more fights: if today's line-up does at least as well on the wall stage, keep its gods
+    team = refineBySim(s, team.map((x) => x), owned, solo, seat, set);
+    // the last word goes to more fights: if today's line-up does better on the wall stage, keep its gods;
+    // on a tie (both win every time, or both lose the same way) the one with more power stays, so a stuck player is never left with less
     const cur = s.team.filter(Boolean) as string[];
     if (cur.length === 5 && [...cur].sort().join("|") !== (team.filter(Boolean) as string[]).sort().join("|")) {
       const stage = Math.max(1, s.maxCleared + 1);
-      if (trialScore(s, seat(s.team), stage, CHECK_SEEDS) >= trialScore(s, seat(team), stage, CHECK_SEEDS)) team = [...s.team];
+      const a = trialScore(s, seat(s.team), stage, CHECK_SEEDS, set), b = trialScore(s, seat(team), stage, CHECK_SEEDS, set);
+      if (a > b + 1e-9 || (Math.abs(a - b) <= 1e-9 && teamScore(s, s.team) >= teamScore(s, team))) team = [...s.team];
     }
   }
   return seat(team);
 }
 
-const SIM_SEEDS = [11, 23, 37];
+const SIM_SEEDS = [11, 23, 37, 41, 53];
 /** the final check against the line-up already fielded */
 const CHECK_SEEDS = [11, 23, 37, 41, 53, 67, 71, 89];
-/** how well a line-up does on the wall stage: wins first, then HP left, then speed */
-export function trialScore(s: GameState, team: Team, stage: number, seeds = SIM_SEEDS): number {
+/** what to fight with: the formation and the focus, when not the save's own */
+export interface Setting { formation?: string; focus?: FocusPolicy }
+
+/** one line-up's fights on one stage: the score (wins first, then HP left and speed; a loss counts how far it got) and the wins */
+export function trial(s: GameState, team: Team, stage: number, seeds = SIM_SEEDS, set: Setting = {}): { score: number; wins: number } {
   const c = structuredClone(s) as GameState;
   c.team = team;
-  let sc = 0;
+  if (set.formation) c.formation = set.formation;
+  if (set.focus) c.tactic = { ...c.tactic, focus: set.focus };
+  let sc = 0, wins = 0;
   for (const seed of seeds) {
     const b = new Battle(c, stage, new Rng(seed));
     let guard = 0;
     while (b.result === "ongoing" && guard++ < 6000) b.step(0.1);
-    if (b.result !== "win") { sc += 0.3 * aliveFrac(b.allies); continue; }
-    sc += 2 + aliveFrac(b.allies) + 0.3 * Math.max(0, 1 - b.t / 120);
+    if (b.result === "win") { wins++; sc += 2 + aliveFrac(b.allies) + 0.3 * Math.max(0, 1 - b.t / 120); continue; }
+    // a loss scores how far the fight got (waves cleared and the current wave's HP taken), always below any win:
+    // a team wiped on the last wave beats one that timed out on the first, and every loss is no longer a tie at 0
+    const max = b.enemies.reduce((a, e) => a + e.maxHp, 0);
+    const left = b.enemies.reduce((a, e) => a + (e.alive ? Math.max(0, e.hp) : 0), 0);
+    const prog = (Math.min(b.wave, b.waves - 1) + (max > 0 ? 1 - left / max : 0)) / Math.max(1, b.waves);
+    sc += 1.5 * prog + 0.2 * aliveFrac(b.allies);
   }
-  return sc / seeds.length;
+  return { score: sc / seeds.length, wins };
 }
+/** how well a line-up does on the wall stage (see trial) */
+export const trialScore = (s: GameState, team: Team, stage: number, seeds = SIM_SEEDS, set: Setting = {}): number => trial(s, team, stage, seeds, set).score;
 const aliveFrac = (us: { hp: number; maxHp: number }[]) => us.reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, us.reduce((a, u) => a + u.maxHp, 0));
 
-function refineBySim(s: GameState, team: Team, owned: string[], solo: Map<string, number>, seat: (t: Team) => Team): Team {
+function refineBySim(s: GameState, team: Team, owned: string[], solo: Map<string, number>, seat: (t: Team) => Team, set: Setting): Team {
   const stage = Math.max(1, s.maxCleared + 1);
   // alternatives: for each seat, the strongest other gods of the same role, plus the best of every other role
   const top = (r: Role, k: number) => owned.filter((id) => roleOf(id) === r).sort((a, b) => solo.get(b)! - solo.get(a)! || a.localeCompare(b)).slice(0, k);
   const roles: Role[] = ["guard", "support", "controller", "striker"];
-  let best = team, bestSc = trialScore(s, seat(team), stage);
+  let best = team, bestSc = trialScore(s, seat(team), stage, SIM_SEEDS, set);
   for (let round = 0; round < 2; round++) {
     let improved = false;
     for (let i = 0; i < 5; i++) {
@@ -119,13 +137,81 @@ function refineBySim(s: GameState, team: Team, owned: string[], solo: Map<string
       for (const id of alts) {
         if (best.includes(id)) continue;
         const t = [...best]; t[i] = id;
-        const sc = trialScore(s, seat(t), stage);
+        const sc = trialScore(s, seat(t), stage, SIM_SEEDS, set);
         if (sc > bestSc + 0.01) { bestSc = sc; best = t; improved = true; }
       }
     }
     if (!improved) break;
   }
   return best;
+}
+
+/** a whole way to fight the wall stage: who, in which formation, aiming at whom, and how often it won in 8 tries */
+export interface Plan { stage: number; team: Team; formation: string; focus: FocusPolicy; wins: number; tries: number }
+export interface PlanAdvice { now: Plan; best: Plan }
+
+const PLAN_SEEDS = [11, 23, 37, 41];
+const sameGods = (a: Team, b: Team) => [...a.filter(Boolean)].sort().join("|") === [...b.filter(Boolean)].sort().join("|");
+
+/** 模擬找打法: the best line-up, formation and focus for the wall stage, tried in real fights, next to how today's set-up does.
+ * The gods are picked for the save's own formation and focus, then every unlocked formation × focus is tried (4 fights each),
+ * the gods are picked again for the best of those, and the top few go through 8 more fights against today's set-up.
+ * Today's set-up stays unless something does strictly better. About 0.5 s on a full roster; never called while drawing. */
+export function bestPlan(s: GameState): PlanAdvice {
+  const stage = Math.max(1, s.maxCleared + 1);
+  const forms = FORMATIONS.filter((f) => isUnlocked(s, f)).map((f) => f.id);
+  const seatIn = (team: Team, form: string) => arrange(team, formationById.get(form) ?? formationById.get(DEFAULT_FORMATION)!, roleOf);
+  const cur: Setting = { formation: s.formation, focus: s.tactic.focus };
+  const nowTeam = s.team.filter(Boolean).length ? s.team : bestTeam(s, { sim: false });
+  const nowRun = trial(s, nowTeam, stage, CHECK_SEEDS, cur);
+  const now: Plan = { stage, team: [...nowTeam], formation: s.formation, focus: s.tactic.focus, wins: nowRun.wins, tries: CHECK_SEEDS.length };
+  if (Object.keys(s.heroes).length === 0) return { now, best: now };
+  const gods = bestTeam(s);
+  // every formation × focus with these gods
+  const grid: { set: Required<Setting>; sc: number }[] = [];
+  for (const formation of forms) for (const focus of FOCUS_POLICIES) {
+    grid.push({ set: { formation, focus }, sc: trialScore(s, seatIn(gods, formation), stage, PLAN_SEEDS, { formation, focus }) });
+  }
+  grid.sort((a, b) => b.sc - a.sc);
+  const cands: { team: Team; set: Required<Setting> }[] = [{ team: [...nowTeam], set: cur as Required<Setting> }];
+  for (const g of grid.slice(0, 3)) cands.push({ team: seatIn(gods, g.set.formation), set: g.set });
+  // the gods may change with the formation and focus: pick again for the best of the grid
+  const top = grid[0]!.set;
+  if (top.formation !== s.formation || top.focus !== s.tactic.focus) {
+    const again = bestTeam(s, { set: top });
+    if (!sameGods(again, gods)) cands.push({ team: again, set: top });
+  }
+  let best = now, bestSc = trial(s, nowTeam, stage, CHECK_SEEDS, cur).score;
+  for (const c of cands.slice(1)) {
+    const r = trial(s, c.team, stage, CHECK_SEEDS, c.set);
+    if (r.score > bestSc + 1e-6) { bestSc = r.score; best = { stage, team: c.team, formation: c.set.formation, focus: c.set.focus, wins: r.wins, tries: CHECK_SEEDS.length }; }
+  }
+  return { now, best };
+}
+
+export const FOCUS_NAME: Record<FocusPolicy, string> = { front: "前排優先", back: "後排優先", weak: "殘血優先", threat: "威脅優先" };
+
+/** what a plan changes, in words: "換上 X，陣法改為八卦陣，戰術改為威脅優先" */
+export function planChanges(s: GameState, p: Plan): string[] {
+  const name = (id: string) => heroById.get(id)?.name ?? id;
+  const now = new Set(s.team.filter(Boolean)), next = new Set(p.team.filter(Boolean));
+  const add = [...next].filter((id) => !now.has(id)) as string[], out = [...now].filter((id) => !next.has(id)) as string[];
+  const lines: string[] = [];
+  if (add.length) lines.push(`換上 ${add.map(name).join("、")}${out.length ? `、換下 ${out.map(name).join("、")}` : ""}`);
+  if (p.formation !== s.formation) lines.push(`陣法改為${formationById.get(p.formation)?.name ?? p.formation}`);
+  if (p.focus !== s.tactic.focus) lines.push(`戰術改為${FOCUS_NAME[p.focus]}`);
+  if (!lines.length && p.team.join("|") !== s.team.join("|")) lines.push("重排站位");
+  return lines;
+}
+
+/** field a plan found by bestPlan */
+export function applyPlan(s: GameState, p: Plan): { ok: true; msg: string; changed: boolean } {
+  const lines = planChanges(s, p);
+  if (!lines.length) return { ok: true, msg: "已經是最好的打法", changed: false };
+  s.team = [...p.team];
+  if (formationById.has(p.formation) && isUnlocked(s, formationById.get(p.formation)!)) s.formation = p.formation;
+  s.tactic = { ...s.tactic, focus: p.focus };
+  return { ok: true, msg: lines.join("，"), changed: true };
 }
 
 export interface TeamChange { team: Team; added: string[]; removed: string[]; before: number; after: number }
@@ -149,8 +235,8 @@ export function newHeroForTeam(s: GameState, newIds: string[]): string | null {
   return c.added.find((id) => newIds.includes(id)) ?? null;
 }
 
-/** 一鍵最佳陣容: field the best line-up; the message names who came in and who left */
-export function applyBestTeam(s: GameState): { ok: true; msg: string; changed: boolean } | { ok: false; msg: string } {
+/** field the best gods for today's formation and focus, nothing else (the summon prompt's 「換上」, which names who comes in) */
+export function applyBestGods(s: GameState): { ok: true; msg: string; changed: boolean } | { ok: false; msg: string } {
   if (!Object.keys(s.heroes).length) return { ok: false, msg: "還沒有神明" };
   const c = previewBestTeam(s);
   const name = (id: string) => heroById.get(id)?.name ?? id;
@@ -159,4 +245,11 @@ export function applyBestTeam(s: GameState): { ok: true; msg: string; changed: b
   if (same) return { ok: true, msg: "已經是最佳陣容", changed: false };
   if (!c.added.length) return { ok: true, msg: "人選不變，已重排站位", changed: true };
   return { ok: true, msg: `換上 ${c.added.map(name).join("、")}${c.removed.length ? `，換下 ${c.removed.map(name).join("、")}` : ""}`, changed: true };
+}
+
+/** 一鍵最佳陣容: the gods, the formation and the focus that do best at the wall stage in real fights; the message names every change */
+export function applyBestTeam(s: GameState): { ok: true; msg: string; changed: boolean } | { ok: false; msg: string } {
+  if (!Object.keys(s.heroes).length) return { ok: false, msg: "還沒有神明" };
+  const r = applyPlan(s, bestPlan(s).best);
+  return r.changed ? r : { ok: true, msg: "已經是最佳陣容", changed: false };
 }

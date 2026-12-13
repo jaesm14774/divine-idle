@@ -71,6 +71,20 @@ describe("UI smoke run", () => {
     (document.querySelector('[data-act="tab"][data-id="battle"]') as HTMLElement | null)?.click(); app.render();
     expect(document.body.textContent).toContain(`卡在第 ${wallStage} 關`);
     expect(document.querySelector('.report [data-act="auto"]')).not.toBeNull();
+    // 模擬找打法 on the wall: the card shows a simulated plan (or says today's is already the best), and 套用 fields it
+    const sim = document.querySelector<HTMLButtonElement>('.report [data-act="simplan"]');
+    expect(sim).not.toBeNull();
+    sim!.click(); vi.advanceTimersByTime(100); app.render();
+    const plan = document.querySelector(".report .plan");
+    expect(plan?.textContent).toMatch(/模擬 8 場|目前就是模擬出來最好的打法/);
+    expect(document.querySelector(".report")?.hasAttribute("open")).toBe(true);
+    const ap = document.querySelector<HTMLButtonElement>('.report [data-act="applyplan"]');
+    console.log("plan:", plan?.textContent?.replace(/\s+/g, " ").trim());
+    if (ap) {
+      const before = [se.state.team.join(","), se.state.formation, se.state.tactic.focus].join("#");
+      ap.click(); vi.advanceTimersByTime(100); app.render();
+      expect([se.state.team.join(","), se.state.formation, se.state.tactic.focus].join("#")).not.toBe(before);
+    }
     console.error = origErr;
     console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);
     expect(errors).toEqual([]);

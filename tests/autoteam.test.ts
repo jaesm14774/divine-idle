@@ -1,6 +1,6 @@
 // 一鍵最佳陣容 must field a team that survives the wall, not just the five biggest numbers.
 import { describe, expect, it } from "vitest";
-import { applyBestTeam, bestTeam, newHeroForTeam, roleFactor, trialScore } from "../src/core/autoteam";
+import { applyBestTeam, applyPlan, bestPlan, bestTeam, newHeroForTeam, planChanges, roleFactor, trial, trialScore } from "../src/core/autoteam";
 import { HEROES, heroById } from "../src/core/data";
 import { createState } from "../src/core/game";
 
@@ -11,10 +11,10 @@ function full(stage: number, lv: number) {
 }
 
 describe("一鍵最佳陣容", () => {
-  it("role balance: no guard or no healer is marked down, two healers too", () => {
+  it("role balance (only the greedy start): no guard or two healers are marked down, no healer is not", () => {
     const bal = roleFactor(["h_athena", "h_guanyin", "h_laojun", "h_nezha", "h_zeus"]);
     expect(bal).toBe(1);
-    expect(roleFactor(["h_yujian", "h_nezha", "h_guanyu", "h_zeus", "h_wukong"])).toBeLessThan(0.7);
+    expect(roleFactor(["h_yujian", "h_nezha", "h_guanyu", "h_zeus", "h_wukong"])).toBeLessThan(bal);
     expect(roleFactor(["h_athena", "h_guanyin", "h_yaochi", "h_nezha", "h_zeus"])).toBeLessThan(bal);
   });
 
@@ -66,5 +66,38 @@ describe("一鍵最佳陣容", () => {
     expect(newHeroForTeam(s, ["h_nezha"])).toBe("h_nezha");
     expect(heroById.get("h_nezha")?.role).toBe("striker");
     expect(newHeroForTeam(s, [])).toBeNull();
+  });
+
+  it("a loss scores how far it got, never as much as a win", { timeout: 60_000 }, () => {
+    const s = full(121, 40);
+    const team = bestTeam(s, { sim: false });
+    const r = trial(s, team, 121, [11, 23]);
+    expect(r.wins).toBe(0);
+    expect(r.score).toBeGreaterThan(0);
+    expect(r.score).toBeLessThan(2);
+  });
+
+  it("模擬找打法 tries formations and focus too, and never offers a plan that wins less", { timeout: 60_000 }, () => {
+    const s = full(81, 80);
+    s.team = ["h_athena", "h_nezha", "h_zeus", "h_laojun", "h_guanyin"];
+    s.formation = "free"; s.tactic.focus = "front";
+    const p = bestPlan(s);
+    expect(p.best.wins).toBeGreaterThanOrEqual(p.now.wins);
+    expect(p.best.tries).toBe(8);
+    const fresh = trial(s, p.best.team, 81, [11, 23, 37, 41, 53, 67, 71, 89], { formation: p.best.formation, focus: p.best.focus });
+    expect(fresh.wins).toBe(p.best.wins);
+    const said = planChanges(s, p.best);
+    const r = applyPlan(s, p.best);
+    expect(r.changed).toBe(said.length > 0);
+    expect(s.formation).toBe(p.best.formation);
+    expect(s.tactic.focus).toBe(p.best.focus);
+    // applied: asking again finds nothing better
+    expect(planChanges(s, bestPlan(s).best)).toEqual([]);
+  });
+
+  it("only offers formations the player has unlocked", { timeout: 60_000 }, () => {
+    const s = full(12, 12);
+    const p = bestPlan(s);
+    expect(["free", "arrow"]).toContain(p.best.formation);
   });
 });
