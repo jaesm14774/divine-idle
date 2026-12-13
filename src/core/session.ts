@@ -164,6 +164,8 @@ export class Session {
         const before = this.state.cleared;
         reward = onStageWin(this.state, b.stage, this.rng);
         if (this.state.cleared > before || this.state.recordAt === undefined) this.state.recordAt = this.clock();
+        const cl = this.state.prestige.climb;
+        if (cl && cl.ms === undefined && this.state.cleared >= cl.to) cl.ms = Math.max(0, this.clock() - cl.at);
         maybeTriggerAdventure(this.state, this.clock(), new Rng((this.state.maxCleared * 2654435761 ^ this.state.adventure.made * 97 ^ 0x517cc1b7) >>> 0));
       }
       this.lastClear = reward;

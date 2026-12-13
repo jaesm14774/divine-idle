@@ -481,7 +481,9 @@ export class App {
       return `<div class="miss"><b>${esc(c.trait)}</b>　缺${need}：${alt}${fix}</div>`;
     }).join("");
     const rb = stage === s.cleared + 1 ? rebirthBoost(s) : null;
-    const reb = rb && rebirthWorth(s, this.clock()) ? `<div class="plan"><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。<button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
+    // a growth tap worth more than 5% comes first: rebirthing with that left undone threw it away (eighth playtest: ×1.13 rebirth with 79k 仙露 idle)
+    const growFirst = !!tips[0] && tips[0].gain > teamPower(s) * 0.05;
+    const reb = rb && !growFirst && rebirthWorth(s, this.clock()) ? `<div class="plan"><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。${this.rebirthNote()}<button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
     return `<div class="stuck">${this.planHtml(stage)}${reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
       ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以按上面的「模擬找打法」。</div>` : ""}</div>` : ""}</div>`;
   }
@@ -515,7 +517,14 @@ export class App {
     if (now <= 0) return `${head}這一世通關到第 ${s.cleared} 關，還沒超過紀錄；通關第 ${daoNextStage(s)} 關起輪迴才有道果。`;
     const r = rebirthBoost(s), pct = (x: number) => Math.round(x * 100);
     const step = `輪迴後全隊攻擊、生命、靈石 <b style="color:var(--gold)">+${pct(r.before)}% → +${pct(r.after)}%</b>（攻擊和生命各 ×${((1 + r.after) / (1 + r.before)).toFixed(2)}），以前的關卡會推得很快。`;
-    return `${head}現在輪迴可得 <b style="color:var(--gold)">${now}</b> 道果；再推 10 關（第 ${s.cleared + 10} 關）可得 ${at(s.cleared + 10)}。${step}${rebirthWorth(s, this.clock()) ? "卡關時輪迴通常最划算。" : "這次加成不大，可以再推一段。"}`;
+    return `${head}現在輪迴可得 <b style="color:var(--gold)">${now}</b> 道果；再推 10 關（第 ${s.cleared + 10} 關）可得 ${at(s.cleared + 10)}。${step}${rebirthWorth(s, this.clock()) ? "卡關時輪迴通常最划算。" : "這次加成不大，可以再推一段。"}${this.rebirthNote()}`;
+  }
+
+  /** what a rebirth keeps (the first time) or how long the last climb back took: the two things players weigh before pressing */
+  private rebirthNote(): string {
+    const p = this.se.state.prestige;
+    if (!p.count) return "第一次輪迴：關卡、神明等級與境界、靈石重來；神明、星級、法器、神獸坐騎、仙露和香火都保留。";
+    return p.climb?.ms !== undefined ? `上次輪迴後 ${fmtTime(p.climb.ms / 1000)}就推回第 ${p.climb.to} 關。` : "";
   }
 
   private planFor(stage: number): PlanAdvice | null {
@@ -1145,7 +1154,7 @@ export class App {
       case "prestige":
         // 靈石 is lost on rebirth but 香火 is kept: say so while the gold can still buy a level
         if (confirm(`輪迴後關卡、神明等級與境界、靈石會重置（神明、星級、法器、神獸坐騎、仙露、香火保留），可得 ${pendingDao(s)} 道果。${incenseUnlocked(s) && s.gold >= B.incenseCost(s.prestige.incense ?? 0) ? `\n\n你還有 ${fmt(s.gold)} 靈石，輪迴後會歸零。可以先到「香火」把靈石換成永久加成。` : ""}確定？`)) {
-          const r = prestige(s); res(r, r.ok ? `輪迴完成，獲得 ${r.value} 道果` : undefined); this.se.restartBattle();
+          const r = prestige(s, this.clock()); res(r, r.ok ? `輪迴完成，獲得 ${r.value} 道果` : undefined); this.se.restartBattle();
         }
         break;
       case "giveup": if (confirm(this.lastCh?.act === "towergo" ? "放棄這一層？爬塔不限次數，隨時可以重打。" : "放棄挑戰？今日次數不會退還。")) { this.se.abandonChallenge(); } break;

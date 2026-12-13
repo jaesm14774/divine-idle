@@ -232,6 +232,13 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
   s.gold = Math.max(0, num(s.gold, 0)); s.dew = Math.max(0, num(s.dew, 0));
   s.ticket = Math.max(0, num(s.ticket, 0)); s.dao = Math.max(0, num(s.dao, 0));
   s.stage = Math.min(1e6, Math.max(1, Math.floor(num(s.stage, 1)))); s.cleared = Math.min(1e6, Math.max(0, Math.floor(num(s.cleared, 0))));
+  const climb = s.prestige.climb as unknown;
+  if (climb !== undefined) {
+    const c = climb as { at?: unknown; to?: unknown; ms?: unknown };
+    const at = Number(c?.at), to = Number(c?.to), ms = c?.ms === undefined ? undefined : Number(c.ms);
+    if (climb && typeof climb === "object" && Number.isFinite(at) && Number.isFinite(to) && to >= 0) s.prestige.climb = { at: Math.min(Math.max(0, at), now), to: Math.min(1e6, Math.floor(to)), ...(ms !== undefined && Number.isFinite(ms) && ms >= 0 ? { ms: Math.min(ms, 1e12) } : {}) };
+    else delete s.prestige.climb;
+  }
   if (s.recordAt !== undefined) { const r = Number(s.recordAt); if (Number.isFinite(r)) s.recordAt = Math.min(Math.max(0, r), now); else delete s.recordAt; }
   // quick.day used to be a string; anything that is not a finite number restarts the daily counter
   // a day or timestamp in the future (clock was set ahead, then corrected) would lock the daily quota
