@@ -329,6 +329,7 @@ export class App {
         </div>
       </div>
       ${this.battleTacticsCard()}
+      ${this.reportCard()}
       ${bossHtml}
       <div class="card squad-card">
         <div class="sq-head"><h3>出戰陣容</h3><button class="small ghost" data-act="tab" data-id="form">佈陣 ▸</button></div>
@@ -336,6 +337,27 @@ export class App {
         <div class="syn" id="syn"></div>
       </div>
       <div class="log" id="log"></div>`;
+  }
+
+  /** 戰報: who dealt / took / healed what in the last finished stage fight; opens by itself after a loss */
+  private reportCard(): string {
+    const r = this.se.lastReport;
+    if (!r || this.se.challenge) return "";
+    const lost = r.result === "lose";
+    const top = Math.max(1, ...r.heroes.map((h) => Math.max(h.dealt, h.taken, h.heal + h.shield)));
+    const bar = (v: number, cls: string) => `<i class="${cls}" style="width:${Math.max(v > 0 ? 2 : 0, (v / top) * 100).toFixed(1)}%"></i>`;
+    const rows = r.heroes.map((h) => `<div class="rp-row ${h.alive ? "" : "down"}">
+        <span class="rp-nm">${esc(h.name.slice(0, 5))}${h.alive ? "" : "<small>倒下</small>"}</span>
+        <span class="rp-bars">${bar(h.dealt, "d")}${bar(h.taken, "t")}${bar(h.heal + h.shield, "h")}</span>
+        <span class="rp-v"><b>${fmt(h.dealt)}</b><small>${Math.round(h.share * 100)}%</small></span></div>`).join("");
+    const head = lost
+      ? `第 ${r.stage} 關失敗・撐了 ${r.time}s，停在第 ${r.wave}/${r.waves} 波`
+      : `第 ${r.stage} 關勝利・${r.time}s${r.mvp ? `・MVP ${esc(r.mvp)}` : ""}`;
+    const notes = r.notes.length ? `<ul class="rp-notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
+    return `<details class="card report ${lost ? "lost" : ""}" ${lost ? "open" : ""}><summary><span class="rp-k">戰報</span><span class="rp-h">${head}</span><i class="chev">▾</i></summary>
+      ${notes}
+      <div class="rp-legend"><span><i class="d"></i>輸出</span><span><i class="t"></i>承傷</span><span><i class="h"></i>治療＋護盾</span></div>
+      <div class="rp-list">${rows}</div></details>`;
   }
 
   /** Combined, clean, scannable stage intel + tactical focus card (no wall of prose!) */
