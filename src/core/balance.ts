@@ -1,4 +1,6 @@
 /** All tunable balance constants live here (see docs/GAME_DESIGN.md). */
+// 萬界回潮 toughness by chapter, measured so three late saves win about as often in each lap as on the last chapter's own puzzles there (laps 241-300 and 301-330 checked)
+const ENDLESS_TOUGH: number[] = [1.12, 1.32, 1.26, 1.24, 1.27, 1.32, 1.33, 1];
 export const B = {
   // ---- hero stats (linear per-level scaling: stat = base * (1 + perLevel * (L - 1))) ----
   roleBase: {
@@ -42,6 +44,9 @@ export const B = {
   campaignAtk(n: number): number { return 1 + (this.campaignAtkMax - 1) * Math.min(1, Math.max(0, (n - 10) / 35)); },
   /** 新手坡道: stages 1-12 (excluding Boss stage) are softer (HP x0.5 -> x1) and send fewer monsters (2 -> full) */
   earlyHp: (n: number) => Math.min(1, 0.5 + 0.5 * ((n - 1) / 12)),
+  /** 萬界回潮: an earlier chapter's monsters are simpler than the last chapter's, so in an endless lap they are this much tougher
+   *  (hp and atk, by chapter index) to keep the wall where the last chapter's own puzzles would put it */
+  endlessTough: (chapter: number) => ENDLESS_TOUGH[chapter] ?? 1,
   earlyCrowd: (n: number) => 2 + Math.floor((n - 1) / 3),
   stageScale: (n: number) => 1 + 0.12 * (n - 1) * (1 + n / 60),
   stageTime: 60, bossTime: 90,

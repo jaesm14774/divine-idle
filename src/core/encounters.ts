@@ -6,7 +6,7 @@
 // Notation: A / B / C are the chapter's three ordinary monsters in data order (see CHAPTERS[i].enemies; a chapter may add a fourth, D);
 // each wave is a string like "AAB" (waves hold 3, 4, 5 monsters; stages 1-12 are trimmed by trimCrowd, see 新手坡道 below). A chapter has 9 puzzles:
 //   0-2 teach ONE trait each, 3-5 pair two traits, 6-8 use all three. Stages 1-9 walk through them in that order.
-import { CHAPTERS, STAGES_PER_CHAPTER, bossOf, chapterOf, enemyById, isBossStage } from "./data";
+import { CHAPTERS, LAST_CHAPTER, STAGES_PER_CHAPTER, bossOf, chapterIndexOf, chapterOf, enemyById, isBossStage, isEndless } from "./data";
 import { B } from "./balance";
 import { TRAIT_OF, TRAITS, type TraitDef } from "./traits";
 import { moveOf, type EnemyMove } from "./enemy-moves";
@@ -127,12 +127,22 @@ function puzzleIndex(inCh: number): number {
   return order[Math.min(8, i)] as number;
 }
 
-const chapterIdx = (stage: number): number => Math.min(CHAPTERS.length - 1, Math.floor((stage - 1) / STAGES_PER_CHAPTER));
+/** 萬界回潮: in a guest lap (not the last chapter's own) the third wave's last monster is one of the last chapter's, rotating by stage */
+function endlessMix(stage: number): string | null {
+  if (!isEndless(stage) || isBossStage(stage) || chapterIndexOf(stage) === CHAPTERS.length - 1) return null;
+  return LAST_CHAPTER.enemies[stage % 3] as string;
+}
 
 export function puzzleOf(stage: number): Puzzle {
-  const set = PUZZLES[chapterIdx(stage)] as Puzzle[];
+  const set = PUZZLES[chapterIndexOf(stage)] as Puzzle[];
   const inCh = (stage - 1) % STAGES_PER_CHAPTER + 1;
-  return set[puzzleIndex(inCh)] as Puzzle;
+  const pz = set[puzzleIndex(inCh)] as Puzzle;
+  const mix = endlessMix(stage);
+  if (!mix) return pz;
+  const up = Math.round((B.endlessTough(chapterIndexOf(stage)) - 1) * 100);
+  const t = TRAIT_OF[mix];
+  const who = enemyById.get(mix)?.name ?? "";
+  return { ...pz, tip: `${pz.tip}第三波還混進一隻${who}${t ? `（${TRAITS[t].name}）` : ""}。回潮妖物攻血 +${up}%。` };
 }
 
 /** monster ids of one wave (0-based). On a boss stage the last wave is the boss (bossOf) with two escorts of the chapter's first monster. */
@@ -142,6 +152,8 @@ export function waveOf(stage: number, wave: number): string[] {
   if (isBossStage(stage) && wave === 2) return [bossOf(stage), ch.enemies[0] as string, ch.enemies[0] as string];
   const letters = pz.waves[Math.min(2, wave)] as string;
   const full = [...letters].map((l) => ch.enemies[l.charCodeAt(0) - 65] as string);
+  const mix = wave === 2 ? endlessMix(stage) : null;
+  if (mix) full[full.length - 1] = mix;
   return isBossStage(stage) ? full : trimCrowd(full, B.earlyCrowd(stage));
 }
 

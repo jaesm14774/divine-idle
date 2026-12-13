@@ -27,10 +27,25 @@ export const talentById = new Map(TALENTS.map((t) => [t.id, t]));
 export const setById = new Map(GEAR.sets.map((s) => [s.id, s]));
 
 export const STAGES_PER_CHAPTER = 30;
-export function chapterOf(stage: number): ChapterDef {
-  const i = Math.min(CHAPTERS.length - 1, Math.floor((stage - 1) / STAGES_PER_CHAPTER));
-  return CHAPTERS[i] as ChapterDef;
+/** 萬界回潮 (原創): the first stage past the last chapter. From here on each 30-stage lap brings back one chapter's monsters
+ *  (in chapter order, the last chapter included) at endless strength; its 30th stage still belongs to the last chapter's finalBoss. */
+export const ENDLESS_FROM = CHAPTERS.length * STAGES_PER_CHAPTER + 1;
+const LAST = CHAPTERS[CHAPTERS.length - 1] as ChapterDef;
+/** which chapter each endless lap brings back, in turn */
+export const ENDLESS_ORDER: number[] = CHAPTERS.map((_, i) => i);
+const ENDLESS: ChapterDef[] = CHAPTERS.map((c) => ({ ...c, name: `萬界回潮・${c.name}`, finalBoss: LAST.finalBoss ?? LAST.boss }));
+/** index into CHAPTERS whose monsters, boss and puzzles a stage uses (past the last chapter: the 萬界回潮 guest) */
+export function chapterIndexOf(stage: number): number {
+  const raw = Math.floor((Math.max(1, stage) - 1) / STAGES_PER_CHAPTER);
+  return raw < CHAPTERS.length ? raw : (ENDLESS_ORDER[(raw - CHAPTERS.length) % ENDLESS_ORDER.length] as number);
 }
+export const isEndless = (stage: number): boolean => stage >= ENDLESS_FROM;
+export function chapterOf(stage: number): ChapterDef {
+  const i = chapterIndexOf(stage);
+  return (isEndless(stage) ? ENDLESS[i] : CHAPTERS[i]) as ChapterDef;
+}
+/** the last chapter's monsters: 萬界回潮 slips one of them into each guest lap's third wave */
+export const LAST_CHAPTER = LAST;
 export const isBossStage = (stage: number) => stage % 10 === 0;
 /** the boss of a boss stage: the chapter's finalBoss on its 30th stage (and every 30th stage of the endless last chapter), else its boss */
 export function bossOf(stage: number): string {

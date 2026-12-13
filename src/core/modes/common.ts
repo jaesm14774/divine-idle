@@ -1,7 +1,7 @@
 import { B } from "../balance";
 import type { Battle, BattleSetup, FoeSpec } from "../battle";
 import { monsterSkill } from "../battle";
-import { chapterOf, enemyById } from "../data";
+import { chapterIndexOf, chapterOf, enemyById, isEndless } from "../data";
 import { enemyStats } from "../formulas";
 import type { Arch } from "../types";
 
@@ -23,7 +23,10 @@ export function monsterFoe(defId: string, stageEq: number, strength = 1, campaig
   // `campaign = false` keeps the bare stats for a mode tuned on them (爬塔).
   const tough = campaign ? B.campaignTough(stageEq) : 1;
   const hpK = campaign ? B.campaignHp * tough : 1;
-  const s = { ...st, hp: Math.floor(st.hp * strength * hpK), atk: Math.floor(st.atk * strength * B.campaignAtk(stageEq) * tough), def: Math.floor(st.def * strength) };
+  // 萬界回潮: past the last chapter the pool is an earlier chapter's simpler monsters, made as much tougher as in the campaign
+  const at = Math.max(1, Math.round(stageEq));
+  const guest = isEndless(at) ? B.endlessTough(chapterIndexOf(at)) : 1;
+  const s = { ...st, hp: Math.floor(st.hp * strength * hpK * guest), atk: Math.floor(st.atk * strength * B.campaignAtk(stageEq) * tough * guest), def: Math.floor(st.def * strength) };
   return { defId, name: def.name, faction: def.faction, arch: def.arch, role: def.arch, stats: s, img: "enemies", skill: monsterSkill(def.arch, defId) };
 }
 
