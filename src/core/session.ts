@@ -167,7 +167,7 @@ export class Session {
       this.lastClear = reward;
       this.lastReport = { ...battleReport(b), stage: b.stage };
       // the wall stays on screen while you farm the stage before it (auto-push off), until it falls
-      if (b.result === "lose" && b.stage > this.state.maxCleared) this.lastWall = this.lastReport;
+      if (b.result === "lose" && b.stage > this.state.cleared) this.lastWall = this.lastReport;
       afterBattle(this.state, won);
       this.ev.onStageEnd?.(won, b.stage, reward);
       this.restartBattle();

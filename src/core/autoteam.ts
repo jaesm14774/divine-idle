@@ -84,7 +84,7 @@ export function bestTeam(s: GameState, opts: { sim?: boolean; set?: Setting } = 
     // on a tie (both win every time, or both lose the same way) the one with more power stays, so a stuck player is never left with less
     const cur = s.team.filter(Boolean) as string[];
     if (cur.length === 5 && [...cur].sort().join("|") !== (team.filter(Boolean) as string[]).sort().join("|")) {
-      const stage = Math.max(1, s.maxCleared + 1);
+      const stage = Math.max(1, s.cleared + 1);
       const a = trialScore(s, seat(s.team), stage, CHECK_SEEDS, set), b = trialScore(s, seat(team), stage, CHECK_SEEDS, set);
       if (a > b + 1e-9 || (Math.abs(a - b) <= 1e-9 && teamScore(s, s.team) >= teamScore(s, team))) team = [...s.team];
     }
@@ -125,7 +125,7 @@ export const trialScore = (s: GameState, team: Team, stage: number, seeds = SIM_
 const aliveFrac = (us: { hp: number; maxHp: number }[]) => us.reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, us.reduce((a, u) => a + u.maxHp, 0));
 
 function refineBySim(s: GameState, team: Team, owned: string[], solo: Map<string, number>, seat: (t: Team) => Team, set: Setting): Team {
-  const stage = Math.max(1, s.maxCleared + 1);
+  const stage = Math.max(1, s.cleared + 1);
   // alternatives: for each seat, the strongest other gods of the same role, plus the best of every other role
   const top = (r: Role, k: number) => owned.filter((id) => roleOf(id) === r).sort((a, b) => solo.get(b)! - solo.get(a)! || a.localeCompare(b)).slice(0, k);
   const roles: Role[] = ["guard", "support", "controller", "striker"];
@@ -168,7 +168,7 @@ export function planBeats(r: { score: number; wins: number }, now: { score: numb
  * the gods are picked again for the best of those, and the top few go through 8 more fights against today's set-up.
  * Today's set-up stays unless something is clearly better (planBeats). About 0.5 s on a full roster; never called while drawing. */
 export function bestPlan(s: GameState): PlanAdvice {
-  const stage = Math.max(1, s.maxCleared + 1);
+  const stage = Math.max(1, s.cleared + 1);
   const forms = FORMATIONS.filter((f) => isUnlocked(s, f)).map((f) => f.id);
   const seatIn = (team: Team, form: string) => arrange(team, formationById.get(form) ?? formationById.get(DEFAULT_FORMATION)!, roleOf);
   const cur: Setting = { formation: s.formation, focus: s.tactic.focus };

@@ -226,7 +226,7 @@ function wbFactionTip(s: Session["state"], f: string | undefined): string {
   const nCounter = counter ? s.team.filter((id) => fac(id) === counter).length : 0, nWeak = weak ? s.team.filter((id) => fac(id) === weak).length : 0;
   const pct = (x: number) => Math.round(Math.abs(x - 1) * 100);
   if (!counter) return `<div class="tip"><b>屬性</b>：今天的 Boss 屬${FACTION_NAME[f]}，沒有克制關係，派最能打的隊伍就好。</div>`;
-  return `<div class="tip"><b>屬性</b>：今天的 Boss 屬${FACTION_NAME[f]}。${FACTION_NAME[counter]}神明打它傷害 +${pct(B.advantage)}%（上場 ${nCounter} 位）${weak ? `；${FACTION_NAME[weak]}神明打它 −${pct(B.disadvantage)}%（上場 ${nWeak} 位）` : ""}。換陣容在「神明」頁。</div>`;
+  return `<div class="tip"><b>屬性</b>：今天的 Boss 屬${FACTION_NAME[f]}。${FACTION_NAME[counter]}神明打它傷害 +${pct(B.advantage)}%（上場 ${nCounter} 位）${weak ? `；${FACTION_NAME[weak]}神明打它 −${pct(B.disadvantage)}%（上場 ${nWeak} 位）` : ""}。換陣容在「征戰」頁的出戰陣容。</div>`;
 }
 
 /** 世界王: today's boss, attempts, the best score and the five damage tiers (each paid once a day) */

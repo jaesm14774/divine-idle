@@ -617,7 +617,7 @@ export class ArenaView {
         case "pet": this.petAt(e, b); break;
         case "ult": this.ultAt(e, b); break;
         case "wave": this.waveFx(e, b); break;
-        case "charge": this.chargeAt(e); break;
+        case "charge": this.chargeAt(e, b); break;
         case "interrupt": this.interruptAt(e); break;
         case "phase": this.phaseAt(e, b); break;
         case "domain": this.domainAt(e); break;
@@ -935,9 +935,12 @@ export class ArenaView {
   }
 
   /** a monster starts charging a skill: red warning ring that fills up until it fires (a stun cancels it) */
-  private chargeAt(e: BEvent): void {
+  private chargeAt(e: BEvent, b: Battle): void {
     if (e.src == null) return;
     this.text(e.src, `⚠ 蓄力・${e.text ?? ""}`, "warn");
+    // the red plate (what the move does, how to answer it) goes up while it charges, not after it lands: that is when it helps
+    const src = this.unit(b, e.src);
+    if (src && src.side === "enemy" && e.text) this.enemyMove(src, e.text);
     const p = this.center(e.src);
     if (!p || !this.effects) return;
     const dur = (e.amt ?? 1.5) / Math.max(1, this.speed);

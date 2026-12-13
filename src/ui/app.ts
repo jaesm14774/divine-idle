@@ -423,7 +423,7 @@ export class App {
   private reportCard(): string {
     if (this.se.challenge) return "";
     const w = this.se.lastWall;
-    const wall = w && w.stage > this.se.state.maxCleared ? w : null;
+    const wall = w && w.stage > this.se.state.cleared ? w : null;
     const r = this.se.lastReport;
     // farming below the wall: keep the wall's report, not the easy win's, so the advice does not vanish
     if (wall && (!r || r.stage < wall.stage)) {
@@ -456,7 +456,9 @@ export class App {
     const cost = (g: number, d: number) => [g ? `${fmt(g)} 靈石` : "", d ? `${fmt(d)} 仙露` : ""].filter(Boolean).join("＋") || "免費";
     const grow = tips.length
       ? tips.map((t) => `<button class="adv-btn" data-act="${t.act}" data-id="${esc(t.id)}"><b>${esc(t.label)}</b><span class="up">戰力 +${fmt(t.gain)}</span><small>花 ${cost(t.gold, t.dew)}</small></button>`).join("")
-      : `<div class="meta">目前資源不夠任何養成：先刷上一關存靈石，或去「歷練」打副本拿仙露。</div>`;
+      : s.team.every((id) => !id || ((s.heroes[id]?.rank ?? 0) >= B.maxRank && (s.heroes[id]?.level ?? 0) >= B.rankLevelCap(B.maxRank)))
+        ? `<div class="meta">等級和境界都滿了，靈石已經幫不上忙。下一步是升星（祈願抽碎片、仙露煉魂），或到「典藏」輪迴拿道果。</div>`
+        : `<div class="meta">目前資源不夠任何養成：先刷上一關存靈石，或去「歷練」打副本拿仙露。</div>`;
     const ctrs = stageCounters(s, stage);
     const lines = ctrs.map((c) => {
       const need = c.tools.map((t) => TOOL_NAME[t]).join("或");
@@ -474,7 +476,7 @@ export class App {
   private plan: (PlanAdvice & { key: string }) | null = null;
   private planKey(stage: number): string {
     const s = this.se.state;
-    return [stage, s.maxCleared, s.team.join(","), s.formation, s.tactic.focus, Math.floor(teamPower(s))].join("|");
+    return [stage, s.cleared, s.team.join(","), s.formation, s.tactic.focus, Math.floor(teamPower(s))].join("|");
   }
   /** 輪迴 pays only for progress past the rebirth record, so the line says how much now, and how much ten stages later: the timing is the choice */
   private daoLine(s: Session["state"]): string {
@@ -491,7 +493,7 @@ export class App {
   }
   private planHtml(stage: number): string {
     const s = this.se.state;
-    if (stage !== s.maxCleared + 1) return "";
+    if (stage !== s.cleared + 1) return "";
     const p = this.planFor(stage);
     if (!p) return `<div class="plan"><button class="small" data-act="simplan">🔍 模擬找打法</button><small>用真的戰鬥試遍陣容、陣法和戰術，找最可能贏的組合</small></div>`;
     const ch = planChanges(s, p.best);
@@ -1008,7 +1010,7 @@ export class App {
       case "gup": if (this.selGear != null) res(upgradeGear(s, this.selGear)); break;
       case "gsmelt": if (this.selGear != null) { res(smeltGear(s, this.selGear)); this.selGear = null; this.renderPanel(); } break;
       case "gequip": if (this.selGear != null) res(equipGear(s, id, this.selGear), "已裝備"); break;
-      case "gauto": { const n = autoEquip(s); this.toast(`已為隊伍裝備 ${n} 件法器`); this.afterAct(); break; }
+      case "gauto": { const n = autoEquip(s); this.toast(n ? `為隊伍換上更好的法器 ${n} 件` : "身上已經是最好的法器"); this.afterAct(); break; }
       case "gmerge": { const [sl, tier] = id.split(":"); const r = mergeGear(s, sl as Slot, Number(tier), this.se.rng); if (r.ok) this.selGear = r.value.uid; res(r, "合成成功！"); break; }
       case "petup": res(levelUpPet(s, id)); break;
       case "petuse": res(setActivePet(s, id), "神獸出戰"); this.se.restartBattle(); break;
@@ -1034,13 +1036,13 @@ export class App {
       case "bestgods": { this.closeModal(); let m = ""; this.fmApply(() => { const r = applyBestGods(s); m = r.msg; return r; }); if (m) this.toast(m); break; }
       case "simplan": {
         if (t instanceof HTMLButtonElement) { t.disabled = true; t.textContent = "模擬中…"; }
-        const stage = s.maxCleared + 1;
+        const stage = s.cleared + 1;
         // about half a second of fights: let the button repaint first
         setTimeout(() => { this.plan = { ...bestPlan(this.se.state), key: this.planKey(stage) }; this.renderPanel(); }, 30);
         break;
       }
       case "applyplan": {
-        const p = this.planFor(s.maxCleared + 1);
+        const p = this.planFor(s.cleared + 1);
         if (!p) { this.renderPanel(); break; }
         let m = ""; this.fmApply(() => { const r = applyPlan(s, p.best); m = r.msg; return r; }); if (m) this.toast(m);
         break;

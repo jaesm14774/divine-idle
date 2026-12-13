@@ -290,8 +290,9 @@ export function unequipSlot(s: GameState, heroId: string, slot: Slot): void {
   if (m) delete m[slot];
 }
 
-/** greedy: best items by (tier, level) go to the team from the front slot backwards */
+/** greedy: best items by (tier, level) go to the team from the front slot backwards; returns how many slots changed item */
 export function autoEquip(s: GameState): number {
+  const was = s.equipped;
   s.equipped = {};
   let n = 0;
   for (const slot of GEAR.slots) {
@@ -301,7 +302,8 @@ export function autoEquip(s: GameState): number {
       if (!id) continue;
       const it = items[i++];
       if (!it) break;
-      (s.equipped[id] ??= {})[slot] = it.uid; n++;
+      (s.equipped[id] ??= {})[slot] = it.uid;
+      if (was[id]?.[slot] !== it.uid) n++;
     }
   }
   return n;

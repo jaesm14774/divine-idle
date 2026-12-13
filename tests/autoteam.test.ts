@@ -113,3 +113,12 @@ describe("一鍵最佳陣容", () => {
     expect(["free", "arrow"]).toContain(p.best.formation);
   });
 });
+
+describe("after a rebirth", () => {
+  it("模擬找打法 aims at this life's wall, not the all-time record", () => {
+    const s = full(40, 30);
+    s.maxCleared = 194; s.cleared = 39;
+    s.team = ["h_athena", "h_nezha", "h_zeus", "h_laojun", "h_guanyin"];
+    expect(bestPlan(s).now.stage).toBe(40);
+  });
+});
