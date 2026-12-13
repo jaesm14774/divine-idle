@@ -1461,3 +1461,18 @@ button.drow:hover { border-color: var(--gold); border-left-color: var(--fc); bac
 .ag-chip.hot b { color: var(--gold); }
 .offhow { margin: 6px 0 2px; font-size: 12px; line-height: 1.5; color: var(--dim); }
 .offhow .warn { color: #ffb4a8; }
+
+/* 戰力 change feedback in the header */
+.top .power { position: relative; }
+.top .power .pp {
+  position: absolute; right: 6px; top: 100%; font-size: 12px; font-weight: 800; pointer-events: none; white-space: nowrap;
+  font-variant-numeric: tabular-nums; animation: ppFloat 1.4s ease-out forwards; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); z-index: 5;
+}
+.top .power .pp.up { color: var(--jade); }
+.top .power .pp.down { color: var(--red); }
+.top .power.flash-up { animation: ppGlowUp 0.9s ease-out; }
+.top .power.flash-down { animation: ppGlowDown 0.9s ease-out; }
+@keyframes ppFloat { 0% { opacity: 0; transform: translateY(4px) scale(0.8); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(16px) scale(1); } }
+@keyframes ppGlowUp { 0% { box-shadow: 0 0 0 rgba(60, 227, 181, 0); } 25% { box-shadow: 0 0 14px rgba(60, 227, 181, 0.75); border-color: var(--jade); } 100% { box-shadow: 0 0 0 rgba(60, 227, 181, 0); } }
+@keyframes ppGlowDown { 0% { box-shadow: 0 0 0 rgba(232, 75, 88, 0); } 25% { box-shadow: 0 0 12px rgba(232, 75, 88, 0.6); border-color: var(--red); } 100% { box-shadow: 0 0 0 rgba(232, 75, 88, 0); } }
+@media (prefers-reduced-motion: reduce) { .top .power .pp, .top .power.flash-up, .top .power.flash-down { animation: none; } .top .power .pp { display: none; } }

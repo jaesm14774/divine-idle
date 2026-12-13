@@ -233,6 +233,36 @@ export class App {
   }
   private lastTickAt = 0;
 
+  /** 戰力 in the header: every change rolls the number to its new value and pops a +N / −N, so an upgrade is felt at once */
+  private powerShown = -1;
+  private powerTarget = -1;
+  private powerAnim = 0;
+  private powerFx(p: number): void {
+    const pw = document.getElementById("power");
+    if (!pw) return;
+    if (this.powerTarget < 0 || this.powerShown < 0) { this.powerShown = this.powerTarget = p; pw.innerHTML = `戰力 <b>${fmt(p)}</b>`; return; }
+    if (p === this.powerTarget) return;
+    const delta = p - this.powerTarget;
+    this.powerTarget = p;
+    const pop = document.createElement("span");
+    pop.className = `pp ${delta > 0 ? "up" : "down"}`;
+    pop.textContent = `${delta > 0 ? "+" : "−"}${fmt(Math.abs(delta))}`;
+    pw.appendChild(pop);
+    pop.addEventListener("animationend", () => pop.remove());
+    setTimeout(() => pop.remove(), 1600); // also when animations are off
+    pw.classList.remove("flash-up", "flash-down"); void pw.offsetWidth;
+    pw.classList.add(delta > 0 ? "flash-up" : "flash-down");
+    const from = this.powerShown, t0 = performance.now(), dur = 650;
+    cancelAnimationFrame(this.powerAnim);
+    const step = (now: number): void => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      this.powerShown = Math.round(from + (this.powerTarget - from) * e);
+      const b = pw.querySelector("b"); if (b) b.textContent = fmt(this.powerShown);
+      if (k < 1) this.powerAnim = requestAnimationFrame(step);
+    };
+    this.powerAnim = requestAnimationFrame(step);
+  }
+
   private hud(): void {
     const s = this.se.state;
     const ch = chapterOf(s.stage);
@@ -245,8 +275,7 @@ export class App {
     const track = this.se.challenge ? "" : `<div class="track"><span class="tl"><b>${ch.name}</b>　第 ${s.stage} 關${s.autoPush ? "" : "（刷關）"}</span>${nodes}</div>`;
     const tl = document.getElementById("hudtl");
     if (tl && tl.dataset.h !== track) { tl.dataset.h = track; tl.innerHTML = track; }
-    const pw = document.getElementById("power");
-    if (pw) pw.innerHTML = `戰力 <b>${fmt(teamPower(s))}</b>`;
+    this.powerFx(teamPower(s));
     const cur = el("#cur");
     const html = CURRENCIES.map((c) => {
       const v = (s as unknown as Record<string, number>)[c.id] ?? 0;
