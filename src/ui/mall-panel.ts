@@ -9,13 +9,13 @@ import {
 } from "../core/premium";
 import { runsLeft } from "../core/modes/rift";
 import { VIP_PERKS } from "../core/vip";
+import { art } from "./art";
 
 export type MallSub = "top" | "fund" | "card" | "pass" | "banner" | "offer";
 const SUBS: [MallSub, string][] = [["top", "儲值"], ["fund", "基金特惠"], ["card", "特權"], ["pass", "天命令"], ["banner", "限定祈願"], ["offer", "限時禮包"]];
 export interface MallState { sub: MallSub }
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const art = (cat: string, id: string) => `./assets/${cat}/${id}.png`;
 const DAY = 86_400_000;
 const dayOf = (n: number) => Math.floor(n / DAY);
 export const JADE_ICON = `<svg class="jade" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 8.5 16.8 20H7.2L4 8.5z" fill="#5ff0c8" stroke="#d9fff3" stroke-width="1.2"/><path d="M4 8.5h16M12 2 9 8.5l3 11.5 3-11.5z" fill="none" stroke="#1c8f74" stroke-width="1"/></svg>`;

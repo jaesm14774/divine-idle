@@ -8,6 +8,7 @@
 
 import * as THREE from "three";
 import posesConfig from "../../data/poses.json";
+import { art } from "../art";
 
 export type PoseState = "idle" | "attack" | "cast" | "hurt" | "stun" | "victory" | "charge";
 
@@ -309,16 +310,16 @@ export class LiveSpriteStage {
     let rig = this.rigs.get(opts.uid);
     if (rig) return true;
 
-    const baseUrl = `./assets/${opts.cat}/${opts.defId}.png`;
+    const baseUrl = art(opts.cat, opts.defId);
     const baseTex = this.loadTex(baseUrl);
     const textures: UnitRig["textures"] = {};
 
     // Preload 4 dedicated multi-pose & multi-expression sprites if available for this hero!
     if (opts.cat === "heroes" && MULTI_POSE_HEROES.has(opts.defId)) {
-      textures.idle = this.loadTex(`./assets/heroes/poses/${opts.defId}_idle.png`);
-      textures.attack = this.loadTex(`./assets/heroes/poses/${opts.defId}_attack.png`);
-      textures.cast = this.loadTex(`./assets/heroes/poses/${opts.defId}_cast.png`);
-      textures.hurt = this.loadTex(`./assets/heroes/poses/${opts.defId}_hurt.png`);
+      textures.idle = this.loadTex(art("heroes/poses", `${opts.defId}_idle`));
+      textures.attack = this.loadTex(art("heroes/poses", `${opts.defId}_attack`));
+      textures.cast = this.loadTex(art("heroes/poses", `${opts.defId}_cast`));
+      textures.hurt = this.loadTex(art("heroes/poses", `${opts.defId}_hurt`));
     }
 
     const auraColor = new THREE.Color(opts.auraHex);

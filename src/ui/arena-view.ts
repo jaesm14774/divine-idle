@@ -12,6 +12,7 @@ import { FPAL, basicBolt, basicSlash, castCircleFx, deathFx, dotFx, healFx, hitF
 import type { Vfx3D } from "./vfx/vfx3d";
 import type { Fx3DCtx } from "./vfx/recipes3d";
 import type { LiveSpriteStage, RigSpec } from "./vfx/live-sprite";
+import { art } from "./art";
 
 type Layer3D = typeof import("./vfx/layer3d");
 let layer3d: Promise<Layer3D> | null = null;
@@ -46,7 +47,6 @@ class OffLive {
 
 export const FACTION_COLOR: Record<Faction, string> = { tian: "#f5c852", fan: "#f29d42", xuan: "#44ccf8", you: "#b86eff", yao: "#ff5c48" };
 const RANGED = new Set(["support", "controller", "caster"]);
-const art = (cat: string, id: string) => `./assets/${cat}/${id}.png`;
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 interface Timed { at: number; fn: () => void }

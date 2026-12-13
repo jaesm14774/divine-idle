@@ -31,7 +31,7 @@ npm run dev
 ```bash
 npm run dev            # 啟動本機開發伺服器 (127.0.0.1:5174)
 npm run build          # TypeScript 型別檢查與 Vite 正式建置
-npm test               # 執行 Vitest 測試（22 個檔、448 項）與進度節奏驗證
+npm test               # 執行 Vitest 測試（23 個檔、450 項）與進度節奏驗證
 npm run check:assets   # 驗證 266 項遊戲素材完整性、SHA-256 與命名規範
 ```
 
@@ -64,6 +64,7 @@ divine-idle/
 │   └── ui/                    # DOM 介面、Canvas 2D 與 Three.js 3D 特效、2.5D 角色層（src/ui/vfx/）
 ├── scripts/
 │   ├── check-assets.mjs       # 素材與命名完整性檢查
+│   ├── webp-plugin.mjs        # 建置時把素材 PNG 轉成 WebP
 │   └── *.py                   # 素材生成與處理腳本
 ├── tests/                     # Vitest 單元測試與平衡模擬腳本
 └── docs/

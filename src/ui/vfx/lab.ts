@@ -6,6 +6,7 @@ import { Vfx3D } from "./vfx3d";
 import { RECIPES_3D, basicBolt3D, basicSlash3D, castCircle3D, deathFx3D, healFx3D, hitFx3D, shieldFx3D, ultFx3D, type Fx3DCtx } from "./recipes3d";
 import { LiveSpriteStage, type PoseState } from "./live-sprite";
 import type { Faction } from "../../core/types";
+import { art } from "../art";
 
 const W = 960, H = 540;
 const ALLY_POS: Pt[] = [
@@ -84,7 +85,7 @@ export async function runLab(): Promise<void> {
       <a href="./" style="color:#ffd97d;text-decoration:none;border:1px solid #ffd97d66;padding:4px 12px;border-radius:14px;font-size:12px">← 返回正式遊戲</a>
     </div>
     <div id="stage3d" style="position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid rgba(255,217,125,0.35);box-shadow:0 14px 40px rgba(0,0,0,0.65);background:#12101e">
-      <img src="./assets/bg/${bgId}.png" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+      <img src="${art("bg", bgId)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
       <div id="labdom" class="domain-veil" style="z-index:1"></div>
       <canvas id="lablive" style="position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none"></canvas>
       <div id="labunits" style="position:absolute;inset:0;z-index:3"></div>
@@ -124,7 +125,7 @@ export async function runLab(): Promise<void> {
     d.innerHTML = `
       <div style="position:relative">
         <div style="position:absolute;left:18%;right:18%;bottom:-4px;height:18px;border-radius:50%;background:radial-gradient(ellipse,rgba(12,10,24,0.62),transparent 72%);mix-blend-mode:multiply"></div>
-        <img src="./assets/${cat}/${id}.png" alt="${name}" style="width:100%;aspect-ratio:1/1;object-fit:contain;${flip ? "transform:scaleX(-1);" : ""}position:relative;z-index:2">
+        <img src="${art(cat, id)}" alt="${name}" style="width:100%;aspect-ratio:1/1;object-fit:contain;${flip ? "transform:scaleX(-1);" : ""}position:relative;z-index:2">
       </div>
       <span style="display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:#fff7e6;text-shadow:0 1px 4px #000,0 0 8px #000">${name}</span>
     `;
