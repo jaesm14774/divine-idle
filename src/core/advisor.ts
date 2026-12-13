@@ -58,7 +58,7 @@ export const TOOL_NAME: Record<Tool, string> = {
 export const TRAIT_TOOLS: Partial<Record<TraitId, Tool[]>> = {
   pack: ["aoe"], ironhide: ["dot"], mend: ["back"], decoy: ["aoe"], thorns: ["dot", "shield"],
   silence: ["back"], poison: ["cleanse", "shield"], dodge: ["aoe", "dot"], revive: ["dot"],
-  curse: ["cleanse"], guard: ["back"], split: ["aoe"], frenzy: ["stun", "shield"], gaze: ["stun", "silence"],
+  curse: ["cleanse"], guard: ["aoe"], split: ["aoe"], frenzy: ["stun", "shield"], gaze: ["stun", "silence"],
 };
 
 /** the tools one hero brings, read from its active skill and personal ultimate */

@@ -527,9 +527,9 @@ export class App {
     const s = this.se.state;
     const NAMES: Record<FocusPolicy, [string, string]> = {
       front: ["前排", "優先攻擊最前排敵人"],
-      back: ["後排", "直取後排術士與治療"],
+      back: ["後排", "直取後排血量最少的敵人"],
       weak: ["殘血", "集火血量比例最低者"],
-      threat: ["威脅", "優先斬殺蓄力、治療、詛咒單位"],
+      threat: ["威脅", "優先斬殺蓄力、治療、水咒、詛咒的妖物，石魔留到最後"],
     };
     let intelHtml = "";
     if (this.se.challenge) {

@@ -173,7 +173,7 @@ export const B = {
       { id: "kill", name: "擊敗 150 名妖魔", need: 150, pts: 30 },
       { id: "stage", name: "通關 5 次關卡", need: 5, pts: 30 },
       { id: "summon", name: "祈願 1 次", need: 1, pts: 30 },
-      { id: "levelup", name: "神明升級 10 次", need: 10, pts: 30 },
+      { id: "levelup", name: "養成 10 次（升級、升星、法器等都算）", need: 10, pts: 30 },
       { id: "tower", name: "挑戰試煉之塔 3 次", need: 3, pts: 40 },
       { id: "dungeon", name: "進入副本 2 次", need: 2, pts: 40 },
       { id: "arena", name: "競技場出戰 2 次", need: 2, pts: 40 },

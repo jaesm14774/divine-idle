@@ -11,6 +11,7 @@ import { heroById } from "./data";
 import { Rng } from "./rng";
 import { DEFAULT_FORMATION, FORMATIONS, arrange, formationById, isUnlocked } from "./formation";
 import { teamPower } from "./formulas";
+import { teamGear } from "./game";
 import { FOCUS_POLICIES } from "./types";
 import type { FocusPolicy, GameState, Role } from "./types";
 
@@ -34,20 +35,20 @@ export function roleFactor(team: Team): number {
 
 /** power of a would-be line-up (stats depend on teammates, so the team is swapped in and back) */
 export function teamScore(s: GameState, team: Team): number {
-  const keep = s.team;
+  const keep = s.team, gear = s.equipped;
+  s.equipped = teamGear(s, team);
   s.team = team;
-  try { return teamPower(s) * roleFactor(team); } finally { s.team = keep; }
+  try { return teamPower(s) * roleFactor(team); } finally { s.team = keep; s.equipped = gear; }
 }
 
 function soloScore(s: GameState, id: string): number {
-  const keep = s.team;
-  s.team = [id, null, null, null, null];
-  try { return teamPower(s); } finally { s.team = keep; }
+  return teamScore(s, [id, null, null, null, null]) / roleFactor([id, null, null, null, null]);
 }
 
 /** the best five of the owned gods, seated for the current formation */
-export function bestTeam(s: GameState, opts: { sim?: boolean; set?: Setting } = {}): Team {
+export function bestTeam(s: GameState, opts: { sim?: boolean; set?: Setting; stage?: number } = {}): Team {
   const set = opts.set ?? {};
+  const stage = opts.stage ?? Math.max(1, s.cleared + 1);
   const all = Object.keys(s.heroes).filter((id) => heroById.has(id));
   // a god far below the team's level (a fresh SSR at Lv1) only looks good on paper or on a lucky seed: leave it out until it is raised
   const lv = (id: string) => s.heroes[id]?.level ?? 1;
@@ -79,12 +80,11 @@ export function bestTeam(s: GameState, opts: { sim?: boolean; set?: Setting } = 
   const f = formationById.get(set.formation ?? s.formation) ?? formationById.get(DEFAULT_FORMATION)!;
   const seat = (x: Team) => arrange(x, f, roleOf);
   if (opts.sim !== false && owned.length > 5) {
-    team = refineBySim(s, team.map((x) => x), owned, solo, seat, set);
+    team = refineBySim(s, team.map((x) => x), owned, solo, seat, set, stage);
     // the last word goes to more fights: if today's line-up does better on the wall stage, keep its gods;
     // on a tie (both win every time, or both lose the same way) the one with more power stays, so a stuck player is never left with less
     const cur = s.team.filter(Boolean) as string[];
     if (cur.length === 5 && [...cur].sort().join("|") !== (team.filter(Boolean) as string[]).sort().join("|")) {
-      const stage = Math.max(1, s.cleared + 1);
       const a = trialScore(s, seat(s.team), stage, CHECK_SEEDS, set), b = trialScore(s, seat(team), stage, CHECK_SEEDS, set);
       if (a > b + 1e-9 || (Math.abs(a - b) <= 1e-9 && teamScore(s, s.team) >= teamScore(s, team))) team = [...s.team];
     }
@@ -95,12 +95,15 @@ export function bestTeam(s: GameState, opts: { sim?: boolean; set?: Setting } = 
 const SIM_SEEDS = [11, 23, 37, 41, 53];
 /** the final check against the line-up already fielded */
 const CHECK_SEEDS = [11, 23, 37, 41, 53, 67, 71, 89];
+/** fresh fights for the odds 模擬找打法 shows (none of these seeds is used while searching) */
+const VERIFY_SEEDS = [101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157];
 /** what to fight with: the formation and the focus, when not the save's own */
 export interface Setting { formation?: string; focus?: FocusPolicy }
 
 /** one line-up's fights on one stage: the score (wins first, then HP left and speed; a loss counts how far it got) and the wins */
 export function trial(s: GameState, team: Team, stage: number, seeds = SIM_SEEDS, set: Setting = {}): { score: number; wins: number } {
   const c = structuredClone(s) as GameState;
+  c.equipped = teamGear(c, team);
   c.team = team;
   if (set.formation) c.formation = set.formation;
   if (set.focus) c.tactic = { ...c.tactic, focus: set.focus };
@@ -124,8 +127,7 @@ export function trial(s: GameState, team: Team, stage: number, seeds = SIM_SEEDS
 export const trialScore = (s: GameState, team: Team, stage: number, seeds = SIM_SEEDS, set: Setting = {}): number => trial(s, team, stage, seeds, set).score;
 const aliveFrac = (us: { hp: number; maxHp: number }[]) => us.reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, us.reduce((a, u) => a + u.maxHp, 0));
 
-function refineBySim(s: GameState, team: Team, owned: string[], solo: Map<string, number>, seat: (t: Team) => Team, set: Setting): Team {
-  const stage = Math.max(1, s.cleared + 1);
+function refineBySim(s: GameState, team: Team, owned: string[], solo: Map<string, number>, seat: (t: Team) => Team, set: Setting, stage: number): Team {
   // alternatives: for each seat, the strongest other gods of the same role, plus the best of every other role
   const top = (r: Role, k: number) => owned.filter((id) => roleOf(id) === r).sort((a, b) => solo.get(b)! - solo.get(a)! || a.localeCompare(b)).slice(0, k);
   const roles: Role[] = ["guard", "support", "controller", "striker"];
@@ -152,6 +154,8 @@ export interface Plan { stage: number; team: Team; formation: string; focus: Foc
 export interface PlanAdvice { now: Plan; best: Plan }
 
 const PLAN_SEEDS = [11, 23, 37, 41];
+/** how much more team power fields new gods while today's set-up already wins every fight */
+const STRONGER = 1.05;
 const sameGods = (a: Team, b: Team) => [...a.filter(Boolean)].sort().join("|") === [...b.filter(Boolean)].sort().join("|");
 
 /** is a new plan worth the change? Two more wins of 8; or one more and a better score; or, while today's set-up loses some,
@@ -169,15 +173,15 @@ export function planBeats(r: { score: number; wins: number }, now: { score: numb
  * helps; and the top few go through 8 more fights against today's set-up. Today's set-up stays unless something is clearly better
  * (planBeats). 0.1–0.6 s on late playtest saves; never called while drawing. */
 export function bestPlan(s: GameState): PlanAdvice {
-  const stage = Math.max(1, s.cleared + 1);
   const forms = FORMATIONS.filter((f) => isUnlocked(s, f)).map((f) => f.id);
   const seatIn = (team: Team, form: string) => arrange(team, formationById.get(form) ?? formationById.get(DEFAULT_FORMATION)!, roleOf);
   const cur: Setting = { formation: s.formation, focus: s.tactic.focus };
   const nowTeam = s.team.filter(Boolean).length ? s.team : bestTeam(s, { sim: false });
+  const stage = Math.max(1, s.cleared + 1);
   const nowRun = trial(s, nowTeam, stage, CHECK_SEEDS, cur);
   const now: Plan = { stage, team: [...nowTeam], formation: s.formation, focus: s.tactic.focus, wins: nowRun.wins, tries: CHECK_SEEDS.length };
   if (Object.keys(s.heroes).length === 0) return { now, best: now };
-  const gods = bestTeam(s);
+  const gods = bestTeam(s, { stage });
   // every formation × focus, with the picked gods and with today's gods: a better formation for the team already fielded
   // was never tried (playtest round 5: 2/48 → 20/48 on one save, and the answer was 「維持」)
   const godSets: Team[] = [gods];
@@ -193,7 +197,7 @@ export function bestPlan(s: GameState): PlanAdvice {
   // the gods may change with the formation and focus: pick again for the best of the grid
   const top = grid[0]!.set;
   if (top.formation !== s.formation || top.focus !== s.tactic.focus) {
-    const again = bestTeam(s, { set: top });
+    const again = bestTeam(s, { set: top, stage });
     if (!godSets.some((g) => sameGods(again, g))) cands.push({ team: seatIn(again, top.formation), set: top });
   }
   // who stands where: the role rule seats every formation the same way, and 自由陣 keeps the list order. Swap pairs of seats on
@@ -219,6 +223,16 @@ export function bestPlan(s: GameState): PlanAdvice {
     const r = trial(s, c.team, stage, CHECK_SEEDS, c.set);
     if (planBeats(r, nowRun, CHECK_SEEDS.length) && r.score > bestSc) { bestSc = r.score; best = { stage, team: c.team, formation: c.set.formation, focus: c.set.focus, wins: r.wins, tries: CHECK_SEEDS.length }; }
   }
+  // today's set-up already wins every time: the only change worth making is fielding clearly stronger gods (a caught-up SSR) in the
+  // same formation and focus, as long as they win every time too. Without this a raised SSR never got on the team while the starters
+  // still won the next stage (playtest round 6)
+  // (picked on power: when every fight is won, the fights cannot tell two line-ups apart)
+  const strong = best === now && nowRun.wins >= CHECK_SEEDS.length ? bestTeam(s, { sim: false }) : null;
+  if (strong && !sameGods(strong, nowTeam)) {
+    const team = seatIn(strong, s.formation);
+    const r = trial(s, team, stage, CHECK_SEEDS, cur);
+    if (r.wins >= CHECK_SEEDS.length && teamScore(s, team) > teamScore(s, nowTeam) * STRONGER) best = { stage, team, formation: s.formation, focus: s.tactic.focus, wins: r.wins, tries: CHECK_SEEDS.length };
+  }
   // the winner's seats were tuned under one focus: try the other focuses on the same seats too, or a second press could still
   // find 「戰術改為…」 on top of the first one's plan (seen on a test save after a balance change: 0 → 7/8, then 7 → 8/8)
   if (best !== now) {
@@ -229,12 +243,21 @@ export function bestPlan(s: GameState): PlanAdvice {
       if (planBeats(r, nowRun, CHECK_SEEDS.length) && r.score > bestSc) { bestSc = r.score; best = { ...w, focus, wins: r.wins }; }
     }
   }
-  return { now, best };
+  // the odds shown come from fights the search never saw: picking the best of many on the same 8 seeds overstates them
+  // (playtest round 6: 「8/8」 that won 23 of 40 fresh fights). A plan that does worse than today's on those fights is dropped.
+  const fresh = (p: Plan) => trial(s, p.team, stage, VERIFY_SEEDS, { formation: p.formation, focus: p.focus }).wins;
+  const nowFresh: Plan = { ...now, wins: fresh(now), tries: VERIFY_SEEDS.length };
+  if (best === now) return { now: nowFresh, best: nowFresh };
+  const bestFresh: Plan = { ...best, wins: fresh(best), tries: VERIFY_SEEDS.length };
+  return bestFresh.wins < nowFresh.wins ? { now: nowFresh, best: nowFresh } : { now: nowFresh, best: bestFresh };
 }
 
 export const FOCUS_NAME: Record<FocusPolicy, string> = { front: "前排優先", back: "後排優先", weak: "殘血優先", threat: "威脅優先" };
 
 /** what a plan changes, in words: "換上 X，陣法改為八卦陣，戰術改為威脅優先" */
+/** does fielding this line-up move any gear (see teamGear)? */
+const gearMoves = (s: GameState, team: Team): boolean => JSON.stringify(teamGear(s, team)) !== JSON.stringify(s.equipped);
+
 export function planChanges(s: GameState, p: Plan): string[] {
   const name = (id: string) => heroById.get(id)?.name ?? id;
   const now = new Set(s.team.filter(Boolean)), next = new Set(p.team.filter(Boolean));
@@ -244,6 +267,7 @@ export function planChanges(s: GameState, p: Plan): string[] {
   if (p.formation !== s.formation) lines.push(`陣法改為${formationById.get(p.formation)?.name ?? p.formation}`);
   if (p.focus !== s.tactic.focus) lines.push(`戰術改為${FOCUS_NAME[p.focus]}`);
   if (!lines.length && p.team.join("|") !== s.team.join("|")) lines.push("重排站位");
+  if (gearMoves(s, p.team)) lines.push("法器改給上陣神明");
   return lines;
 }
 
@@ -251,6 +275,7 @@ export function planChanges(s: GameState, p: Plan): string[] {
 export function applyPlan(s: GameState, p: Plan): { ok: true; msg: string; changed: boolean } {
   const lines = planChanges(s, p);
   if (!lines.length) return { ok: true, msg: "已經是最好的打法", changed: false };
+  s.equipped = teamGear(s, p.team);
   s.team = [...p.team];
   if (formationById.has(p.formation) && isUnlocked(s, formationById.get(p.formation)!)) s.formation = p.formation;
   s.tactic = { ...s.tactic, focus: p.focus };
@@ -283,7 +308,8 @@ export function applyBestGods(s: GameState): { ok: true; msg: string; changed: b
   if (!Object.keys(s.heroes).length) return { ok: false, msg: "還沒有神明" };
   const c = previewBestTeam(s);
   const name = (id: string) => heroById.get(id)?.name ?? id;
-  const same = c.team.join("|") === s.team.join("|");
+  const same = c.team.join("|") === s.team.join("|") && !gearMoves(s, c.team);
+  s.equipped = teamGear(s, c.team);
   s.team = c.team;
   if (same) return { ok: true, msg: "已經是最佳陣容", changed: false };
   if (!c.added.length) return { ok: true, msg: "人選不變，已重排站位", changed: true };

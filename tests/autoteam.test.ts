@@ -2,7 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { applyBestTeam, applyPlan, bestPlan, bestTeam, newHeroForTeam, planBeats, planChanges, roleFactor, trial, trialScore } from "../src/core/autoteam";
 import { HEROES, heroById } from "../src/core/data";
-import { createState } from "../src/core/game";
+import { createState, teamGear } from "../src/core/game";
+import { GEAR } from "../src/core/data";
+import { teamScore } from "../src/core/autoteam";
 
 function full(stage: number, lv: number) {
   const s = createState(1, 0); s.maxCleared = s.cleared = stage - 1;
@@ -86,8 +88,9 @@ describe("一鍵最佳陣容", () => {
     s.formation = "free"; s.tactic.focus = "front";
     const p = bestPlan(s);
     expect(p.best.wins).toBeGreaterThanOrEqual(p.now.wins);
-    expect(p.best.tries).toBe(8);
-    const fresh = trial(s, p.best.team, 81, [11, 23, 37, 41, 53, 67, 71, 89], { formation: p.best.formation, focus: p.best.focus });
+    // the odds shown come from 12 fights the search never used, not from the 8 it picked on
+    expect(p.best.tries).toBe(12);
+    const fresh = trial(s, p.best.team, 81, [101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157], { formation: p.best.formation, focus: p.best.focus });
     expect(fresh.wins).toBe(p.best.wins);
     const said = planChanges(s, p.best);
     const r = applyPlan(s, p.best);
@@ -123,3 +126,36 @@ describe("after a rebirth", () => {
     expect(bestPlan(s).now.stage).toBe(40);
   });
 });
+
+describe("gear moves with the line-up (playtest round 6: a raised SSR wore nothing, so it never beat a geared R god)", () => {
+  function geared() {
+    const s = full(40, 60);
+    s.team = ["h_athena", "h_nezha", "h_zeus", "h_laojun", "h_guanyin"];
+    let uid = 1;
+    for (const id of s.team) for (const slot of GEAR.slots) {
+      const g = { uid: uid++, set: GEAR.sets[0]!.id, slot, tier: 4, level: 30 };
+      s.gear.push(g); (s.equipped[id!] ??= {})[slot] = g.uid;
+    }
+    return s;
+  }
+  it("a god who leaves hands its gear to the one who comes in; the others keep theirs", () => {
+    const s = geared();
+    const next = ["h_athena", "h_nezha", "h_wukong", "h_laojun", "h_guanyin"];
+    const eq = teamGear(s, next);
+    expect(eq.h_wukong).toEqual(s.equipped.h_zeus);
+    expect(Object.keys(eq.h_zeus ?? {})).toEqual([]);
+    expect(eq.h_athena).toEqual(s.equipped.h_athena);
+    // rated with that gear: swapping a geared god for an equal ungeared one costs nothing on paper
+    const plain = teamScore(s, next);
+    expect(plain).toBeGreaterThan(teamScore(s, s.team) * 0.9);
+  });
+  it("applying a plan moves the gear too", () => {
+    const s = geared();
+    const p = { stage: 40, team: ["h_athena", "h_nezha", "h_wukong", "h_laojun", "h_guanyin"], formation: s.formation, focus: s.tactic.focus, wins: 8, tries: 8 };
+    const zeus = { ...s.equipped.h_zeus };
+    expect(planChanges(s, p).join("，")).toContain("法器改給上陣神明");
+    applyPlan(s, p);
+    expect(s.equipped.h_wukong).toEqual(zeus);
+  });
+});
+
