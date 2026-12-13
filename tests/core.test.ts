@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Battle } from "../src/core/battle";
 import { B } from "../src/core/balance";
+import { HEROES } from "../src/core/data";
 import {
   applyOffline, claimQuick, createState, levelUpHero, mergeGear, pendingDao, prestige,
   pullChances, rankUpHero, summon, addGear, equipGear, smeltGear, buyTalent, challengeNext, afterBattle,
@@ -88,7 +89,7 @@ describe("Summon", () => {
     const s = createState(1, 0); s.ticket = 500;
     const rng = new Rng(3);
     for (let i = 0; i < 50; i++) summon(s, 10, rng);
-    expect(Object.keys(s.heroes).length).toBeLessThanOrEqual(16);
+    expect(Object.keys(s.heroes).length).toBeLessThanOrEqual(HEROES.length);
     expect(Object.values(s.heroes).some((h) => h.shards > 0)).toBe(true);
   });
 });

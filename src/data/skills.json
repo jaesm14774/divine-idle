@@ -658,5 +658,2039 @@
       }
     ],
     "icon": "a crimson full moon with a thin black fang silhouette"
+  },
+  {
+    "id": "u_chiyan",
+    "hero": "h_chiyan",
+    "kind": "ultimate",
+    "name": "焚天炎獄鎚",
+    "desc": "巨鎚引爆天地真火（2段），碎盾並強化自身反傷！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.65,
+        "hits": 2,
+        "shatter": true
+      },
+      {
+        "type": "shield",
+        "target": "self",
+        "coef": 0.35,
+        "dur": 6
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "reflect",
+        "value": 0.4,
+        "dur": 5
+      }
+    ],
+    "icon": "s_chiyan_a"
+  },
+  {
+    "id": "u_yaochi",
+    "hero": "h_yaochi",
+    "kind": "ultimate",
+    "name": "鳳凰涅槃歌",
+    "desc": "展開鳳凰神光全隊大幅回血、淨化並賦予生命最低隊友不死庇護！",
+    "effects": [
+      {
+        "type": "cleanse",
+        "target": "ally_all"
+      },
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 1.6,
+        "scaleMissing": 0.8
+      },
+      {
+        "type": "revive",
+        "target": "ally_lowhp",
+        "hpPct": 0.45,
+        "dur": 10
+      }
+    ],
+    "icon": "s_yaochi_a"
+  },
+  {
+    "id": "u_leiding",
+    "hero": "h_leiding",
+    "kind": "ultimate",
+    "name": "雷部天鼓連轟",
+    "desc": "3段狂雷轟擊單體，眩暈 2 秒並提升自身暴擊！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 2.9,
+        "hits": 3
+      },
+      {
+        "type": "stun",
+        "target": "enemy_one",
+        "dur": 2.0
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "crit",
+        "value": 0.25,
+        "dur": 6
+      }
+    ],
+    "icon": "s_leiding_a"
+  },
+  {
+    "id": "u_yunjie",
+    "hero": "h_yunjie",
+    "kind": "ultimate",
+    "name": "萬燈星河護",
+    "desc": "全隊護盾並縮短全員技能冷卻 2 秒！",
+    "effects": [
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.16,
+        "dur": 6
+      },
+      {
+        "type": "cdcut",
+        "target": "ally_all",
+        "value": 2.0
+      },
+      {
+        "type": "buff",
+        "target": "ally_all",
+        "stat": "def_pct",
+        "value": 0.12,
+        "dur": 6
+      }
+    ],
+    "icon": "s_yunjie_a"
+  },
+  {
+    "id": "u_duee",
+    "hero": "h_duee",
+    "kind": "ultimate",
+    "name": "大慈淨蓮普渡",
+    "desc": "全隊淨化回血，並賦予最虛弱隊友蓮華不死庇護！",
+    "effects": [
+      {
+        "type": "cleanse",
+        "target": "ally_all"
+      },
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 1.4,
+        "scaleMissing": 1.0
+      },
+      {
+        "type": "revive",
+        "target": "ally_lowhp",
+        "hpPct": 0.5,
+        "dur": 10
+      }
+    ],
+    "icon": "s_duee_a"
+  },
+  {
+    "id": "u_fumo",
+    "hero": "h_fumo",
+    "kind": "ultimate",
+    "name": "羅漢梵音鎮魔",
+    "desc": "金鐘罩頂全體嘲諷，防禦暴增 45% 並沉默前排！",
+    "effects": [
+      {
+        "type": "taunt",
+        "target": "self",
+        "dur": 5
+      },
+      {
+        "type": "shield",
+        "target": "self",
+        "coef": 0.42,
+        "dur": 7
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "def_pct",
+        "value": 0.45,
+        "dur": 6
+      },
+      {
+        "type": "silence",
+        "target": "enemy_one",
+        "dur": 2.5
+      }
+    ],
+    "icon": "s_fumo_a"
+  },
+  {
+    "id": "u_banruo",
+    "hero": "h_banruo",
+    "kind": "ultimate",
+    "name": "般若金剛大喝",
+    "desc": "雷音震懾單體造成重擊，定身 2.2 秒並沉默 2.5 秒！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 2.3
+      },
+      {
+        "type": "stun",
+        "target": "enemy_one",
+        "dur": 2.2
+      },
+      {
+        "type": "silence",
+        "target": "enemy_one",
+        "dur": 2.5
+      }
+    ],
+    "icon": "s_banruo_a"
+  },
+  {
+    "id": "u_puti",
+    "hero": "h_puti",
+    "kind": "ultimate",
+    "name": "菩提佛果連彈",
+    "desc": "3段翠綠菩提果連發，對半血以下殘血目標斬殺增傷！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 2.3,
+        "hits": 3,
+        "execute": {
+          "below": 0.4,
+          "mult": 1.65
+        }
+      }
+    ],
+    "icon": "s_puti_a"
+  },
+  {
+    "id": "u_yujian",
+    "hero": "h_yujian",
+    "kind": "ultimate",
+    "name": "星河萬劍絕殺",
+    "desc": "3段萬劍星雨斬殺全場，對破綻目標額外 +55% 暴傷！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.2,
+        "hits": 3,
+        "vsExposed": 0.55
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "crit_dmg",
+        "value": 0.4,
+        "dur": 6
+      }
+    ],
+    "icon": "s_yujian_a"
+  },
+  {
+    "id": "u_fulu",
+    "hero": "h_fulu",
+    "kind": "ultimate",
+    "name": "天罡八卦鎖魂陣",
+    "desc": "全場敵人定身 2 秒並沉默 2 秒，同時破甲 20%！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.25
+      },
+      {
+        "type": "stun",
+        "target": "enemy_all",
+        "dur": 2.0
+      },
+      {
+        "type": "silence",
+        "target": "enemy_all",
+        "dur": 2.0
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_all",
+        "stat": "def_pct",
+        "value": -0.2,
+        "dur": 6
+      }
+    ],
+    "icon": "s_fulu_a"
+  },
+  {
+    "id": "u_danlu",
+    "hero": "h_danlu",
+    "kind": "ultimate",
+    "name": "太清九轉神丹",
+    "desc": "全隊大幅回血＋加盾＋減冷卻 1.5 秒！",
+    "effects": [
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 1.35,
+        "scaleMissing": 1.3
+      },
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.16,
+        "dur": 6
+      },
+      {
+        "type": "cdcut",
+        "target": "ally_all",
+        "value": 1.5
+      }
+    ],
+    "icon": "s_danlu_a"
+  },
+  {
+    "id": "u_lingui",
+    "hero": "h_lingui",
+    "kind": "ultimate",
+    "name": "崑崙神峰鎮嶽",
+    "desc": "全隊獲得厚實玉盾，自身嘲諷並大幅提升防禦！",
+    "effects": [
+      {
+        "type": "taunt",
+        "target": "self",
+        "dur": 4
+      },
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.18,
+        "dur": 6
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "def_pct",
+        "value": 0.35,
+        "dur": 6
+      }
+    ],
+    "icon": "s_lingui_a"
+  },
+  {
+    "id": "u_fenyu",
+    "hero": "h_fenyu",
+    "kind": "ultimate",
+    "name": "九幽業火滅世",
+    "desc": "2段紫焰吞噬全場，附帶猛烈業火灼燒 6 秒並引爆舊火！",
+    "effects": [
+      {
+        "type": "detonate",
+        "target": "enemy_all",
+        "coef": 1.3
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.65,
+        "hits": 2
+      },
+      {
+        "type": "dot",
+        "target": "enemy_all",
+        "coef": 0.5,
+        "dur": 6
+      }
+    ],
+    "icon": "s_fenyu_a"
+  },
+  {
+    "id": "u_panguan",
+    "hero": "h_panguan",
+    "kind": "ultimate",
+    "name": "生死簿絕命勾",
+    "desc": "重創單體、破甲 35% 並沉默 3 秒！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 2.55,
+        "hits": 2
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_one",
+        "stat": "def_pct",
+        "value": -0.35,
+        "dur": 7
+      },
+      {
+        "type": "silence",
+        "target": "enemy_one",
+        "dur": 3.0
+      }
+    ],
+    "icon": "s_panguan_a"
+  },
+  {
+    "id": "u_yinhun",
+    "hero": "h_yinhun",
+    "kind": "ultimate",
+    "name": "幽泉渡魂極速",
+    "desc": "大幅治療最虛弱隊友、縮短冷卻 3 秒並加速 35%！",
+    "effects": [
+      {
+        "type": "heal",
+        "target": "ally_lowhp",
+        "coef": 2.4
+      },
+      {
+        "type": "cdcut",
+        "target": "ally_lowhp",
+        "value": 3.0
+      },
+      {
+        "type": "buff",
+        "target": "ally_lowhp",
+        "stat": "spd_pct",
+        "value": 0.35,
+        "dur": 6
+      }
+    ],
+    "icon": "s_yinhun_a"
+  },
+  {
+    "id": "u_yecha",
+    "hero": "h_yecha",
+    "kind": "ultimate",
+    "name": "血月絕命五連爪",
+    "desc": "無視嘲諷直切後排 4 段連爪，引爆灼燒且擊殺立即再動！",
+    "effects": [
+      {
+        "type": "detonate",
+        "target": "enemy_back",
+        "coef": 1.7
+      },
+      {
+        "type": "damage",
+        "target": "enemy_back",
+        "coef": 2.4,
+        "hits": 4,
+        "resetOnKill": true
+      },
+      {
+        "type": "dot",
+        "target": "enemy_back",
+        "coef": 0.5,
+        "dur": 5
+      }
+    ],
+    "icon": "s_yecha_a"
+  },
+  {
+    "id": "s_nezha_a",
+    "hero": "h_nezha",
+    "kind": "active",
+    "name": "混天乾坤擊",
+    "cd": 8,
+    "desc": "紅綾捆敵並彈射乾坤圈造成 3 段傷害與灼燒，同時賦予自身蓮花化身重生庇護！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.25,
+        "hits": 3
+      },
+      {
+        "type": "dot",
+        "target": "enemy_all",
+        "coef": 0.3,
+        "dur": 4
+      },
+      {
+        "type": "revive",
+        "target": "self",
+        "hpPct": 0.5,
+        "dur": 12
+      }
+    ],
+    "icon": "s_nezha_a"
+  },
+  {
+    "id": "u_nezha",
+    "hero": "h_nezha",
+    "kind": "ultimate",
+    "name": "三頭六臂・焚海真火",
+    "desc": "4段狂暴真火連擊全場、粉碎護盾，自身獲得蓮花重生與暴擊狂升！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.15,
+        "hits": 4,
+        "shatter": true
+      },
+      {
+        "type": "revive",
+        "target": "self",
+        "hpPct": 0.6,
+        "dur": 15
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "crit",
+        "value": 0.3,
+        "dur": 6
+      }
+    ],
+    "icon": "s_nezha_a"
+  },
+  {
+    "id": "s_nezha_p",
+    "hero": "h_nezha",
+    "kind": "passive",
+    "name": "蓮花化身",
+    "desc": "自身攻擊 +14%、暴擊率 +12%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.14,
+        "scope": "self"
+      },
+      {
+        "stat": "crit",
+        "value": 0.12,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_nezha_p"
+  },
+  {
+    "id": "s_guanyu_a",
+    "hero": "h_guanyu",
+    "kind": "active",
+    "name": "青龍偃月斬",
+    "cd": 8,
+    "desc": "喚出青龍刀氣 2 段重劈單體，對殘血敵人斬殺增傷；若擊殺敵人立刻刷新冷卻！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 2.35,
+        "hits": 2,
+        "execute": {
+          "below": 0.45,
+          "mult": 1.65
+        },
+        "resetOnKill": true
+      }
+    ],
+    "icon": "s_guanyu_a"
+  },
+  {
+    "id": "u_guanyu",
+    "hero": "h_guanyu",
+    "kind": "ultimate",
+    "name": "威震華夏・神龍滅魔",
+    "desc": "巨型青龍衝貫全場 3 段猛斬，碎盾破甲，擊殺立即刷新再戰！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.35,
+        "hits": 3,
+        "shatter": true,
+        "resetOnKill": true
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_all",
+        "stat": "def_pct",
+        "value": -0.25,
+        "dur": 6
+      }
+    ],
+    "icon": "s_guanyu_a"
+  },
+  {
+    "id": "s_guanyu_p",
+    "hero": "h_guanyu",
+    "kind": "passive",
+    "name": "春秋武魂",
+    "desc": "全隊攻擊 +8%；自身暴擊傷害 +35%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "crit_dmg",
+        "value": 0.35,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_guanyu_p"
+  },
+  {
+    "id": "s_mazu_a",
+    "hero": "h_mazu",
+    "kind": "active",
+    "name": "碧海驚濤護",
+    "cd": 9,
+    "desc": "捲起 3D 碧海巨浪衝擊全體敵人，同時淨化並治療全隊、張開厚盾！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 0.9
+      },
+      {
+        "type": "cleanse",
+        "target": "ally_all"
+      },
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 1.05,
+        "scaleMissing": 0.8
+      },
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.14,
+        "dur": 5
+      }
+    ],
+    "icon": "s_mazu_a"
+  },
+  {
+    "id": "u_mazu",
+    "hero": "h_mazu",
+    "kind": "ultimate",
+    "name": "東海碧濤聖域",
+    "desc": "展開【東海碧濤聖域】10 秒（全隊防禦 +28%），全隊大回血、淨化並賜予護盾！",
+    "effects": [
+      {
+        "type": "domain",
+        "target": "self",
+        "domain": "eastsea",
+        "name": "東海碧濤聖域",
+        "dur": 10,
+        "stat": "def_pct",
+        "value": 0.28
+      },
+      {
+        "type": "cleanse",
+        "target": "ally_all"
+      },
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 1.65,
+        "scaleMissing": 1.0
+      },
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.22,
+        "dur": 7
+      }
+    ],
+    "icon": "s_mazu_a"
+  },
+  {
+    "id": "s_mazu_p",
+    "hero": "h_mazu",
+    "kind": "passive",
+    "name": "默娘庇佑",
+    "desc": "全隊生命 +10%、治療量 +20%。",
+    "mods": [
+      {
+        "stat": "hp_pct",
+        "value": 0.1,
+        "scope": "team"
+      },
+      {
+        "stat": "heal_pct",
+        "value": 0.2,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_mazu_p"
+  },
+  {
+    "id": "s_zeus_a",
+    "hero": "h_zeus",
+    "kind": "active",
+    "name": "奧林匹斯神雷",
+    "cd": 9,
+    "desc": "投擲黃金雷霆長矛 2 段貫穿全場，眩暈主目標並對破綻敵人造成毀滅暴擊！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.55,
+        "hits": 2,
+        "vsExposed": 0.35
+      },
+      {
+        "type": "stun",
+        "target": "enemy_one",
+        "dur": 1.6
+      }
+    ],
+    "icon": "s_zeus_a"
+  },
+  {
+    "id": "u_zeus",
+    "hero": "h_zeus",
+    "kind": "ultimate",
+    "name": "奧林匹斯雷穹",
+    "desc": "展開【奧林匹斯雷穹】10 秒（全隊暴擊率 +25%），萬道神雷 3 段轟炸全場並集體眩暈！",
+    "effects": [
+      {
+        "type": "domain",
+        "target": "self",
+        "domain": "olympus",
+        "name": "奧林匹斯雷穹",
+        "dur": 10,
+        "stat": "crit",
+        "value": 0.25
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.25,
+        "hits": 3
+      },
+      {
+        "type": "stun",
+        "target": "enemy_all",
+        "dur": 1.5
+      }
+    ],
+    "icon": "s_zeus_a"
+  },
+  {
+    "id": "s_zeus_p",
+    "hero": "h_zeus",
+    "kind": "passive",
+    "name": "天父神威",
+    "desc": "全隊暴擊率 +10%；自身傷害 +14%。",
+    "mods": [
+      {
+        "stat": "crit",
+        "value": 0.1,
+        "scope": "team"
+      },
+      {
+        "stat": "dmg_pct",
+        "value": 0.14,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_zeus_p"
+  },
+  {
+    "id": "s_amaterasu_a",
+    "hero": "h_amaterasu",
+    "kind": "active",
+    "name": "八咫烈日降臨",
+    "cd": 9,
+    "desc": "召出熾熱日輪灼燒全體敵人，同時治療全隊並讓全隊攻擊 +18%！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.1
+      },
+      {
+        "type": "dot",
+        "target": "enemy_all",
+        "coef": 0.35,
+        "dur": 4
+      },
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 0.9
+      },
+      {
+        "type": "buff",
+        "target": "ally_all",
+        "stat": "atk_pct",
+        "value": 0.18,
+        "dur": 6
+      }
+    ],
+    "icon": "s_amaterasu_a"
+  },
+  {
+    "id": "u_amaterasu",
+    "hero": "h_amaterasu",
+    "kind": "ultimate",
+    "name": "高天原日輪域",
+    "desc": "展開【高天原日輪域】10 秒（全隊攻擊 +26%），熾陽貫穿全場並大幅治療淨化全隊！",
+    "effects": [
+      {
+        "type": "domain",
+        "target": "self",
+        "domain": "takamagahara",
+        "name": "高天原日輪域",
+        "dur": 10,
+        "stat": "atk_pct",
+        "value": 0.26
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.85,
+        "hits": 2
+      },
+      {
+        "type": "cleanse",
+        "target": "ally_all"
+      },
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 1.35
+      }
+    ],
+    "icon": "s_amaterasu_a"
+  },
+  {
+    "id": "s_amaterasu_p",
+    "hero": "h_amaterasu",
+    "kind": "passive",
+    "name": "天岩戶神輝",
+    "desc": "全隊速度 +8%、攻擊 +8%。",
+    "mods": [
+      {
+        "stat": "spd_pct",
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "atk_pct",
+        "value": 0.08,
+        "scope": "team"
+      }
+    ],
+    "icon": "s_amaterasu_p"
+  },
+  {
+    "id": "s_wukong_a",
+    "hero": "h_wukong",
+    "kind": "active",
+    "name": "如意金箍・裂地轟",
+    "cd": 8,
+    "desc": "金箍棒極速巨化 3 段猛砸全場，直接粉碎敵人護盾，擊殺敵人立即刷新冷卻！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.65,
+        "hits": 3,
+        "shatter": true,
+        "resetOnKill": true
+      }
+    ],
+    "icon": "s_wukong_a"
+  },
+  {
+    "id": "u_wukong",
+    "hero": "h_wukong",
+    "kind": "ultimate",
+    "name": "法天象地・大鬧天宮",
+    "desc": "5段齊天棍影毀天滅地，強制碎盾、對破綻目標額外 +45%，擊殺立即再動！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.6,
+        "hits": 5,
+        "shatter": true,
+        "vsExposed": 0.45,
+        "resetOnKill": true
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "atk_pct",
+        "value": 0.3,
+        "dur": 6
+      }
+    ],
+    "icon": "s_wukong_a"
+  },
+  {
+    "id": "s_wukong_p",
+    "hero": "h_wukong",
+    "kind": "passive",
+    "name": "火眼金睛",
+    "desc": "自身暴擊率 +15%、暴擊傷害 +35%、吸血 +8%。",
+    "mods": [
+      {
+        "stat": "crit",
+        "value": 0.15,
+        "scope": "self"
+      },
+      {
+        "stat": "crit_dmg",
+        "value": 0.35,
+        "scope": "self"
+      },
+      {
+        "stat": "lifesteal",
+        "value": 0.08,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_wukong_p"
+  },
+  {
+    "id": "s_guanyin_a",
+    "hero": "h_guanyin",
+    "kind": "active",
+    "name": "萬丈佛光普渡",
+    "cd": 10,
+    "desc": "降下金色佛掌淨化全隊、大幅回血，並賦予最虛弱隊友不死復活庇護！",
+    "effects": [
+      {
+        "type": "cleanse",
+        "target": "ally_all"
+      },
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 1.35,
+        "scaleMissing": 1.2
+      },
+      {
+        "type": "revive",
+        "target": "ally_lowhp",
+        "hpPct": 0.55,
+        "dur": 12
+      }
+    ],
+    "icon": "s_guanyin_a"
+  },
+  {
+    "id": "u_guanyin",
+    "hero": "h_guanyin",
+    "kind": "ultimate",
+    "name": "西方極樂金蓮域",
+    "desc": "展開【極樂金蓮淨土】10 秒（全隊防禦 +30%），巨型佛掌震壓敵陣並賦予全員護盾與復活護佑！",
+    "effects": [
+      {
+        "type": "domain",
+        "target": "self",
+        "domain": "pureland",
+        "name": "極樂金蓮淨土",
+        "dur": 10,
+        "stat": "def_pct",
+        "value": 0.3
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.4
+      },
+      {
+        "type": "cleanse",
+        "target": "ally_all"
+      },
+      {
+        "type": "heal",
+        "target": "ally_all",
+        "coef": 1.8,
+        "scaleMissing": 1.1
+      },
+      {
+        "type": "revive",
+        "target": "ally_lowhp",
+        "hpPct": 0.65,
+        "dur": 14
+      }
+    ],
+    "icon": "s_guanyin_a"
+  },
+  {
+    "id": "s_guanyin_p",
+    "hero": "h_guanyin",
+    "kind": "passive",
+    "name": "千手慈航",
+    "desc": "全隊防禦 +10%、生命 +10%、自身治療量 +25%。",
+    "mods": [
+      {
+        "stat": "def_pct",
+        "value": 0.1,
+        "scope": "team"
+      },
+      {
+        "stat": "hp_pct",
+        "value": 0.1,
+        "scope": "team"
+      },
+      {
+        "stat": "heal_pct",
+        "value": 0.25,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_guanyin_p"
+  },
+  {
+    "id": "s_dizang_a",
+    "hero": "h_dizang",
+    "kind": "active",
+    "name": "地獄不空・大願金身",
+    "cd": 9,
+    "desc": "嘲諷全體敵人 4 秒、自身獲得超厚護盾與不死重生，並反彈 35% 傷害！",
+    "effects": [
+      {
+        "type": "taunt",
+        "target": "self",
+        "dur": 4
+      },
+      {
+        "type": "shield",
+        "target": "self",
+        "coef": 0.36,
+        "dur": 6
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "reflect",
+        "value": 0.35,
+        "dur": 5
+      },
+      {
+        "type": "revive",
+        "target": "self",
+        "hpPct": 0.45,
+        "dur": 10
+      }
+    ],
+    "icon": "s_dizang_a"
+  },
+  {
+    "id": "u_dizang",
+    "hero": "h_dizang",
+    "kind": "ultimate",
+    "name": "佛光鎮九幽",
+    "desc": "佛掌鎮壓全場並沉默敵方 2.5 秒，全隊加盾且自身反傷提升 50%！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.45
+      },
+      {
+        "type": "silence",
+        "target": "enemy_all",
+        "dur": 2.5
+      },
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.24,
+        "dur": 7
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "reflect",
+        "value": 0.5,
+        "dur": 6
+      }
+    ],
+    "icon": "s_dizang_a"
+  },
+  {
+    "id": "s_dizang_p",
+    "hero": "h_dizang",
+    "kind": "passive",
+    "name": "摩尼寶珠",
+    "desc": "全隊防禦 +12%；自身反彈 20% 傷害。",
+    "mods": [
+      {
+        "stat": "def_pct",
+        "value": 0.12,
+        "scope": "team"
+      },
+      {
+        "stat": "reflect",
+        "value": 0.2,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_dizang_p"
+  },
+  {
+    "id": "s_athena_a",
+    "hero": "h_athena",
+    "kind": "active",
+    "name": "埃癸斯聖盾陣",
+    "cd": 9,
+    "desc": "展開黃金聖盾穹頂守護全隊，嘲諷敵人並以勝利光槍沉默敵方主將 2.5 秒！",
+    "effects": [
+      {
+        "type": "taunt",
+        "target": "self",
+        "dur": 4
+      },
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.22,
+        "dur": 6
+      },
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 1.45
+      },
+      {
+        "type": "silence",
+        "target": "enemy_one",
+        "dur": 2.5
+      }
+    ],
+    "icon": "s_athena_a"
+  },
+  {
+    "id": "u_athena",
+    "hero": "h_athena",
+    "kind": "ultimate",
+    "name": "雅典娜的驚嘆",
+    "desc": "勝利光槍 3 段齊射破甲全場，全隊獲超厚黃金聖盾並縮短冷卻 2 秒！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.85,
+        "hits": 3
+      },
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.3,
+        "dur": 7
+      },
+      {
+        "type": "cdcut",
+        "target": "ally_all",
+        "value": 2.0
+      }
+    ],
+    "icon": "s_athena_a"
+  },
+  {
+    "id": "s_athena_p",
+    "hero": "h_athena",
+    "kind": "passive",
+    "name": "智慧神諭",
+    "desc": "全隊防禦 +10%、生命 +8%、暴擊 +6%。",
+    "mods": [
+      {
+        "stat": "def_pct",
+        "value": 0.1,
+        "scope": "team"
+      },
+      {
+        "stat": "hp_pct",
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "crit",
+        "value": 0.06,
+        "scope": "team"
+      }
+    ],
+    "icon": "s_athena_p"
+  },
+  {
+    "id": "s_laojun_a",
+    "hero": "h_laojun",
+    "kind": "active",
+    "name": "紫金八卦煉化",
+    "cd": 10,
+    "desc": "太極雙魚鎮壓全場造成傷害並眩暈 1.8 秒，同時替全隊縮短冷卻 2 秒！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.25
+      },
+      {
+        "type": "stun",
+        "target": "enemy_all",
+        "dur": 1.8
+      },
+      {
+        "type": "cdcut",
+        "target": "ally_all",
+        "value": 2.0
+      }
+    ],
+    "icon": "s_laojun_a"
+  },
+  {
+    "id": "u_laojun",
+    "hero": "h_laojun",
+    "kind": "ultimate",
+    "name": "太極乾坤道域",
+    "desc": "立體陰陽太極與紫金爐傾倒三昧真火，全場沉默 3 秒＋灼燒，並讓全隊冷卻 −3 秒！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.9,
+        "hits": 2
+      },
+      {
+        "type": "dot",
+        "target": "enemy_all",
+        "coef": 0.45,
+        "dur": 5
+      },
+      {
+        "type": "silence",
+        "target": "enemy_all",
+        "dur": 3.0
+      },
+      {
+        "type": "cdcut",
+        "target": "ally_all",
+        "value": 3.0
+      }
+    ],
+    "icon": "s_laojun_a"
+  },
+  {
+    "id": "s_laojun_p",
+    "hero": "h_laojun",
+    "kind": "passive",
+    "name": "道法自然",
+    "desc": "全隊攻擊 +8%、速度 +10%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "spd_pct",
+        "value": 0.1,
+        "scope": "team"
+      }
+    ],
+    "icon": "s_laojun_p"
+  },
+  {
+    "id": "s_tongtian_a",
+    "hero": "h_tongtian",
+    "kind": "active",
+    "name": "誅仙四劍牢",
+    "cd": 9,
+    "desc": "誅、戮、陷、絕四把巨劍斜插四方 4 段瞬切全場，破甲並重創破綻目標！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.7,
+        "hits": 4,
+        "vsExposed": 0.45
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_all",
+        "stat": "def_pct",
+        "value": -0.22,
+        "dur": 6
+      }
+    ],
+    "icon": "s_tongtian_a"
+  },
+  {
+    "id": "u_tongtian",
+    "hero": "h_tongtian",
+    "kind": "ultimate",
+    "name": "誅仙劍域・萬劍絕滅",
+    "desc": "展開【誅仙四劍域】10 秒（全隊暴傷 +45%），4 段毀滅劍網碎盾斬殺全場！",
+    "effects": [
+      {
+        "type": "domain",
+        "target": "self",
+        "domain": "zhuxian",
+        "name": "誅仙四劍域",
+        "dur": 10,
+        "stat": "crit_dmg",
+        "value": 0.45
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.55,
+        "hits": 4,
+        "shatter": true,
+        "vsExposed": 0.5
+      }
+    ],
+    "icon": "s_tongtian_a"
+  },
+  {
+    "id": "s_tongtian_p",
+    "hero": "h_tongtian",
+    "kind": "passive",
+    "name": "截教劍道",
+    "desc": "自身攻擊 +16%、暴擊 +12%、暴擊傷害 +30%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.16,
+        "scope": "self"
+      },
+      {
+        "stat": "crit",
+        "value": 0.12,
+        "scope": "self"
+      },
+      {
+        "stat": "crit_dmg",
+        "value": 0.3,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_tongtian_p"
+  },
+  {
+    "id": "s_odin_a",
+    "hero": "h_odin",
+    "kind": "active",
+    "name": "昆古尼爾・必中貫穿",
+    "cd": 9,
+    "desc": "展開世界樹金枝投出永恆之槍貫穿全場，粉碎護盾並沉默全體敵人 2.5 秒！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.45,
+        "shatter": true
+      },
+      {
+        "type": "silence",
+        "target": "enemy_all",
+        "dur": 2.5
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_all",
+        "stat": "def_pct",
+        "value": -0.2,
+        "dur": 6
+      }
+    ],
+    "icon": "s_odin_a"
+  },
+  {
+    "id": "u_odin",
+    "hero": "h_odin",
+    "kind": "ultimate",
+    "name": "阿斯嘉德星霜域",
+    "desc": "展開【阿斯嘉德星霜域】10 秒（全隊速度 +28%），神槍 3 段貫穿並賦予我方最弱者不死護佑！",
+    "effects": [
+      {
+        "type": "domain",
+        "target": "self",
+        "domain": "asgard",
+        "name": "阿斯嘉德星霜域",
+        "dur": 10,
+        "stat": "spd_pct",
+        "value": 0.28
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.2,
+        "hits": 3,
+        "shatter": true
+      },
+      {
+        "type": "revive",
+        "target": "ally_lowhp",
+        "hpPct": 0.5,
+        "dur": 12
+      }
+    ],
+    "icon": "s_odin_a"
+  },
+  {
+    "id": "s_odin_p",
+    "hero": "h_odin",
+    "kind": "passive",
+    "name": "智慧之泉",
+    "desc": "全隊暴擊 +8%、速度 +10%。",
+    "mods": [
+      {
+        "stat": "crit",
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "spd_pct",
+        "value": 0.1,
+        "scope": "team"
+      }
+    ],
+    "icon": "s_odin_p"
+  },
+  {
+    "id": "s_susanoo_a",
+    "hero": "h_susanoo",
+    "kind": "active",
+    "name": "天叢雲・八岐嵐斬",
+    "cd": 8,
+    "desc": "召喚暴風龍捲對單體施展 4 段高速嵐斬，若擊殺敵人立即刷新冷卻再斬！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 2.45,
+        "hits": 4,
+        "resetOnKill": true
+      }
+    ],
+    "icon": "s_susanoo_a"
+  },
+  {
+    "id": "u_susanoo",
+    "hero": "h_susanoo",
+    "kind": "ultimate",
+    "name": "須佐嵐神・斷海絕斬",
+    "desc": "巨型海藍風暴席捲全場 5 段嵐斬，破甲 25% 且擊殺刷新冷卻！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.4,
+        "hits": 5,
+        "resetOnKill": true
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_all",
+        "stat": "def_pct",
+        "value": -0.25,
+        "dur": 6
+      }
+    ],
+    "icon": "s_susanoo_a"
+  },
+  {
+    "id": "s_susanoo_p",
+    "hero": "h_susanoo",
+    "kind": "passive",
+    "name": "海原狂嵐",
+    "desc": "自身速度 +15%、暴擊率 +14%。",
+    "mods": [
+      {
+        "stat": "spd_pct",
+        "value": 0.15,
+        "scope": "self"
+      },
+      {
+        "stat": "crit",
+        "value": 0.14,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_susanoo_p"
+  },
+  {
+    "id": "s_yanluo_a",
+    "hero": "h_yanluo",
+    "kind": "active",
+    "name": "生死簿・黑洞吞魂",
+    "cd": 9,
+    "desc": "撕開幽冥黑洞漩渦吞噬全場敵人，引爆灼燒並附帶新業火與破甲 25%！",
+    "effects": [
+      {
+        "type": "detonate",
+        "target": "enemy_all",
+        "coef": 1.35
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.35
+      },
+      {
+        "type": "dot",
+        "target": "enemy_all",
+        "coef": 0.4,
+        "dur": 5
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_all",
+        "stat": "def_pct",
+        "value": -0.25,
+        "dur": 6
+      }
+    ],
+    "icon": "s_yanluo_a"
+  },
+  {
+    "id": "u_yanluo",
+    "hero": "h_yanluo",
+    "kind": "ultimate",
+    "name": "幽冥生死輪迴域",
+    "desc": "展開【幽冥生死輪迴域】10 秒（全隊吸血 +18%），黑洞超新星爆裂斬殺殘血並沉默全場！",
+    "effects": [
+      {
+        "type": "domain",
+        "target": "self",
+        "domain": "underworld",
+        "name": "幽冥生死輪迴域",
+        "dur": 10,
+        "stat": "lifesteal",
+        "value": 0.18
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.2,
+        "hits": 2,
+        "execute": {
+          "below": 0.35,
+          "mult": 1.8
+        }
+      },
+      {
+        "type": "silence",
+        "target": "enemy_all",
+        "dur": 2.5
+      }
+    ],
+    "icon": "s_yanluo_a"
+  },
+  {
+    "id": "s_yanluo_p",
+    "hero": "h_yanluo",
+    "kind": "passive",
+    "name": "閻羅威儀",
+    "desc": "全隊造成傷害 +10%、吸血 +6%。",
+    "mods": [
+      {
+        "stat": "dmg_pct",
+        "value": 0.1,
+        "scope": "team"
+      },
+      {
+        "stat": "lifesteal",
+        "value": 0.06,
+        "scope": "team"
+      }
+    ],
+    "icon": "s_yanluo_p"
+  },
+  {
+    "id": "s_wuchang_a",
+    "hero": "h_wuchang",
+    "kind": "active",
+    "name": "雙生鎖魂鐵鏈",
+    "cd": 8,
+    "desc": "鐵鏈無視嘲諷鎖定後排 2 段重擊、眩暈 1.8 秒並附帶魂火灼燒！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_back",
+        "coef": 1.85,
+        "hits": 2
+      },
+      {
+        "type": "stun",
+        "target": "enemy_back",
+        "dur": 1.8
+      },
+      {
+        "type": "dot",
+        "target": "enemy_back",
+        "coef": 0.35,
+        "dur": 4
+      }
+    ],
+    "icon": "s_wuchang_a"
+  },
+  {
+    "id": "u_wuchang",
+    "hero": "h_wuchang",
+    "kind": "ultimate",
+    "name": "陰陽勾魂雙連絕",
+    "desc": "黑鏈白扇 4 段合擊後排並引爆全部灼燒，同時替全隊加速 20%！",
+    "effects": [
+      {
+        "type": "detonate",
+        "target": "enemy_back",
+        "coef": 1.8
+      },
+      {
+        "type": "damage",
+        "target": "enemy_back",
+        "coef": 2.4,
+        "hits": 4
+      },
+      {
+        "type": "buff",
+        "target": "ally_all",
+        "stat": "spd_pct",
+        "value": 0.2,
+        "dur": 6
+      }
+    ],
+    "icon": "s_wuchang_a"
+  },
+  {
+    "id": "s_wuchang_p",
+    "hero": "h_wuchang",
+    "kind": "passive",
+    "name": "一見生財",
+    "desc": "全隊速度 +8%；自身攻擊 +12%。",
+    "mods": [
+      {
+        "stat": "spd_pct",
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "atk_pct",
+        "value": 0.12,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_wuchang_p"
+  },
+  {
+    "id": "s_anubis_a",
+    "hero": "h_anubis",
+    "kind": "active",
+    "name": "真理天秤・沙暴處刑",
+    "cd": 9,
+    "desc": "黃金天秤傾斜審判單體 2 段重擊，血量低於 45% 觸發雙倍斬殺，並賦予自身不死庇護！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 2.25,
+        "hits": 2,
+        "execute": {
+          "below": 0.45,
+          "mult": 2.0
+        }
+      },
+      {
+        "type": "revive",
+        "target": "self",
+        "hpPct": 0.45,
+        "dur": 10
+      }
+    ],
+    "icon": "s_anubis_a"
+  },
+  {
+    "id": "u_anubis",
+    "hero": "h_anubis",
+    "kind": "ultimate",
+    "name": "冥王審判・滅世沙暴",
+    "desc": "暗金沙暴吞噬全場 3 段重擊，對低血量敵人 2.1 倍斬殺且擊殺立刻刷新再動！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.15,
+        "hits": 3,
+        "execute": {
+          "below": 0.4,
+          "mult": 2.1
+        },
+        "resetOnKill": true
+      },
+      {
+        "type": "dot",
+        "target": "enemy_all",
+        "coef": 0.4,
+        "dur": 5
+      }
+    ],
+    "icon": "s_anubis_a"
+  },
+  {
+    "id": "s_anubis_p",
+    "hero": "h_anubis",
+    "kind": "passive",
+    "name": "亡靈守護",
+    "desc": "自身攻擊 +15%、吸血 +12%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.15,
+        "scope": "self"
+      },
+      {
+        "stat": "lifesteal",
+        "value": 0.12,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_anubis_p"
+  },
+  {
+    "id": "s_thor_a",
+    "hero": "h_thor",
+    "kind": "active",
+    "name": "妙爾尼爾迴旋轟",
+    "cd": 9,
+    "desc": "迴旋飛擲雷神之鎚 2 段橫掃全場，粉碎護盾、眩暈主目標並為自身加盾嘲諷！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.35,
+        "hits": 2,
+        "shatter": true
+      },
+      {
+        "type": "stun",
+        "target": "enemy_one",
+        "dur": 1.8
+      },
+      {
+        "type": "taunt",
+        "target": "self",
+        "dur": 4
+      },
+      {
+        "type": "shield",
+        "target": "self",
+        "coef": 0.28,
+        "dur": 6
+      }
+    ],
+    "icon": "s_thor_a"
+  },
+  {
+    "id": "u_thor",
+    "hero": "h_thor",
+    "kind": "ultimate",
+    "name": "諸神黃昏・蒼穹雷鎚",
+    "desc": "超巨雷神之鎚從天轟落 3 段狂雷爆破，碎盾並眩暈全場 1.6 秒！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.2,
+        "hits": 3,
+        "shatter": true
+      },
+      {
+        "type": "stun",
+        "target": "enemy_all",
+        "dur": 1.6
+      },
+      {
+        "type": "shield",
+        "target": "self",
+        "coef": 0.36,
+        "dur": 7
+      }
+    ],
+    "icon": "s_thor_a"
+  },
+  {
+    "id": "s_thor_p",
+    "hero": "h_thor",
+    "kind": "passive",
+    "name": "雷霆戰血",
+    "desc": "自身生命 +18%、防禦 +15%、反彈 15% 傷害。",
+    "mods": [
+      {
+        "stat": "hp_pct",
+        "value": 0.18,
+        "scope": "self"
+      },
+      {
+        "stat": "def_pct",
+        "value": 0.15,
+        "scope": "self"
+      },
+      {
+        "stat": "reflect",
+        "value": 0.15,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_thor_p"
+  },
+  {
+    "id": "s_niumowang_a",
+    "hero": "h_niumowang",
+    "kind": "active",
+    "name": "蠻牛裂地衝鋒",
+    "cd": 9,
+    "desc": "狂衝撞飛全體敵人、強制嘲諷 4 秒，自身獲超厚護盾與反傷 35%！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.25
+      },
+      {
+        "type": "taunt",
+        "target": "self",
+        "dur": 4
+      },
+      {
+        "type": "shield",
+        "target": "self",
+        "coef": 0.38,
+        "dur": 6
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "reflect",
+        "value": 0.35,
+        "dur": 5
+      }
+    ],
+    "icon": "s_niumowang_a"
+  },
+  {
+    "id": "u_niumowang",
+    "hero": "h_niumowang",
+    "kind": "ultimate",
+    "name": "平天大聖・崩山震",
+    "desc": "3段地裂轟擊碎盾並減低敵方全體攻擊 25%，全隊共享護盾！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.9,
+        "hits": 3,
+        "shatter": true
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_all",
+        "stat": "atk_pct",
+        "value": -0.25,
+        "dur": 6
+      },
+      {
+        "type": "shield",
+        "target": "ally_all",
+        "coef": 0.24,
+        "dur": 7
+      }
+    ],
+    "icon": "s_niumowang_a"
+  },
+  {
+    "id": "s_niumowang_p",
+    "hero": "h_niumowang",
+    "kind": "passive",
+    "name": "金剛牛皮",
+    "desc": "全隊生命 +10%；自身防禦 +22%。",
+    "mods": [
+      {
+        "stat": "hp_pct",
+        "value": 0.1,
+        "scope": "team"
+      },
+      {
+        "stat": "def_pct",
+        "value": 0.22,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_niumowang_p"
+  },
+  {
+    "id": "s_xingtian_a",
+    "hero": "h_xingtian",
+    "kind": "active",
+    "name": "干戚裂空斬",
+    "cd": 8,
+    "desc": "雙斧撕裂空間 2 段狂劈全場，強制碎盾並大幅吸血續戰！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.65,
+        "hits": 2,
+        "shatter": true
+      },
+      {
+        "type": "buff",
+        "target": "self",
+        "stat": "lifesteal",
+        "value": 0.25,
+        "dur": 5
+      }
+    ],
+    "icon": "s_xingtian_a"
+  },
+  {
+    "id": "u_xingtian",
+    "hero": "h_xingtian",
+    "kind": "ultimate",
+    "name": "渾沌魔淵・不屈戰魂",
+    "desc": "展開【渾沌魔淵域】10 秒（全隊傷害 +24%），3段空間裂斬並賜予自身不死重生！",
+    "effects": [
+      {
+        "type": "domain",
+        "target": "self",
+        "domain": "chaos",
+        "name": "渾沌魔淵域",
+        "dur": 10,
+        "stat": "dmg_pct",
+        "value": 0.24
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 2.45,
+        "hits": 3,
+        "shatter": true
+      },
+      {
+        "type": "revive",
+        "target": "self",
+        "hpPct": 0.55,
+        "dur": 12
+      }
+    ],
+    "icon": "s_xingtian_a"
+  },
+  {
+    "id": "s_xingtian_p",
+    "hero": "h_xingtian",
+    "kind": "passive",
+    "name": "猛志常在",
+    "desc": "自身攻擊 +18%、吸血 +10%、暴傷 +25%。",
+    "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.18,
+        "scope": "self"
+      },
+      {
+        "stat": "lifesteal",
+        "value": 0.1,
+        "scope": "self"
+      },
+      {
+        "stat": "crit_dmg",
+        "value": 0.25,
+        "scope": "self"
+      }
+    ],
+    "icon": "s_xingtian_p"
+  },
+  {
+    "id": "s_daji_a",
+    "hero": "h_daji",
+    "kind": "active",
+    "name": "傾城九尾幻焰",
+    "cd": 9,
+    "desc": "九尾狐火席捲全場造成灼燒，沉默全體敵人 2 秒並降低敵方攻擊 18%！",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.15
+      },
+      {
+        "type": "dot",
+        "target": "enemy_all",
+        "coef": 0.4,
+        "dur": 5
+      },
+      {
+        "type": "silence",
+        "target": "enemy_all",
+        "dur": 2.0
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_all",
+        "stat": "atk_pct",
+        "value": -0.18,
+        "dur": 6
+      }
+    ],
+    "icon": "s_daji_a"
+  },
+  {
+    "id": "u_daji",
+    "hero": "h_daji",
+    "kind": "ultimate",
+    "name": "青丘迷夢・焚心引爆",
+    "desc": "引爆全場所有灼燒並 2 段幻焰重創，沉默敵方全體 3 秒！",
+    "effects": [
+      {
+        "type": "detonate",
+        "target": "enemy_all",
+        "coef": 1.65
+      },
+      {
+        "type": "damage",
+        "target": "enemy_all",
+        "coef": 1.75,
+        "hits": 2
+      },
+      {
+        "type": "silence",
+        "target": "enemy_all",
+        "dur": 3.0
+      }
+    ],
+    "icon": "s_daji_a"
+  },
+  {
+    "id": "s_daji_p",
+    "hero": "h_daji",
+    "kind": "passive",
+    "name": "傾國妖媚",
+    "desc": "全隊造成傷害 +8%、暴擊率 +6%。",
+    "mods": [
+      {
+        "stat": "dmg_pct",
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "crit",
+        "value": 0.06,
+        "scope": "team"
+      }
+    ],
+    "icon": "s_daji_p"
   }
 ]

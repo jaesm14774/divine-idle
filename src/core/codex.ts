@@ -62,11 +62,15 @@ export const GOALS: Goal[] = [
   ...[
     { id: "cx_all_6", need: 6, name: "初具規模", desc: "擁有 6 位神明", reward: { dew: 20, ticket: 1 } },
     { id: "cx_all_10", need: 10, name: "群星璀璨", desc: "擁有 10 位神明", reward: { dew: 40, ticket: 2 } },
-    { id: "cx_all_16", need: 16, name: "諸天齊聚", desc: "擁有全部神明", reward: { dew: 120, ticket: 5 } },
+    { id: "cx_all_16", need: 16, name: "諸天齊聚", desc: "擁有 16 位神明", reward: { dew: 120, ticket: 5 } },
+    { id: "cx_all_24", need: 24, name: "萬神殿堂", desc: "擁有 24 位跨界神明", reward: { dew: 200, ticket: 8 } },
+    { id: "cx_all_36", need: 36, name: "諸天萬神之主", desc: "集齊全部 36 位諸神神魔", reward: { dew: 400, ticket: 15 } },
   ].map((g): Goal => ({ ...g, group: "codex", section: "總圖鑑", progress: (s) => owned(s).length })),
   ...[
     { id: "cx_ssr_3", need: 3, name: "三星高照", desc: "擁有 3 位 SSR", reward: { dew: 30, ticket: 1 } },
     { id: "cx_ssr_6", need: 6, name: "六合之主", desc: "擁有 6 位 SSR", reward: { dew: 80, ticket: 3 } },
+    { id: "cx_ssr_12", need: 12, name: "十二主神", desc: "擁有 12 位 SSR 神明", reward: { dew: 180, ticket: 6 } },
+    { id: "cx_ssr_20", need: 20, name: "神話大一統", desc: "擁有 20 位 SSR 神明", reward: { dew: 350, ticket: 12 } },
   ].map((g): Goal => ({ ...g, group: "codex", section: "總圖鑑", progress: ssrCount })),
   ...tiers("ach_stage", "推關", (n) => `登臨第 ${n} 關`, (n) => `歷史最高通關 ${n} 關`, [10, 30, 60, 100, 150, 200],
     [{ dew: 10 }, { dew: 20, ticket: 1 }, { dew: 30, ticket: 1 }, { dew: 50, ticket: 2 }, { dew: 80, ticket: 2 }, { dew: 120, ticket: 3 }], (s) => s.maxCleared),

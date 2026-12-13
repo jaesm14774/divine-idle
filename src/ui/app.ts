@@ -460,27 +460,46 @@ export class App {
     return top + sorted.map((d) => {
       const h = s.heroes[d.id];
       const color = FACTION_COLOR[d.faction];
-      const badges = `<span class="badge b-${d.rarity}">${d.rarity}</span><span class="badge f-${d.faction}">${FACTION_NAME[d.faction]}</span><span class="badge b-role">${ROLE_NAME[d.role]}</span>`;
-      if (!h) return `<div class="card hero-card rar-${d.rarity}"><div class="hero-row locked" style="--fc:${color}"><div class="hava">${pic("heroes", d.id, d.name, color)}</div><div><b>${d.name}</b><div class="meta">${badges}</div><div class="meta">未獲得・於「祈願」召請</div></div></div></div>`;
-      const st = heroStats(s, d.id);
+      const panBadge = d.pantheon ? `<span class="badge b-pan">${esc(d.pantheon)}</span>` : "";
+      const badges = `<span class="badge b-${d.rarity}">${d.rarity}</span><span class="badge f-${d.faction}">${FACTION_NAME[d.faction]}</span>${panBadge}<span class="badge b-role">${ROLE_NAME[d.role]}</span>`;
       const open = this.expandedHero === d.id;
+      const act = skillById.get(d.active)!; const pas = skillById.get(d.passive)!;
+      const ult = d.ultimate ? skillById.get(d.ultimate) : undefined;
+      if (!h) {
+        const preview = open ? `
+          <div class="hero-showcase" style="--fc:${color}">
+            <div class="hs-art">${pic("heroes", d.id, d.name, color)}</div>
+            <div class="hs-info">
+              ${d.quote ? `<div class="hs-quote">「${esc(d.quote)}」</div>` : ""}
+              <div class="hs-lore">${esc(d.lore)}</div>
+              <div class="meta">尚未獲得・於「祈願」召請後可編隊養成</div>
+            </div>
+          </div>
+          <div class="skill">${pic("skills", act.id, act.name, color)}<div><b>${act.name}</b> <small class="meta">主動絕技・${act.cd}s</small><br>${act.desc}</div></div>
+          ${ult ? `<div class="skill ult-sk">${pic("skills", ult.id, ult.name, color)}<div><b>✦ ${ult.name}</b> <small class="meta">個人神威奧義・滿怒爆發</small><br>${ult.desc}</div></div>` : ""}
+          <div class="skill">${pic("skills", pas.id, pas.name, color)}<div><b>${pas.name}</b> <small class="meta">神格被動</small><br>${pas.desc}</div></div>
+          <div class="skill">${pic("skills", `basic_${d.id}`, d.basic, color)}<div><b>${d.basic}</b> <small class="meta">特色普攻</small></div></div>` : "";
+        return `<div class="card hero-card rar-${d.rarity} ${open ? "open" : ""}"><div class="hero-row locked" style="--fc:${color}" data-act="expand" data-id="${d.id}"><div class="hava">${pic("heroes", d.id, d.name, color)}</div><div><b>${d.name}</b><div class="meta">${badges}</div><div class="meta">未獲得・點擊預覽四技與奧義</div></div></div>${preview}</div>`;
+      }
+      const st = heroStats(s, d.id);
       const stars = "★".repeat(Math.min(5, h.star));
       let detail = "";
       if (open) {
-        const act = skillById.get(d.active)!; const pas = skillById.get(d.passive)!;
         const need = h.star < B.maxStar ? (B.starShards[h.star] as number) : 0;
         detail = `
           <div class="hero-showcase" style="--fc:${color}">
             <div class="hs-art">${pic("heroes", d.id, d.name, color)}</div>
             <div class="hs-info">
+              ${d.quote ? `<div class="hs-quote">「${esc(d.quote)}」</div>` : ""}
               <div class="hs-lore">${esc(d.lore)}</div>
               <div class="kv"><span>生命 <b>${fmt(st.hp)}</b></span><span>攻擊 <b>${fmt(st.atk)}</b></span><span>防禦 <b>${fmt(st.def)}</b></span><span>速度 <b>${st.spd}</b></span>
                 <span>暴擊 <b>${(st.crit * 100).toFixed(0)}%</b></span><span>暴傷 <b>${(st.critDmg * 100).toFixed(0)}%</b></span></div>
             </div>
           </div>
-          <div class="skill">${pic("skills", act.id, act.name, color)}<div><b>${act.name}</b> <small class="meta">主動・${act.cd}s</small><br>${act.desc}</div></div>
-          <div class="skill">${pic("skills", pas.id, pas.name, color)}<div><b>${pas.name}</b> <small class="meta">被動</small><br>${pas.desc}</div></div>
-          <div class="skill">${pic("skills", `basic_${d.id}`, d.basic, color)}<div><b>${d.basic}</b> <small class="meta">普攻</small></div></div>
+          <div class="skill">${pic("skills", act.id, act.name, color)}<div><b>${act.name}</b> <small class="meta">主動絕技・${act.cd}s</small><br>${act.desc}</div></div>
+          ${ult ? `<div class="skill ult-sk">${pic("skills", ult.id, ult.name, color)}<div><b>✦ ${ult.name}</b> <small class="meta">個人神威奧義・滿怒爆發</small><br>${ult.desc}</div></div>` : ""}
+          <div class="skill">${pic("skills", pas.id, pas.name, color)}<div><b>${pas.name}</b> <small class="meta">神格被動</small><br>${pas.desc}</div></div>
+          <div class="skill">${pic("skills", `basic_${d.id}`, d.basic, color)}<div><b>${d.basic}</b> <small class="meta">特色普攻</small></div></div>
           <div class="pickrow">
             <button data-act="lvup" data-id="${d.id}" class="small">升級 (${fmt(B.levelCost(h.level))})</button>
             <button data-act="lvup10" data-id="${d.id}" class="small">×10</button>
@@ -501,23 +520,34 @@ export class App {
     const c = pullChances(s);
     const g = B.gacha;
     const pool = (r: string) => HEROES.filter((h) => h.rarity === r).map((h) => h.name).join("、");
-    const featuredIds = ["h_yujian", "h_chiyan", "h_yaochi", "h_fenyu"];
+    const featuredIds = ["h_chiyan", "h_yujian", "h_yaochi", "h_fenyu"];
     const feat = featuredIds.map((id) => heroById.get(id)!).filter(Boolean);
+    const pityPct = Math.min(100, (s.gacha.sinceSSR / g.hardPity) * 100);
+    const inSoftPity = s.gacha.sinceSSR + 1 >= g.softStart;
     return `<div class="card gacha-banner">
-        <div class="gb-art">${feat.map((h) => `<img src="${art("heroes", h.id)}" alt="${esc(h.name)}" title="${esc(h.name)}">`).join("")}</div>
+        <div class="gb-art">${feat.map((h) => `<div class="gb-hero" style="--fc:${FACTION_COLOR[h.faction]}"><img src="${art("heroes", h.id)}" alt="${esc(h.name)}" title="${esc(h.name)}"></div>`).join("")}</div>
         <div class="gb-overlay">
-          <div class="gb-tag">天命召請・諸神降世</div>
-          <h3>萬象仙神祈願壇</h3>
-          <div class="gb-stats"><span>持有天命符 <b>${s.ticket}</b></span><span>保底 <b>${s.gacha.sinceSSR}/${g.hardPity}</b></span><span>SSR <b>${(c.ssr * 100).toFixed(1)}%</b></span></div>
+          <div class="gb-tag">跨界萬神・佛道神魔・希臘北歐埃及高天原</div>
+          <h3>諸天萬神祈願神壇（${HEROES.length} 位神明）</h3>
+          <div class="gb-stats">
+            <div class="gb-stat"><small>持有天命符</small><b>${s.ticket}</b></div>
+            <div class="gb-stat"><small>SSR 保底</small><b>${s.gacha.sinceSSR}/${g.hardPity}</b></div>
+            <div class="gb-stat"><small>當前 SSR 率</small><b>${(c.ssr * 100).toFixed(1)}%</b></div>
+          </div>
         </div>
       </div>
-      <div class="card">
-        <div class="pity"><i style="width:${Math.min(100, ((s.gacha.sinceSSR + 1) / g.hardPity) * 100)}%"></i></div>
+      <div class="card gacha-act">
+        <div class="pity-head"><span>SSR 保底進度${inSoftPity ? ` <em class="pity-soft">軟保底機率提升中</em>` : ""}</span><b>${s.gacha.sinceSSR} / ${g.hardPity}</b></div>
+        <div class="pity"><i style="width:${pityPct}%"></i></div>
         <div class="bar big1"><button class="primary grow" data-act="pull1" ${s.ticket < 1 ? "disabled" : ""}>單抽（1 符）</button><button class="gold grow" data-act="pull10" ${s.ticket < 10 ? "disabled" : ""}>✨ 十連祈願</button></div>
         <div class="bar"><button class="small grow" data-act="pullall" ${s.ticket < 1 ? "disabled" : ""}>⚡ 一次用光（${Math.min(100, s.ticket)} 抽）</button></div>
         <details class="compact-det" style="margin-top:8px"><summary>機率與神明卡池（累計 ${s.gacha.total} 抽）</summary>
-          <div class="meta" style="margin-top:6px">第 ${g.hardPity} 抽必得 SSR；每 ${g.srGuaranteeEvery} 抽必得 SR；重複自動轉碎片（R ${B.dupShards.R}／SR ${B.dupShards.SR}／SSR ${B.dupShards.SSR}）。</div>
-          <div class="meta" style="margin-top:6px"><span class="badge b-SSR">SSR</span> ${pool("SSR")}<br><span class="badge b-SR">SR</span> ${pool("SR")}<br><span class="badge b-R">R</span> ${pool("R")}</div>
+          <div class="meta" style="margin-top:6px">第 ${g.hardPity} 抽必得 SSR（第 ${g.softStart} 抽起每抽 +${Math.round(g.softStep * 100)}%）；每 ${g.srGuaranteeEvery} 抽必得 SR；重複自動轉碎片（R ${B.dupShards.R}／SR ${B.dupShards.SR}／SSR ${B.dupShards.SSR}）。</div>
+          <div class="pool-list">
+            <div class="pool-row"><span class="badge b-SSR">SSR</span><span>${pool("SSR")}</span></div>
+            <div class="pool-row"><span class="badge b-SR">SR</span><span>${pool("SR")}</span></div>
+            <div class="pool-row"><span class="badge b-R">R</span><span>${pool("R")}</span></div>
+          </div>
         </details>
       </div>`;
   }

@@ -31,6 +31,14 @@ export const BOSS_KITS: Record<string, BossKit> = {
     { type: "damage", target: "enemy_all", coef: C.coef * 0.8 }, { type: "stun", target: "enemy_back", dur: 2 }]),
   b_wangu: kit("萬古之劫", "es_mowei", "萬古劫", "全體重傷，並為自己披上護盾 12 秒。", [
     { type: "damage", target: "enemy_all", coef: C.coef * 1.15 }, { type: "shield", target: "self", coef: 0.08, dur: 12 }]),
+  b_liuer: kit("混世四猴・假大聖", "es_mowei", "隨心鐵桿連轟", "3 段連擊橫掃全場，並直接擊碎目標護盾！", [
+    { type: "damage", target: "enemy_all", coef: C.coef * 1.1, hits: 3, shatter: true }]),
+  b_fenrir: kit("北歐諸神黃昏・噬天魔狼", "es_mowei", "噬日冰牙", "撕咬全場並沉默我方全體 2.5 秒。", [
+    { type: "damage", target: "enemy_all", coef: C.coef * 1.15 }, { type: "silence", target: "enemy_all", dur: 2.5 }]),
+  b_yamata: kit("高天原災厄・八岐大蛇", "es_mowei", "八頭災禍毒焰", "全場重傷並點燃劇烈業火 5 秒，削弱防禦 25%。", [
+    { type: "damage", target: "enemy_all", coef: C.coef * 1.05, hits: 2 }, { type: "dot", target: "enemy_all", coef: B.curseBurn.coef, dur: 5 }, { type: "debuff", target: "enemy_all", stat: "def_pct", value: -0.25, dur: 6 }]),
+  b_luohou: kit("太古魔祖・羅睺", "es_mowei", "誅天滅世黑洞", "展開混沌魔淵吞噬全場，重創並眩暈後排 2 秒。", [
+    { type: "damage", target: "enemy_all", coef: C.coef * 1.25 }, { type: "stun", target: "enemy_back", dur: 2 }]),
 };
 
 export const DEFAULT_KIT: BossKit = kit("域外妖王", "es_mowei", "魔威", "全體受傷。", [{ type: "damage", target: "enemy_all", coef: C.coef }]);

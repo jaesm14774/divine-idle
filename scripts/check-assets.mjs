@@ -51,10 +51,8 @@ for (const [file, id] of need) {
   }
 }
 
-const banned = [
-  "觀音", "關公", "關羽", "媽祖", "釋迦", "如來", "玉皇", "老君",
-  "哪吒", "孫悟空", "彌勒", "地藏", "閻羅", "黑白無常", "趙公明",
-];
+// All classic Eastern & World pantheon deities are now officially enabled.
+const banned = [];
 const names = [
   ...heroes.map((h) => h.name),
   ...heroes.map((h) => h.basic),

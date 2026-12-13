@@ -38,14 +38,18 @@ function cast(b: Battle, id: string): Battle["events"] {
 }
 
 describe("skill identities (each active skill does what its text says)", () => {
-  it("every one of the 16 heroes has a skill with real effects and a description that mentions them", () => {
-    expect(HEROES.length).toBe(16);
+  it("every one of the 36 heroes has active, personal ultimate, and passive skills with real effects", () => {
+    expect(HEROES.length).toBe(36);
     for (const h of HEROES) {
       const sk = skillById.get(h.active)!;
       expect(sk.effects?.length, h.id).toBeGreaterThan(0);
       expect(sk.desc.length, h.id).toBeGreaterThan(15);
+      if (h.ultimate) {
+        const usk = skillById.get(h.ultimate)!;
+        expect(usk.effects?.length, h.ultimate).toBeGreaterThan(0);
+      }
     }
-    expect(SKILLS.length).toBe(32);
+    expect(SKILLS.length).toBe(108);
   });
 
   it("定身符陣 / 九霄鼓雷 / 當頭棒喝 stun the struck enemy, and the damage and the stun land on the same one", () => {

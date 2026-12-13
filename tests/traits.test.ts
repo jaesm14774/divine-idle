@@ -22,9 +22,9 @@ const fight = (ids: string[], tacticSeed = 1, level = 40) => new Battle(team(SIN
 const foe = (b: Battle, id: string) => b.enemies.find((e) => e.defId === id) as Unit;
 
 describe("怪物特性 (traits): every ordinary monster has exactly one", () => {
-  it("User sees a trait for each of the 15 ordinary monsters, and bosses have none", () => {
+  it("User sees a trait for each chapter's ordinary monsters, and bosses have none", () => {
     const ordinary = CHAPTERS.flatMap((c) => c.enemies);
-    expect(ordinary).toHaveLength(15);
+    expect(ordinary).toHaveLength(CHAPTERS.length * 3);
     for (const id of ordinary) expect(TRAIT_OF[id], id).toBeTruthy();
     for (const c of CHAPTERS) expect(TRAIT_OF[c.boss]).toBeUndefined();
     expect(new Set(Object.values(TRAIT_OF)).size).toBe(15);

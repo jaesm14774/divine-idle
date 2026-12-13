@@ -35,6 +35,11 @@ export const TRAIT_OF: Record<string, TraitId> = {
   e_wugong: "poison", e_feitou: "dodge", e_yexing: "revive",
   e_duoyu: "curse", e_shimo: "guard", e_yunwu: "split",
   e_hundun: "devour", e_shihun: "frenzy", e_motong: "gaze",
+  // Chapters 6-8 Cross-Mythology Monsters
+  e_baigu: "revive", e_zhizhu: "poison", e_honghaier: "frenzy",
+  e_medusa: "gaze", e_cerberus: "pack", e_frostgiant: "ironhide",
+  e_sphinx: "guard", e_shuten: "thorns", e_xiangliu: "split",
+  e_valkyrie_shadow: "dodge",
 };
 
 export const traitOf = (defId: string): TraitDef | null => { const t = TRAIT_OF[defId]; return t ? TRAITS[t] : null; };

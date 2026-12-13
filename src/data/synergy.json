@@ -1,42 +1,522 @@
 {
   "factions": {
-    "tian": { "name": "天罡列陣", "tiers": [
-      { "n": 2, "desc": "全隊攻擊 +6%", "fx": { "atk_pct": 0.06 } },
-      { "n": 3, "desc": "全隊攻擊 +10%、暴擊率 +8%", "fx": { "atk_pct": 0.10, "crit": 0.08 } },
-      { "n": 4, "desc": "全隊攻擊 +14%、暴擊率 +12%、傷害 +8%", "fx": { "atk_pct": 0.14, "crit": 0.12, "dmg_pct": 0.08 } }
-    ] },
-    "fan": { "name": "慈航普渡", "tiers": [
-      { "n": 2, "desc": "治療量 +15%、護盾量 +20%", "fx": { "healMult": 0.15, "shieldMult": 0.20 } },
-      { "n": 3, "desc": "治療量 +25%、護盾量 +30%、全隊防禦 +10%", "fx": { "healMult": 0.25, "shieldMult": 0.30, "def_pct": 0.10 } },
-      { "n": 4, "desc": "治療量 +35%、護盾量 +40%、全隊防禦 +15%、生命 +10%", "fx": { "healMult": 0.35, "shieldMult": 0.40, "def_pct": 0.15, "hp_pct": 0.10 } }
-    ] },
-    "xuan": { "name": "玄門合道", "tiers": [
-      { "n": 2, "desc": "主動技能冷卻 −8%", "fx": { "cdr": 0.08 } },
-      { "n": 3, "desc": "冷卻 −15%、眩暈時間 +0.3 秒", "fx": { "cdr": 0.15, "stunPlus": 0.3 } },
-      { "n": 4, "desc": "冷卻 −22%、眩暈時間 +0.5 秒、攻擊 +5%", "fx": { "cdr": 0.22, "stunPlus": 0.5, "atk_pct": 0.05 } }
-    ] },
-    "you": { "name": "幽冥歸墟", "tiers": [
-      { "n": 2, "desc": "吸血 +4%", "fx": { "lifesteal": 0.04 } },
-      { "n": 3, "desc": "吸血 +6%、持續傷害 +40%", "fx": { "lifesteal": 0.06, "dotMult": 0.40 } },
-      { "n": 4, "desc": "吸血 +8%、持續傷害 +70%、攻擊 +8%", "fx": { "lifesteal": 0.08, "dotMult": 0.70, "atk_pct": 0.08 } }
-    ] }
+    "tian": {
+      "name": "天罡列陣",
+      "tiers": [
+        {
+          "n": 2,
+          "desc": "全隊攻擊 +6%",
+          "fx": {
+            "atk_pct": 0.06
+          }
+        },
+        {
+          "n": 3,
+          "desc": "全隊攻擊 +10%、暴擊率 +8%",
+          "fx": {
+            "atk_pct": 0.1,
+            "crit": 0.08
+          }
+        },
+        {
+          "n": 4,
+          "desc": "全隊攻擊 +14%、暴擊率 +12%、傷害 +8%",
+          "fx": {
+            "atk_pct": 0.14,
+            "crit": 0.12,
+            "dmg_pct": 0.08
+          }
+        }
+      ]
+    },
+    "fan": {
+      "name": "慈航普渡",
+      "tiers": [
+        {
+          "n": 2,
+          "desc": "治療量 +15%、護盾量 +20%",
+          "fx": {
+            "healMult": 0.15,
+            "shieldMult": 0.2
+          }
+        },
+        {
+          "n": 3,
+          "desc": "治療量 +25%、護盾量 +30%、全隊防禦 +10%",
+          "fx": {
+            "healMult": 0.25,
+            "shieldMult": 0.3,
+            "def_pct": 0.1
+          }
+        },
+        {
+          "n": 4,
+          "desc": "治療量 +35%、護盾量 +40%、全隊防禦 +15%、生命 +10%",
+          "fx": {
+            "healMult": 0.35,
+            "shieldMult": 0.4,
+            "def_pct": 0.15,
+            "hp_pct": 0.1
+          }
+        }
+      ]
+    },
+    "xuan": {
+      "name": "玄門合道",
+      "tiers": [
+        {
+          "n": 2,
+          "desc": "主動技能冷卻 −8%",
+          "fx": {
+            "cdr": 0.08
+          }
+        },
+        {
+          "n": 3,
+          "desc": "冷卻 −15%、眩暈時間 +0.3 秒",
+          "fx": {
+            "cdr": 0.15,
+            "stunPlus": 0.3
+          }
+        },
+        {
+          "n": 4,
+          "desc": "冷卻 −22%、眩暈時間 +0.5 秒、攻擊 +5%",
+          "fx": {
+            "cdr": 0.22,
+            "stunPlus": 0.5,
+            "atk_pct": 0.05
+          }
+        }
+      ]
+    },
+    "you": {
+      "name": "幽冥歸墟",
+      "tiers": [
+        {
+          "n": 2,
+          "desc": "吸血 +4%",
+          "fx": {
+            "lifesteal": 0.04
+          }
+        },
+        {
+          "n": 3,
+          "desc": "吸血 +6%、持續傷害 +40%",
+          "fx": {
+            "lifesteal": 0.06,
+            "dotMult": 0.4
+          }
+        },
+        {
+          "n": 4,
+          "desc": "吸血 +8%、持續傷害 +70%、攻擊 +8%",
+          "fx": {
+            "lifesteal": 0.08,
+            "dotMult": 0.7,
+            "atk_pct": 0.08
+          }
+        }
+      ]
+    },
+    "yao": {
+      "name": "神魔霸世",
+      "tiers": [
+        {
+          "n": 2,
+          "desc": "全隊傷害 +8%、吸血 +5%",
+          "fx": {
+            "dmg_pct": 0.08,
+            "lifesteal": 0.05
+          }
+        },
+        {
+          "n": 3,
+          "desc": "全隊傷害 +14%、暴傷 +25%、吸血 +8%",
+          "fx": {
+            "dmg_pct": 0.14,
+            "crit_dmg": 0.25,
+            "lifesteal": 0.08
+          }
+        },
+        {
+          "n": 4,
+          "desc": "全隊傷害 +20%、暴傷 +40%、吸血 +12%、生命 +10%",
+          "fx": {
+            "dmg_pct": 0.2,
+            "crit_dmg": 0.4,
+            "lifesteal": 0.12,
+            "hp_pct": 0.1
+          }
+        }
+      ]
+    }
   },
-  "mix": { "name": "四象歸位", "desc": "隊伍同時有天、梵、玄、幽四個陣營：生命 +6%、攻擊 +4%、防禦 +4%", "fx": { "hp_pct": 0.06, "atk_pct": 0.04, "def_pct": 0.04 } },
+  "mix": {
+    "name": "四象歸位",
+    "desc": "隊伍同時有天、梵、玄、幽四個陣營：生命 +6%、攻擊 +4%、防禦 +4%",
+    "fx": {
+      "hp_pct": 0.06,
+      "atk_pct": 0.04,
+      "def_pct": 0.04
+    }
+  },
   "pairs": [
-    { "id": "p_leifu", "name": "雷符鎖天", "heroes": ["h_leiding", "h_fulu"], "desc": "眩暈時間 +0.4 秒（定得更久，隊友輸出時間更長）", "fx": { "stunPlus": 0.4 } },
-    { "id": "p_denghuo", "name": "燈火相傳", "heroes": ["h_yunjie", "h_yinhun"], "desc": "主動技能冷卻 −8%", "fx": { "cdr": 0.08 } },
-    { "id": "p_fenhun", "name": "焚魂煉獄", "heroes": ["h_fenyu", "h_yecha"], "desc": "持續傷害 +50%（焚獄先上灼燒，夜叉再引爆）", "fx": { "dotMult": 0.50 } },
-    { "id": "p_jinzhong", "name": "金鐘護法", "heroes": ["h_fumo", "h_duee"], "desc": "護盾量 +30%、全隊防禦 +6%", "fx": { "shieldMult": 0.30, "def_pct": 0.06 } },
-    { "id": "p_baiNiao", "name": "百鳥金丹", "heroes": ["h_yaochi", "h_danlu"], "desc": "治療量 +20%", "fx": { "healMult": 0.20 } },
-    { "id": "p_jianfu", "name": "劍符合璧", "heroes": ["h_yujian", "h_panguan"], "desc": "暴擊率 +10%、暴擊傷害 +20%（判官破甲，萬劍收割）", "fx": { "crit": 0.10, "crit_dmg": 0.20 } },
-    { "id": "p_tongqiang", "name": "銅牆鐵壁", "heroes": ["h_chiyan", "h_lingui"], "desc": "全隊防禦 +10%、反彈傷害 +10%", "fx": { "def_pct": 0.10, "reflect": 0.10 } },
-    { "id": "p_guoyin", "name": "果印棒喝", "heroes": ["h_puti", "h_banruo"], "desc": "全隊攻擊 +8%、速度 +5%", "fx": { "atk_pct": 0.08, "spd_pct": 0.05 } }
+    {
+      "id": "p_leifu",
+      "name": "雷符鎖天",
+      "heroes": [
+        "h_leiding",
+        "h_fulu"
+      ],
+      "desc": "眩暈時間 +0.4 秒（定得更久，隊友輸出時間更長）",
+      "fx": {
+        "stunPlus": 0.4
+      }
+    },
+    {
+      "id": "p_denghuo",
+      "name": "燈火相傳",
+      "heroes": [
+        "h_yunjie",
+        "h_yinhun"
+      ],
+      "desc": "主動技能冷卻 −8%",
+      "fx": {
+        "cdr": 0.08
+      }
+    },
+    {
+      "id": "p_fenhun",
+      "name": "焚魂煉獄",
+      "heroes": [
+        "h_fenyu",
+        "h_yecha"
+      ],
+      "desc": "持續傷害 +50%（焚獄先上灼燒，夜叉再引爆）",
+      "fx": {
+        "dotMult": 0.5
+      }
+    },
+    {
+      "id": "p_jinzhong",
+      "name": "金鐘護法",
+      "heroes": [
+        "h_fumo",
+        "h_duee"
+      ],
+      "desc": "護盾量 +30%、全隊防禦 +6%",
+      "fx": {
+        "shieldMult": 0.3,
+        "def_pct": 0.06
+      }
+    },
+    {
+      "id": "p_baiNiao",
+      "name": "百鳥金丹",
+      "heroes": [
+        "h_yaochi",
+        "h_danlu"
+      ],
+      "desc": "治療量 +20%",
+      "fx": {
+        "healMult": 0.2
+      }
+    },
+    {
+      "id": "p_jianfu",
+      "name": "劍符合璧",
+      "heroes": [
+        "h_yujian",
+        "h_panguan"
+      ],
+      "desc": "暴擊率 +10%、暴擊傷害 +20%（判官破甲，萬劍收割）",
+      "fx": {
+        "crit": 0.1,
+        "crit_dmg": 0.2
+      }
+    },
+    {
+      "id": "p_tongqiang",
+      "name": "銅牆鐵壁",
+      "heroes": [
+        "h_chiyan",
+        "h_lingui"
+      ],
+      "desc": "全隊防禦 +10%、反彈傷害 +10%",
+      "fx": {
+        "def_pct": 0.1,
+        "reflect": 0.1
+      }
+    },
+    {
+      "id": "p_guoyin",
+      "name": "果印棒喝",
+      "heroes": [
+        "h_puti",
+        "h_banruo"
+      ],
+      "desc": "全隊攻擊 +8%、速度 +5%",
+      "fx": {
+        "atk_pct": 0.08,
+        "spd_pct": 0.05
+      }
+    },
+    {
+      "id": "p_danao",
+      "name": "大鬧天宮",
+      "heroes": [
+        "h_wukong",
+        "h_nezha"
+      ],
+      "desc": "暴擊率 +12%、傷害 +10%（齊天大聖與哪吒雙戰神齊發）",
+      "fx": {
+        "crit": 0.12,
+        "dmg_pct": 0.1
+      }
+    },
+    {
+      "id": "p_leishen",
+      "name": "諸神雷霆",
+      "heroes": [
+        "h_zeus",
+        "h_thor"
+      ],
+      "desc": "全隊攻擊 +12%、眩暈時間 +0.4 秒（希臘與北歐雙雷神共鳴）",
+      "fx": {
+        "atk_pct": 0.12,
+        "stunPlus": 0.4
+      }
+    },
+    {
+      "id": "p_cihang",
+      "name": "大慈大願",
+      "heroes": [
+        "h_guanyin",
+        "h_dizang"
+      ],
+      "desc": "治療量 +25%、護盾量 +25%（佛門雙菩薩守護）",
+      "fx": {
+        "healMult": 0.25,
+        "shieldMult": 0.25
+      }
+    },
+    {
+      "id": "p_sanqing",
+      "name": "太清誅仙",
+      "heroes": [
+        "h_laojun",
+        "h_tongtian"
+      ],
+      "desc": "冷卻 −12%、暴傷 +25%（三清道祖與誅仙劍聖合道）",
+      "fx": {
+        "cdr": 0.12,
+        "crit_dmg": 0.25
+      }
+    },
+    {
+      "id": "p_mingjie",
+      "name": "雙界冥主",
+      "heroes": [
+        "h_yanluo",
+        "h_anubis"
+      ],
+      "desc": "持續傷害 +45%、吸血 +8%（東西方兩大冥王審判）",
+      "fx": {
+        "dotMult": 0.45,
+        "lifesteal": 0.08
+      }
+    },
+    {
+      "id": "p_gaotian",
+      "name": "高天雙神",
+      "heroes": [
+        "h_amaterasu",
+        "h_susanoo"
+      ],
+      "desc": "全隊速度 +12%、攻擊 +10%（日輪天照與嵐神須佐）",
+      "fx": {
+        "spd_pct": 0.12,
+        "atk_pct": 0.1
+      }
+    },
+    {
+      "id": "p_wusheng",
+      "name": "義膽武神",
+      "heroes": [
+        "h_guanyu",
+        "h_athena"
+      ],
+      "desc": "全隊防禦 +12%、暴擊 +10%（武聖關羽與智慧女戰神）",
+      "fx": {
+        "def_pct": 0.12,
+        "crit": 0.1
+      }
+    },
+    {
+      "id": "p_beiou",
+      "name": "阿斯嘉德",
+      "heroes": [
+        "h_odin",
+        "h_thor"
+      ],
+      "desc": "全隊生命 +12%、冷卻 −10%（奧丁與索爾父子齊心）",
+      "fx": {
+        "hp_pct": 0.12,
+        "cdr": 0.1
+      }
+    },
+    {
+      "id": "p_xila",
+      "name": "奧林匹斯",
+      "heroes": [
+        "h_zeus",
+        "h_athena"
+      ],
+      "desc": "全隊傷害 +10%、護盾量 +25%（眾神之王與女戰神）",
+      "fx": {
+        "dmg_pct": 0.1,
+        "shieldMult": 0.25
+      }
+    },
+    {
+      "id": "p_jieyi",
+      "name": "花果結義",
+      "heroes": [
+        "h_wukong",
+        "h_niumowang"
+      ],
+      "desc": "全隊攻擊 +10%、生命 +12%（齊天與平天兩大聖）",
+      "fx": {
+        "atk_pct": 0.1,
+        "hp_pct": 0.12
+      }
+    },
+    {
+      "id": "p_bihai",
+      "name": "碧海安瀾",
+      "heroes": [
+        "h_mazu",
+        "h_guanyin"
+      ],
+      "desc": "治療量 +30%、全隊防禦 +8%（雙慈母護佑蒼生）",
+      "fx": {
+        "healMult": 0.3,
+        "def_pct": 0.08
+      }
+    },
+    {
+      "id": "p_difu",
+      "name": "地府鎖魂",
+      "heroes": [
+        "h_yanluo",
+        "h_wuchang"
+      ],
+      "desc": "持續傷害 +40%、速度 +10%（閻羅判生死、無常拘魂）",
+      "fx": {
+        "dotMult": 0.4,
+        "spd_pct": 0.1
+      }
+    },
+    {
+      "id": "p_mowang",
+      "name": "上古魔尊",
+      "heroes": [
+        "h_xingtian",
+        "h_daji"
+      ],
+      "desc": "全隊攻擊 +12%、吸血 +6%（刑天狂戰＋九尾魅焰）",
+      "fx": {
+        "atk_pct": 0.12,
+        "lifesteal": 0.06
+      }
+    },
+    {
+      "id": "p_jiansheng",
+      "name": "萬劍歸流",
+      "heroes": [
+        "h_tongtian",
+        "h_susanoo"
+      ],
+      "desc": "暴擊率 +12%、暴傷 +25%（東西雙劍聖無雙連斬）",
+      "fx": {
+        "crit": 0.12,
+        "crit_dmg": 0.25
+      }
+    },
+    {
+      "id": "p_yangguang",
+      "name": "鳳耀日輪",
+      "heroes": [
+        "h_amaterasu",
+        "h_yaochi"
+      ],
+      "desc": "治療量 +25%、攻擊 +10%（太陽女神與鳳凰仙子）",
+      "fx": {
+        "healMult": 0.25,
+        "atk_pct": 0.1
+      }
+    },
+    {
+      "id": "p_fengshen",
+      "name": "封神演義",
+      "heroes": [
+        "h_nezha",
+        "h_daji"
+      ],
+      "desc": "持續傷害 +40%、暴擊 +10%（紅蓮真火與傾城狐火）",
+      "fx": {
+        "dotMult": 0.4,
+        "crit": 0.1
+      }
+    }
   ],
   "affixes": [
-    { "id": "fire", "name": "烈焰焚地", "desc": "場上所有持續傷害 +60%", "hint": "幽冥陣容的灼燒特別痛；少帶需要治療的隊伍。", "fx": { "dotMult": 0.6 } },
-    { "id": "barrier", "name": "金剛結界", "desc": "敵人開場各帶一層護盾（最大生命 25%）", "hint": "用判官破甲、萬劍等高傷害技能先把盾打穿。", "fx": { "enemyShield": 0.25 } },
-    { "id": "wind", "name": "疾風陣", "desc": "雙方速度 +20%", "hint": "節奏變快，控場英雄的眩暈更值錢。", "fx": { "spd": 0.2 } },
-    { "id": "miasma", "name": "瘴氣瀰漫", "desc": "我方治療量 −35%", "hint": "改靠護盾、吸血與減傷撐住。", "fx": { "allyHeal": -0.35 } },
-    { "id": "fury", "name": "狂怒血契", "desc": "敵人攻擊 +20%，但受到的傷害也 +20%", "hint": "速戰速決，別讓前排被拖死。", "fx": { "enemyAtk": 0.2, "enemyTaken": 0.2 } }
+    {
+      "id": "fire",
+      "name": "烈焰焚地",
+      "desc": "場上所有持續傷害 +60%",
+      "hint": "幽冥陣容的灼燒特別痛；少帶需要治療的隊伍。",
+      "fx": {
+        "dotMult": 0.6
+      }
+    },
+    {
+      "id": "barrier",
+      "name": "金剛結界",
+      "desc": "敵人開場各帶一層護盾（最大生命 25%）",
+      "hint": "用判官破甲、萬劍等高傷害技能先把盾打穿。",
+      "fx": {
+        "enemyShield": 0.25
+      }
+    },
+    {
+      "id": "wind",
+      "name": "疾風陣",
+      "desc": "雙方速度 +20%",
+      "hint": "節奏變快，控場英雄的眩暈更值錢。",
+      "fx": {
+        "spd": 0.2
+      }
+    },
+    {
+      "id": "miasma",
+      "name": "瘴氣瀰漫",
+      "desc": "我方治療量 −35%",
+      "hint": "改靠護盾、吸血與減傷撐住。",
+      "fx": {
+        "allyHeal": -0.35
+      }
+    },
+    {
+      "id": "fury",
+      "name": "狂怒血契",
+      "desc": "敵人攻擊 +20%，但受到的傷害也 +20%",
+      "hint": "速戰速決，別讓前排被拖死。",
+      "fx": {
+        "enemyAtk": 0.2,
+        "enemyTaken": 0.2
+      }
+    }
   ]
 }

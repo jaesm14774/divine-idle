@@ -9,11 +9,15 @@ export type StatKey =
   | "atk_pct" | "def_pct" | "hp_pct" | "spd_pct" | "crit" | "crit_dmg"
   | "dmg_pct" | "heal_pct" | "lifesteal" | "reflect";
 
+export type DomainId =
+  | "pureland" | "olympus" | "asgard" | "zhuxian"
+  | "eastsea" | "takamagahara" | "underworld" | "chaos";
+
 /** enemy_back = the weakest enemy standing in the back row, ignoring taunt (assassin) */
 export type Target = "enemy_one" | "enemy_back" | "enemy_all" | "ally_all" | "ally_lowhp" | "self";
 export type Effect =
-  /** vsExposed: extra multiplier against a 破綻 target; execute: extra multiplier below an HP fraction */
-  | { type: "damage"; target: Target; coef: number; vsExposed?: number; execute?: { below: number; mult: number } }
+  /** vsExposed: extra multiplier against a 破綻 target; execute: extra multiplier below an HP fraction; hits: multi-hit count; shatter: destroys target shields first; resetOnKill: refreshes caster skill CD if a target falls */
+  | { type: "damage"; target: Target; coef: number; vsExposed?: number; execute?: { below: number; mult: number }; hits?: number; shatter?: boolean; resetOnKill?: boolean }
   /** scaleMissing: heals up to (1 + scaleMissing) times more on a badly wounded target */
   | { type: "heal"; target: Target; coef: number; scaleMissing?: number }
   | { type: "shield"; target: Target; coef: number; dur: number }
@@ -27,14 +31,27 @@ export type Effect =
   /** removes stun, burns and negative buffs */
   | { type: "cleanse"; target: Target }
   /** shortens the target's active-skill cooldown by `value` seconds */
-  | { type: "cdcut"; target: Target; value: number };
+  | { type: "cdcut"; target: Target; value: number }
+  /** seals enemy active skill cooldown (+dur seconds) and prevents casting */
+  | { type: "silence"; target: Target; dur: number }
+  /** grants lotus/divine revive protection (survive first fatal blow with `hpPct` HP) */
+  | { type: "revive"; target: Target; hpPct: number; dur: number }
+  /** unleashes a battlefield-transforming Divine Domain (神域展開) changing 3D sky/weather + granting team aura */
+  | { type: "domain"; target: "self"; domain: DomainId; name: string; dur: number; stat: StatKey; value: number };
 
 export interface HeroDef {
   id: string; name: string; title: string; faction: Faction; role: Role; rarity: Rarity;
-  basic: string; active: string; passive: string; lore: string; art: string;
+  /** Cultural pantheon tag (e.g. 天庭神道 / 佛門西天 / 希臘神系 / 北歐神系 / 埃及神系 / 高天原) */
+  pantheon?: string;
+  /** Signature battle cry shown on skill/ultimate cut-in */
+  quote?: string;
+  basic: string; active: string;
+  /** Personal Divine Ultimate (個人神威奧義) — fires when personal spirit reaches 100 */
+  ultimate?: string;
+  passive: string; lore: string; art: string;
 }
 export interface SkillDef {
-  id: string; hero: string; kind: "active" | "passive"; name: string; desc: string;
+  id: string; hero: string; kind: "active" | "passive" | "ultimate"; name: string; desc: string;
   cd?: number; effects?: Effect[]; mods?: { stat: StatKey; value: number; scope: "self" | "team" }[]; icon: string;
 }
 export interface EnemyDef { id: string; name: string; faction: Faction; arch: Arch; art: string }

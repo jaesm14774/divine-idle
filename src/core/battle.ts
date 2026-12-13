@@ -2,7 +2,7 @@ import { B } from "./balance";
 import { CHAPTERS, ENEMIES, STAGES_PER_CHAPTER, chapterOf, enemyById, heroById, isBossStage, skillById } from "./data";
 import { attackInterval, calcDamage, enemyStats, faction, type UnitStats } from "./formulas";
 import { Rng } from "./rng";
-import type { Arch, Effect, Faction, GameState, PetDef, SkillDef, StatKey, Target } from "./types";
+import type { Arch, DomainId, Effect, Faction, GameState, PetDef, SkillDef, StatKey, Target } from "./types";
 import { petById } from "./data";
 import { affixOf, teamFx, type Affix, type Fx } from "./strategy";
 import { heroStats } from "./formulas";
@@ -25,6 +25,13 @@ export interface Unit {
   buffs: { stat: StatKey; value: number; until: number }[];
   dots: { coef: number; atk: number; start: number; total: number; done: number; src: number; tag?: string }[];
   stunUntil: number; tauntUntil: number;
+  /** silence prevents casting active/ultimate skills until this battle time */
+  silenceUntil?: number;
+  /** lotus/divine revive protection: first lethal blow triggers instant rebirth */
+  revive?: { hpPct: number; until: number; used?: boolean };
+  /** personal spirit (0..100): when full, next skill cast upgrades into the hero's personal Divine Ultimate! */
+  spirit?: number;
+  ultimate?: { def: Pick<SkillDef, "name" | "effects" | "cd"> & { id?: string }; mult: number } | null;
   /** monsters charge their skill first: the time it fires (0 = not charging). A stun cancels it. */
   windup?: number;
   nextAct: number;
@@ -43,8 +50,8 @@ export interface Unit {
   heroImg?: string;
 }
 
-/** charge / interrupt / mark carry information only (a label over a unit); they never change HP */
-export type BKind = "hit" | "crit" | "heal" | "dot" | "shield" | "cast" | "stun" | "death" | "wave" | "pet" | "charge" | "interrupt" | "mark" | "phase" | "ult";
+/** charge / interrupt / mark / domain carry presentation & field information */
+export type BKind = "hit" | "crit" | "heal" | "dot" | "shield" | "cast" | "stun" | "death" | "wave" | "pet" | "charge" | "interrupt" | "mark" | "phase" | "ult" | "domain";
 /** ult: a team ultimate (神通) fired; src = the unit it is drawn from, text = its name, amt = timing quality, icon = faction, dst = side (0 ally / 1 enemy) */
 /** phase: the boss changed form (text = phase name, amt = phase index 0..2) */
 export interface BEvent { t: number; kind: BKind; src?: number; dst?: number; amt?: number; text?: string; icon?: string }
@@ -165,6 +172,8 @@ export class Battle {
   /** 神通: the player's team ultimate, and the rival team's (arena) */
   ult: UltState | null = null;
   foeUlt: UltState | null = null;
+  /** 神域展開: active battlefield divine domain altering 3D weather & granting team-wide stat aura */
+  activeDomain: { id: DomainId; name: string; side: "ally" | "enemy"; until: number; stat: StatKey; value: number } | null = null;
   /** true = a full gauge fires at once at auto quality (bots, tests); false = it waits ULT.autoDelay for the player's timed tap */
   autoUlt = true;
   readonly bonus: RunBonus;
@@ -209,11 +218,14 @@ export class Battle {
         if (ab && (ab.atk > 0 || ab.hp > 0)) stats = applyMods(stats, { atk_pct: ab.atk, hp_pct: ab.hp });
       }
       const sk = skillById.get(def.active);
+      const usk = def.ultimate ? skillById.get(def.ultimate) : undefined;
+      const smult = fair ? fair.skillMult : 1 + B.starSkillMult * (state.heroes[id]?.star ?? 0);
       this.allies.push({
         uid: this.nextUid++, side: "ally", defId: id, name: def.name, faction: def.faction, slot: slot++, depth: 0, lane: 1,
-        stats, hp: stats.hp, maxHp: stats.hp, shields: [], buffs: [], dots: [], stunUntil: 0, tauntUntil: 0,
+        stats, hp: stats.hp, maxHp: stats.hp, shields: [], buffs: [], dots: [], stunUntil: 0, tauntUntil: 0, spirit: 0,
         nextAct: attackInterval(stats.spd) * (0.3 + 0.12 * slot),
-        skill: sk ? { def: sk, cdUntil: (sk.cd ?? 9) * 0.5, mult: fair ? fair.skillMult : 1 + B.starSkillMult * (state.heroes[id]?.star ?? 0) } : null,
+        skill: sk ? { def: sk, cdUntil: (sk.cd ?? 9) * 0.5, mult: smult } : null,
+        ultimate: usk ? { def: usk, mult: smult } : null,
         alive: true, arch: "hero", role: def.role,
       });
       const nu = this.allies[this.allies.length - 1] as Unit;
@@ -474,7 +486,7 @@ export class Battle {
     return u.stunUntil > this.t || u.dots.length > 0 || u.buffs.some((b) => b.stat === "def_pct" && b.value < 0 && b.until > this.t);
   }
 
-  private dealDamage(src: Unit, dst: Unit, coef: number, isDot = false, opt: { vsExposed?: number; execute?: { below: number; mult: number }; basic?: boolean; single?: boolean } = {}): void {
+  private dealDamage(src: Unit, dst: Unit, coef: number, isDot = false, opt: { vsExposed?: number; execute?: { below: number; mult: number }; basic?: boolean; single?: boolean; ultScale?: number } = {}): void {
     if (!dst.alive) return;
     // 飄忽: single-target hits can miss; area skills and burns always land
     if (!isDot && opt.single && dst.trait === "dodge" && this.rng.next() < TN.dodgeChance) { this.mark(dst, "閃避"); return; }
@@ -498,7 +510,7 @@ export class Battle {
       dmgPct: src.stats.dmgPct + this.mod(src, "dmg_pct"),
       advMult: (isDot ? 1 : this.adv(src.faction, dst.faction)) * extra, crit, critDmg: src.stats.critDmg + this.mod(src, "crit_dmg"),
     });
-    this.applyHit(src, dst, dmg, crit, isDot, src.side === "ally" ? label : "");
+    this.applyHit(src, dst, dmg, crit, isDot, src.side === "ally" ? label : "", isDot, opt.ultScale ?? 1);
     const refl = dst.stats.reflect + this.mod(dst, "reflect");
     if (!isDot && refl > 0 && dst.alive && src.alive) {
       const back = Math.max(1, Math.floor(dmg * refl));
@@ -531,7 +543,7 @@ export class Battle {
     return m;
   }
 
-  private applyHit(src: Unit, dst: Unit, dmg: number, crit: boolean, isDot: boolean, label = "", burn = isDot): void {
+  private applyHit(src: Unit, dst: Unit, dmg: number, crit: boolean, isDot: boolean, label = "", burn = isDot, ultScale = 1): void {
     if (dst.side === "enemy" && this.affix?.fx.enemyTaken) dmg = Math.floor(dmg * (1 + this.affix.fx.enemyTaken));
     if (src.side === "ally" && dst.side === "enemy") this.dmgDealt += Math.max(0, dmg);
     let left = dmg;
@@ -542,7 +554,7 @@ export class Battle {
       if (left <= 0) break;
     }
     dst.hp -= left;
-    if (!isDot && dmg > 0 && src !== dst) this.charge(src.side, ULT.perHit * (crit ? 1.5 : 1));
+    if (!isDot && dmg > 0 && src !== dst) this.charge(src.side, ULT.perHit * ultScale * (crit ? 1.5 : 1));
     if (left > 0) this.charge(dst.side, (ULT.perHurtPct * 100 * Math.min(left, dst.maxHp)) / dst.maxHp);
     const ev: BEvent = { t: this.t, kind: isDot ? "dot" : crit ? "crit" : "hit", src: src.uid, dst: dst.uid, amt: dmg };
     if (label) ev.text = label;
@@ -563,6 +575,16 @@ export class Battle {
     if (u.trait === "revive" && u.ts && !u.ts.revived && !byBurn) {
       u.ts.revived = true; u.hp = Math.max(1, Math.floor(u.maxHp * TN.reviveHp)); u.dots = []; u.buffs = [];
       u.windup = 0; u.stunUntil = this.t + TN.reviveDelay; u.nextAct = u.stunUntil; this.mark(u, "屍變・起身");
+      return;
+    }
+    // 蓮花化身 / 神恩不死: heroic revive protection prevents lethal blow once
+    if (u.revive && !u.revive.used && u.revive.until > this.t) {
+      u.revive.used = true;
+      u.hp = Math.max(1, Math.floor(u.maxHp * u.revive.hpPct));
+      u.dots = []; u.stunUntil = 0; u.silenceUntil = 0;
+      u.spirit = Math.min(100, (u.spirit ?? 0) + 50);
+      this.mark(u, "浴火重生！");
+      this.events.push({ t: this.t, kind: "heal", src: u.uid, dst: u.uid, amt: u.hp });
       return;
     }
     u.alive = false; u.hp = 0; u.windup = 0;
@@ -623,7 +645,25 @@ export class Battle {
     for (const t of targets) {
       if (!t.alive) continue;
       switch (e.type) {
-        case "damage": this.dealDamage(caster, t, e.coef * mult, false, { ...e, single: e.target === "enemy_one" || e.target === "enemy_back" }); break;
+        case "damage": {
+          const hits = Math.max(1, e.hits ?? 1);
+          const perCoef = (e.coef * mult) / hits;
+          if (e.shatter && t.shields.some((s) => s.until > this.t && s.amt > 0)) {
+            t.shields = [];
+            this.mark(t, "碎盾！");
+          }
+          const wasAlive = t.alive;
+          for (let h = 0; h < hits; h++) {
+            if (!t.alive) break;
+            this.dealDamage(caster, t, perCoef * (e.shatter ? 1.15 : 1), false, { ...e, single: e.target === "enemy_one" || e.target === "enemy_back", ultScale: 1 / hits });
+          }
+          if (e.resetOnKill && wasAlive && !t.alive && caster.skill) {
+            caster.skill.cdUntil = this.t;
+            caster.spirit = Math.min(100, (caster.spirit ?? 0) + 20);
+            this.mark(caster, "斬殺再動！");
+          }
+          break;
+        }
         case "heal": {
           const miss = e.scaleMissing ? 1 + e.scaleMissing * (1 - t.hp / t.maxHp) : 1;
           this.heal(t, Math.floor(this.atk(caster) * e.coef * mult * (1 + caster.stats.healPct) * miss * Math.max(0, f.heal)), caster);
@@ -672,6 +712,23 @@ export class Battle {
         case "cdcut":
           if (t.skill && t.skill.cdUntil > this.t) { t.skill.cdUntil = Math.max(this.t, t.skill.cdUntil - e.value); this.mark(t, `冷卻 −${e.value}秒`); }
           break;
+        case "silence":
+          t.silenceUntil = Math.max(t.silenceUntil ?? 0, this.t + e.dur);
+          if (t.skill) t.skill.cdUntil = Math.max(t.skill.cdUntil, this.t) + e.dur * 0.7;
+          this.mark(t, `沉默 ${e.dur}秒`);
+          break;
+        case "revive":
+          t.revive = { hpPct: e.hpPct, until: this.t + e.dur, used: false };
+          this.mark(t, "不死庇護");
+          break;
+        case "domain": {
+          this.activeDomain = { id: e.domain, name: e.name, side: caster.side, until: this.t + e.dur, stat: e.stat, value: e.value };
+          for (const ally of this.friends(caster)) {
+            if (ally.alive) ally.buffs.push({ stat: e.stat, value: e.value, until: this.t + e.dur });
+          }
+          this.events.push({ t: this.t, kind: "domain", src: caster.uid, text: e.name, icon: e.domain, amt: e.dur });
+          break;
+        }
       }
     }
   }
@@ -724,7 +781,8 @@ export class Battle {
   private act(u: Unit): void {
     this.traitAct(u);
     const sk = u.skill;
-    const ready = !!(sk && this.t >= sk.cdUntil && sk.def.effects && (u.side === "enemy" || this.autoCast || u.forceCast) && !this.holdsStun(u));
+    const silenced = (u.silenceUntil ?? 0) > this.t;
+    const ready = !!(sk && !silenced && this.t >= sk.cdUntil && sk.def.effects && (u.side === "enemy" || this.autoCast || u.forceCast) && !this.holdsStun(u));
     if (ready && sk) {
       // monster skills are telegraphed: they charge first, and a stun during the charge cancels them
       if ((u.arch === "caster" || u.arch === "boss") && !u.windup) {
@@ -736,11 +794,18 @@ export class Battle {
         return;
       }
       u.windup = 0; u.forceCast = false;
+      // If personal spirit reached 100 and the hero has a Personal Divine Ultimate, unleash it!
+      const useUlt = !!(u.ultimate && (u.spirit ?? 0) >= 100);
+      const castDef = useUlt ? u.ultimate!.def : sk.def;
+      const castMult = useUlt ? u.ultimate!.mult : sk.mult;
+      if (useUlt) u.spirit = 0;
+      else if (u.ultimate) u.spirit = Math.min(100, (u.spirit ?? 0) + 45);
+
       sk.cdUntil = this.t + (sk.def.cd ?? 9) * (1 - this.fxOf(u).cdr);
-      this.events.push({ t: this.t, kind: "cast", src: u.uid, text: sk.def.name, icon: sk.def.id });
+      this.events.push({ t: this.t, kind: "cast", src: u.uid, text: castDef.name, icon: castDef.id, amt: useUlt ? 2 : 1 });
       const cache = new Map<Target, Unit[]>();
-      for (const e of sk.def.effects ?? []) this.applyEffect(u, e, sk.mult, cache);
-      if (u.side === "ally" && this.bonus.skillBurn && sk.def.effects?.some((e) => e.type === "damage")) {
+      for (const e of castDef.effects ?? []) this.applyEffect(u, e, castMult, cache);
+      if (u.side === "ally" && this.bonus.skillBurn && castDef.effects?.some((e) => e.type === "damage")) {
         const hit = [...cache.entries()].filter(([k]) => k.startsWith("enemy")).flatMap(([, v]) => v);
         for (const t of new Set(hit)) if (t.alive) t.dots.push({ coef: this.bonus.skillBurn, atk: this.atk(u), start: this.t, total: 4, done: 0, src: u.uid });
       }
@@ -748,6 +813,7 @@ export class Battle {
     } else {
       const tgt = this.pickTargets(u, "enemy_one")[0];
       if (tgt) {
+        if (u.ultimate) u.spirit = Math.min(100, (u.spirit ?? 0) + 2);
         this.events.push({ t: this.t, kind: "cast", src: u.uid, text: "" });
         this.dealDamage(u, tgt, 1.0, false, { basic: true, single: true });
       }

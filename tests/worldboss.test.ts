@@ -20,8 +20,8 @@ describe("世界王", () => {
     expect(s.worldBoss.used).toBe(0);
   });
 
-  it("the boss rotates through the five chapter bosses, one per day", () => {
-    const ids = [0, 1, 2, 3, 4].map((d) => wbBossId((10 + d) * DAY));
+  it("the boss rotates through all chapter bosses, one per day", () => {
+    const ids = Array.from({ length: CHAPTERS.length }, (_, d) => wbBossId((10 + d) * DAY));
     expect(new Set(ids).size).toBe(CHAPTERS.length);
     for (const id of ids) expect(CHAPTERS.some((c) => c.boss === id)).toBe(true);
     expect(wbBossId(10 * DAY + 1000)).toBe(wbBossId(10 * DAY));

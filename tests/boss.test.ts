@@ -114,7 +114,7 @@ describe("Campaign boss kit", () => {
       const k = BOSS_KITS[ch.boss];
       expect(k, ch.boss).toBeTruthy();
       expect(k!.skill.effects.length).toBeGreaterThan(0);
-      for (const e of k!.skill.effects) expect(["damage", "debuff", "dot", "stun", "shield"]).toContain(e.type);
+      for (const e of k!.skill.effects) expect(["damage", "debuff", "dot", "stun", "shield", "silence"]).toContain(e.type);
     }
   });
 

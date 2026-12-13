@@ -10,7 +10,7 @@
     },
     "bg_c1": {
       "file": "public/assets/bg/c1.png",
-      "sha256": "fe8f9385cdc021f0ff25c54d9fd5a4244456277f7bfe911aa0df6d153b463c72"
+      "sha256": "16b4cf6e35d86a133a3ec4993818e8e65a7ca7ce320e1cc57f9a440c35b83279"
     },
     "bg_c2": {
       "file": "public/assets/bg/c2.png",
@@ -110,7 +110,7 @@
     },
     "enemy_e_huyao": {
       "file": "public/assets/enemies/e_huyao.png",
-      "sha256": "892c2d389abc9da7cc62172f172b4d612728227d417f87196f5dfdb6ea99ebf2"
+      "sha256": "41731f6a6d2eb66d1e445522e5b967f4da6d7ae9f2bf80a0e9612206b9e7844d"
     },
     "enemy_e_kulou": {
       "file": "public/assets/enemies/e_kulou.png",
@@ -122,7 +122,7 @@
     },
     "enemy_e_shanxiao": {
       "file": "public/assets/enemies/e_shanxiao.png",
-      "sha256": "b513e381605f8b3ebb3cf683e8f87dd4b9eaa8a3adb81a92ec85e598469e88d2"
+      "sha256": "20c362acf86cf2fe0bbbb45ed6cd991477cf9525a0a1ef296db79473dd502d10"
     },
     "enemy_e_shihun": {
       "file": "public/assets/enemies/e_shihun.png",
@@ -242,15 +242,15 @@
     },
     "hero_h_puti": {
       "file": "public/assets/heroes/h_puti.png",
-      "sha256": "352a826e10977f7757b435dd85a3c6bbe7a5b0d39aa9ba41add61fea2fb5a4c0"
+      "sha256": "fb3e3c9c7e873d2198a92f77757cf914b98335955ded0945079cf34531b093be"
     },
     "hero_h_yaochi": {
       "file": "public/assets/heroes/h_yaochi.png",
-      "sha256": "a231202ff3bae2b9602df06accf06a041807fb47b868013bc083e6012e9d3120"
+      "sha256": "0dfd7a40ce57caf5a1db7e4adaaa2e595fe23f2c2c7a352e6d92edb507c2278f"
     },
     "hero_h_yecha": {
       "file": "public/assets/heroes/h_yecha.png",
-      "sha256": "7c23e780d4357ce7ed93adc738521a1142ae5e93c37c8d4ae43f6fa92aa5eb71"
+      "sha256": "dffbe98a19ee49e303b623df97a6a374cd5b1de3da449045d81e37c5c6001f37"
     },
     "hero_h_yinhun": {
       "file": "public/assets/heroes/h_yinhun.png",
@@ -258,11 +258,11 @@
     },
     "hero_h_yujian": {
       "file": "public/assets/heroes/h_yujian.png",
-      "sha256": "b29773b63f00e5c72573f596c7f98e500308788868deb707ce9c773e951686ea"
+      "sha256": "732ba3d09b9f92ebb2387bf733e1db32d91e6ca40c2572f2bc6a77cd450e4026"
     },
     "hero_h_yunjie": {
       "file": "public/assets/heroes/h_yunjie.png",
-      "sha256": "74ccd63c92e3efd6056ec5ebee4490842d7a5925b9a24d8e452e887b13dbeb80"
+      "sha256": "f9eeb4be440d84892948a7d908f64c7e9218a5824b3c981e3b1e9cda7cb06a34"
     },
     "logo": {
       "file": "public/assets/ui/logo.png",
@@ -531,6 +531,538 @@
     "skill_s_yunjie_p": {
       "file": "public/assets/skills/s_yunjie_p.png",
       "sha256": "cfdae29a8d587c0f18f3c109ef4dce9d58b8e41f8404cd1a05b9bd629a1dd612"
+    },
+    "hero_h_nezha": {
+      "file": "public/assets/heroes/h_nezha.png",
+      "sha256": "2ef96c3b5704dd2e05d57232af63e190fe443f667d0b9051723b66b42355bac1"
+    },
+    "skill_basic_h_nezha": {
+      "file": "public/assets/skills/basic_h_nezha.png",
+      "sha256": "72c9d284768fc8e17bc0444174df8519c9fe7917cba5d3fd4a654b6176a8d132"
+    },
+    "hero_h_guanyu": {
+      "file": "public/assets/heroes/h_guanyu.png",
+      "sha256": "2ec8e7b6bc2523eb857a242ad6eb82fc2bb43b74404824300354e99fb906c004"
+    },
+    "skill_basic_h_guanyu": {
+      "file": "public/assets/skills/basic_h_guanyu.png",
+      "sha256": "b4710b4a8266f3dabf95f67fe91ed2c5cf44a1db3a0722a91ed42ca97aea6d12"
+    },
+    "hero_h_mazu": {
+      "file": "public/assets/heroes/h_mazu.png",
+      "sha256": "5e8d2c90e865cd6818241cad82acef78d435eae47301922b3e3db4632fff6a3e"
+    },
+    "skill_basic_h_mazu": {
+      "file": "public/assets/skills/basic_h_mazu.png",
+      "sha256": "17fc2e4b36db5359901a1ea83b6bfec815c62f2bc4c6922249b9f960d2e4c19d"
+    },
+    "hero_h_zeus": {
+      "file": "public/assets/heroes/h_zeus.png",
+      "sha256": "d29cdb00622eee447dd81b19e5ad7be2034f9d3dee44d1c71e919b396356d685"
+    },
+    "skill_basic_h_zeus": {
+      "file": "public/assets/skills/basic_h_zeus.png",
+      "sha256": "25dbf245f6ef9f5e38823028fe39767fa81da112929459abbe93f2bb8a826f82"
+    },
+    "hero_h_amaterasu": {
+      "file": "public/assets/heroes/h_amaterasu.png",
+      "sha256": "07e11933eb6a54afcbd9bd57474ecf5df9ec6b5653d88ed13329bf140f6d8229"
+    },
+    "skill_basic_h_amaterasu": {
+      "file": "public/assets/skills/basic_h_amaterasu.png",
+      "sha256": "827ae07c3831dac29f77f818c47d18b2a79ed867fd41ac635fe334f4b1578ec7"
+    },
+    "hero_h_wukong": {
+      "file": "public/assets/heroes/h_wukong.png",
+      "sha256": "5c2a4990a2a0ce8484079adb2552ba9eb0ea32c93e1d4ff6b1b67d1f832005f6"
+    },
+    "skill_basic_h_wukong": {
+      "file": "public/assets/skills/basic_h_wukong.png",
+      "sha256": "9f3a5ec576d519ba5526bd5b3b1775e765a8af5c03ec6695675411c88a7fe28c"
+    },
+    "hero_h_guanyin": {
+      "file": "public/assets/heroes/h_guanyin.png",
+      "sha256": "b61948673057b83f2c0c70fa7bb00ded36319f39f72b797796364262557f461c"
+    },
+    "skill_basic_h_guanyin": {
+      "file": "public/assets/skills/basic_h_guanyin.png",
+      "sha256": "3d54455c0b81ae8c13ba071b810bfb3bf8584166d1c26f07a3f3c94afed932e5"
+    },
+    "hero_h_dizang": {
+      "file": "public/assets/heroes/h_dizang.png",
+      "sha256": "c31b3a55ea45f790ce313908292577b51939983f91e5f483ed0b8bee52688f97"
+    },
+    "skill_basic_h_dizang": {
+      "file": "public/assets/skills/basic_h_dizang.png",
+      "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+    },
+    "hero_h_athena": {
+      "file": "public/assets/heroes/h_athena.png",
+      "sha256": "ad776d75be20bd2bb57c3b78d6d4140b2b42dbcc5272f4fca6236b37226cda27"
+    },
+    "skill_basic_h_athena": {
+      "file": "public/assets/skills/basic_h_athena.png",
+      "sha256": "b11c631ebf1e69cc0c86efc9724b1d03967de4e2e61d8d9ac6aae4243055d923"
+    },
+    "hero_h_laojun": {
+      "file": "public/assets/heroes/h_laojun.png",
+      "sha256": "885bdc002f2f5185c7ef39ef6597f578713c43e6314cc6e41efba76a1d8c2e24"
+    },
+    "skill_basic_h_laojun": {
+      "file": "public/assets/skills/basic_h_laojun.png",
+      "sha256": "4f541d1a555561d40f92b1a838699f30f392da8b8f3fea0b7ae2cfec668433dc"
+    },
+    "hero_h_tongtian": {
+      "file": "public/assets/heroes/h_tongtian.png",
+      "sha256": "11f7d716255a3835874daa3773fafd809aabca52295fd4c0b2d757ce821c9a80"
+    },
+    "skill_basic_h_tongtian": {
+      "file": "public/assets/skills/basic_h_tongtian.png",
+      "sha256": "0c684b68c520f6903337e3a2073b978156b66bf02995d321c5b0723912acaedc"
+    },
+    "hero_h_odin": {
+      "file": "public/assets/heroes/h_odin.png",
+      "sha256": "e0d14a6bbcf9681a1abafa165a097dabb7c98b028033168b3289bb3bb3f33f73"
+    },
+    "skill_basic_h_odin": {
+      "file": "public/assets/skills/basic_h_odin.png",
+      "sha256": "21d802b4e0dbafdd1e5f1411e2eba210cfa87c7f8043523347cdbf6fbb07b106"
+    },
+    "hero_h_susanoo": {
+      "file": "public/assets/heroes/h_susanoo.png",
+      "sha256": "0cc37694c618172d47801b95153467647dbd925231d2b5725823c3473acdd9bf"
+    },
+    "skill_basic_h_susanoo": {
+      "file": "public/assets/skills/basic_h_susanoo.png",
+      "sha256": "97b6a4c9acb892af506c770762813a3a53db732677eba5ce2134784ec70a7aca"
+    },
+    "hero_h_yanluo": {
+      "file": "public/assets/heroes/h_yanluo.png",
+      "sha256": "8ebac329fb33f411be2946706781c64c225cf503962abd55ef4e93f47aca7cef"
+    },
+    "skill_basic_h_yanluo": {
+      "file": "public/assets/skills/basic_h_yanluo.png",
+      "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+    },
+    "hero_h_wuchang": {
+      "file": "public/assets/heroes/h_wuchang.png",
+      "sha256": "133704e2ee5fa5afd3f04152a7544b65c8e2a5ea277f125d163725c31b1f10f7"
+    },
+    "skill_basic_h_wuchang": {
+      "file": "public/assets/skills/basic_h_wuchang.png",
+      "sha256": "e7d9be91833b2236cb59a33c2172e72a76d3f4d2fa5d964b7301aa110a13e431"
+    },
+    "hero_h_anubis": {
+      "file": "public/assets/heroes/h_anubis.png",
+      "sha256": "52e5f8a665e74377034d67a086b0bb87160dff9b09e69262313c7f36ff8e6c5d"
+    },
+    "skill_basic_h_anubis": {
+      "file": "public/assets/skills/basic_h_anubis.png",
+      "sha256": "b368be029768183da3bf3375f7745d3d90f12fb4f0c5e479e030b3f0c7736e2d"
+    },
+    "hero_h_thor": {
+      "file": "public/assets/heroes/h_thor.png",
+      "sha256": "2326d6bd32699f08dd1eae9ad40f57daf140c01dde244cba522a0ede84cad5c8"
+    },
+    "skill_basic_h_thor": {
+      "file": "public/assets/skills/basic_h_thor.png",
+      "sha256": "895351aa9c929ae0b9cc0c85d23b44aba9d8bf5ffb6a4a5afc5251bdc32899e3"
+    },
+    "hero_h_niumowang": {
+      "file": "public/assets/heroes/h_niumowang.png",
+      "sha256": "853b7a16337de8043a2f42c82bd3fce21a5422400284a7b72aa7ce1d21fb6cc0"
+    },
+    "skill_basic_h_niumowang": {
+      "file": "public/assets/skills/basic_h_niumowang.png",
+      "sha256": "549f7e4c7b342f9bbcb43ae17c8f5324baa404861dffdb42a0fb2f4f324e2aed"
+    },
+    "hero_h_xingtian": {
+      "file": "public/assets/heroes/h_xingtian.png",
+      "sha256": "52d93c046e4640c7693feaa7b552084da054d798769917d754c30ada8749690a"
+    },
+    "skill_basic_h_xingtian": {
+      "file": "public/assets/skills/basic_h_xingtian.png",
+      "sha256": "aa99d4bd996cc4aaa08be525065ce63a6991e2810640812653eaed8cf05dd25b"
+    },
+    "hero_h_daji": {
+      "file": "public/assets/heroes/h_daji.png",
+      "sha256": "5305dfe195963a8258ab3f9b24341cd5d7c7138aa2e087dc71ee5a76e39c4302"
+    },
+    "skill_basic_h_daji": {
+      "file": "public/assets/skills/basic_h_daji.png",
+      "sha256": "fbf5a9d7be3b29cd3ac0269c781703575bbfe8afdd2cde67123e7ec624320a32"
+    },
+    "enemy_e_baigu": {
+      "file": "public/assets/enemies/e_baigu.png",
+      "sha256": "e9becc046b50b46aeee840b28e64e9efd56907c8cc9b6abcd5816133d841b88f"
+    },
+    "enemy_e_zhizhu": {
+      "file": "public/assets/enemies/e_zhizhu.png",
+      "sha256": "763f0107df5055fd59df98151cdcd3bfa8d5bbed7200d1ccdc29ae73d3d48b40"
+    },
+    "enemy_e_honghaier": {
+      "file": "public/assets/enemies/e_honghaier.png",
+      "sha256": "e724ffff2a08d4c492c3272a021e6e708519eb23fa083de5dbd98ddf3d3c5e1c"
+    },
+    "enemy_b_liuer": {
+      "file": "public/assets/enemies/b_liuer.png",
+      "sha256": "e332464bf1606e39e1c93f33b698a6db300469a86ff152b19bb13b04b37d6d4f"
+    },
+    "enemy_e_medusa": {
+      "file": "public/assets/enemies/e_medusa.png",
+      "sha256": "56f003e4f2cc95789d273c7672091952198311b45bc6b65be7039bb378197415"
+    },
+    "enemy_e_cerberus": {
+      "file": "public/assets/enemies/e_cerberus.png",
+      "sha256": "3950241521731db0d3e190df905a847666d040d24c142763b666613f11dff3f0"
+    },
+    "enemy_e_frostgiant": {
+      "file": "public/assets/enemies/e_frostgiant.png",
+      "sha256": "565994af47735ac4d7e5389ebd4e502357e1db63e464efcab3b65c8207d3dcea"
+    },
+    "enemy_b_fenrir": {
+      "file": "public/assets/enemies/b_fenrir.png",
+      "sha256": "36240762ddbc988cc3c5417feaa8d2b69310e7f8d5adfd8d765d17d9237db0c8"
+    },
+    "enemy_e_sphinx": {
+      "file": "public/assets/enemies/e_sphinx.png",
+      "sha256": "c30af273776cc65d42e459023ada003fa77afa9a856594a9ad9e749421bd9e98"
+    },
+    "enemy_e_shuten": {
+      "file": "public/assets/enemies/e_shuten.png",
+      "sha256": "c65e872e8dcdef6bb9c058ae4179844630e1ffdee148dceaea4db9f8944f0990"
+    },
+    "enemy_e_xiangliu": {
+      "file": "public/assets/enemies/e_xiangliu.png",
+      "sha256": "d5621bae0ef0f1e50c6ec999c9689490fca527856d4545daeee07e728cebc6ba"
+    },
+    "enemy_e_valkyrie_shadow": {
+      "file": "public/assets/enemies/e_valkyrie_shadow.png",
+      "sha256": "264c8f04d003e5ee5c712b4862bc8c3a4356dd8cb1585b5d88974b97d2bfb858"
+    },
+    "enemy_b_yamata": {
+      "file": "public/assets/enemies/b_yamata.png",
+      "sha256": "d3539089e7b6dadd6a2e7262541df1b325fc3a4a7e4e57cfd554fbbf70a7608b"
+    },
+    "enemy_b_luohou": {
+      "file": "public/assets/enemies/b_luohou.png",
+      "sha256": "37290703b66320c8f5dd0752e58882e74070841bb56ce879eeada0d8ad821166"
+    },
+    "bg_c6": {
+      "file": "public/assets/bg/c6.png",
+      "sha256": "b683a30fb1b85f707ff4bc5ce0d0ff0bc8de8365b81adf0a927ddffec86b9572"
+    },
+    "bg_c7": {
+      "file": "public/assets/bg/c7.png",
+      "sha256": "9cb3ac1bbd509c3eee1bd3d9d76e0394bb0e76957523ef144d5901513f10487f"
+    },
+    "bg_c8": {
+      "file": "public/assets/bg/c8.png",
+      "sha256": "1940f1a9e9cd012035dee75ec6ccc176ce79f51fb7804d706c481bed0ccd8710"
+    },
+    "skill_u_chiyan": {
+      "file": "public/assets/skills/u_chiyan.png",
+      "sha256": "9e007d1b01e4ffe3041e2224b8a897d6a079a8c616390fd1804be915bb4f5545"
+    },
+    "skill_u_yaochi": {
+      "file": "public/assets/skills/u_yaochi.png",
+      "sha256": "9e007d1b01e4ffe3041e2224b8a897d6a079a8c616390fd1804be915bb4f5545"
+    },
+    "skill_u_leiding": {
+      "file": "public/assets/skills/u_leiding.png",
+      "sha256": "9e007d1b01e4ffe3041e2224b8a897d6a079a8c616390fd1804be915bb4f5545"
+    },
+    "skill_u_yunjie": {
+      "file": "public/assets/skills/u_yunjie.png",
+      "sha256": "9e007d1b01e4ffe3041e2224b8a897d6a079a8c616390fd1804be915bb4f5545"
+    },
+    "skill_u_duee": {
+      "file": "public/assets/skills/u_duee.png",
+      "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+    },
+    "skill_u_fumo": {
+      "file": "public/assets/skills/u_fumo.png",
+      "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+    },
+    "skill_u_banruo": {
+      "file": "public/assets/skills/u_banruo.png",
+      "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+    },
+    "skill_u_puti": {
+      "file": "public/assets/skills/u_puti.png",
+      "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+    },
+    "skill_u_yujian": {
+      "file": "public/assets/skills/u_yujian.png",
+      "sha256": "27c3b3ef6c45268c892d363643db367e61b8a1affed7edc0f27e82fb970cf997"
+    },
+    "skill_u_fulu": {
+      "file": "public/assets/skills/u_fulu.png",
+      "sha256": "27c3b3ef6c45268c892d363643db367e61b8a1affed7edc0f27e82fb970cf997"
+    },
+    "skill_u_danlu": {
+      "file": "public/assets/skills/u_danlu.png",
+      "sha256": "27c3b3ef6c45268c892d363643db367e61b8a1affed7edc0f27e82fb970cf997"
+    },
+    "skill_u_lingui": {
+      "file": "public/assets/skills/u_lingui.png",
+      "sha256": "27c3b3ef6c45268c892d363643db367e61b8a1affed7edc0f27e82fb970cf997"
+    },
+    "skill_u_fenyu": {
+      "file": "public/assets/skills/u_fenyu.png",
+      "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+    },
+    "skill_u_panguan": {
+      "file": "public/assets/skills/u_panguan.png",
+      "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+    },
+    "skill_u_yinhun": {
+      "file": "public/assets/skills/u_yinhun.png",
+      "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+    },
+    "skill_u_yecha": {
+      "file": "public/assets/skills/u_yecha.png",
+      "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+    },
+    "skill_s_nezha_a": {
+      "file": "public/assets/skills/s_nezha_a.png",
+      "sha256": "72c9d284768fc8e17bc0444174df8519c9fe7917cba5d3fd4a654b6176a8d132"
+    },
+    "skill_u_nezha": {
+      "file": "public/assets/skills/u_nezha.png",
+      "sha256": "72c9d284768fc8e17bc0444174df8519c9fe7917cba5d3fd4a654b6176a8d132"
+    },
+    "skill_s_nezha_p": {
+      "file": "public/assets/skills/s_nezha_p.png",
+      "sha256": "72c9d284768fc8e17bc0444174df8519c9fe7917cba5d3fd4a654b6176a8d132"
+    },
+    "skill_s_guanyu_a": {
+      "file": "public/assets/skills/s_guanyu_a.png",
+      "sha256": "b4710b4a8266f3dabf95f67fe91ed2c5cf44a1db3a0722a91ed42ca97aea6d12"
+    },
+    "skill_u_guanyu": {
+      "file": "public/assets/skills/u_guanyu.png",
+      "sha256": "b4710b4a8266f3dabf95f67fe91ed2c5cf44a1db3a0722a91ed42ca97aea6d12"
+    },
+    "skill_s_guanyu_p": {
+      "file": "public/assets/skills/s_guanyu_p.png",
+      "sha256": "b4710b4a8266f3dabf95f67fe91ed2c5cf44a1db3a0722a91ed42ca97aea6d12"
+    },
+    "skill_s_mazu_a": {
+      "file": "public/assets/skills/s_mazu_a.png",
+      "sha256": "17fc2e4b36db5359901a1ea83b6bfec815c62f2bc4c6922249b9f960d2e4c19d"
+    },
+    "skill_u_mazu": {
+      "file": "public/assets/skills/u_mazu.png",
+      "sha256": "17fc2e4b36db5359901a1ea83b6bfec815c62f2bc4c6922249b9f960d2e4c19d"
+    },
+    "skill_s_mazu_p": {
+      "file": "public/assets/skills/s_mazu_p.png",
+      "sha256": "17fc2e4b36db5359901a1ea83b6bfec815c62f2bc4c6922249b9f960d2e4c19d"
+    },
+    "skill_s_zeus_a": {
+      "file": "public/assets/skills/s_zeus_a.png",
+      "sha256": "25dbf245f6ef9f5e38823028fe39767fa81da112929459abbe93f2bb8a826f82"
+    },
+    "skill_u_zeus": {
+      "file": "public/assets/skills/u_zeus.png",
+      "sha256": "25dbf245f6ef9f5e38823028fe39767fa81da112929459abbe93f2bb8a826f82"
+    },
+    "skill_s_zeus_p": {
+      "file": "public/assets/skills/s_zeus_p.png",
+      "sha256": "25dbf245f6ef9f5e38823028fe39767fa81da112929459abbe93f2bb8a826f82"
+    },
+    "skill_s_amaterasu_a": {
+      "file": "public/assets/skills/s_amaterasu_a.png",
+      "sha256": "827ae07c3831dac29f77f818c47d18b2a79ed867fd41ac635fe334f4b1578ec7"
+    },
+    "skill_u_amaterasu": {
+      "file": "public/assets/skills/u_amaterasu.png",
+      "sha256": "827ae07c3831dac29f77f818c47d18b2a79ed867fd41ac635fe334f4b1578ec7"
+    },
+    "skill_s_amaterasu_p": {
+      "file": "public/assets/skills/s_amaterasu_p.png",
+      "sha256": "827ae07c3831dac29f77f818c47d18b2a79ed867fd41ac635fe334f4b1578ec7"
+    },
+    "skill_s_wukong_a": {
+      "file": "public/assets/skills/s_wukong_a.png",
+      "sha256": "9f3a5ec576d519ba5526bd5b3b1775e765a8af5c03ec6695675411c88a7fe28c"
+    },
+    "skill_u_wukong": {
+      "file": "public/assets/skills/u_wukong.png",
+      "sha256": "9f3a5ec576d519ba5526bd5b3b1775e765a8af5c03ec6695675411c88a7fe28c"
+    },
+    "skill_s_wukong_p": {
+      "file": "public/assets/skills/s_wukong_p.png",
+      "sha256": "9f3a5ec576d519ba5526bd5b3b1775e765a8af5c03ec6695675411c88a7fe28c"
+    },
+    "skill_s_guanyin_a": {
+      "file": "public/assets/skills/s_guanyin_a.png",
+      "sha256": "3d54455c0b81ae8c13ba071b810bfb3bf8584166d1c26f07a3f3c94afed932e5"
+    },
+    "skill_u_guanyin": {
+      "file": "public/assets/skills/u_guanyin.png",
+      "sha256": "3d54455c0b81ae8c13ba071b810bfb3bf8584166d1c26f07a3f3c94afed932e5"
+    },
+    "skill_s_guanyin_p": {
+      "file": "public/assets/skills/s_guanyin_p.png",
+      "sha256": "3d54455c0b81ae8c13ba071b810bfb3bf8584166d1c26f07a3f3c94afed932e5"
+    },
+    "skill_s_dizang_a": {
+      "file": "public/assets/skills/s_dizang_a.png",
+      "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+    },
+    "skill_u_dizang": {
+      "file": "public/assets/skills/u_dizang.png",
+      "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+    },
+    "skill_s_dizang_p": {
+      "file": "public/assets/skills/s_dizang_p.png",
+      "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+    },
+    "skill_s_athena_a": {
+      "file": "public/assets/skills/s_athena_a.png",
+      "sha256": "b11c631ebf1e69cc0c86efc9724b1d03967de4e2e61d8d9ac6aae4243055d923"
+    },
+    "skill_u_athena": {
+      "file": "public/assets/skills/u_athena.png",
+      "sha256": "b11c631ebf1e69cc0c86efc9724b1d03967de4e2e61d8d9ac6aae4243055d923"
+    },
+    "skill_s_athena_p": {
+      "file": "public/assets/skills/s_athena_p.png",
+      "sha256": "b11c631ebf1e69cc0c86efc9724b1d03967de4e2e61d8d9ac6aae4243055d923"
+    },
+    "skill_s_laojun_a": {
+      "file": "public/assets/skills/s_laojun_a.png",
+      "sha256": "4f541d1a555561d40f92b1a838699f30f392da8b8f3fea0b7ae2cfec668433dc"
+    },
+    "skill_u_laojun": {
+      "file": "public/assets/skills/u_laojun.png",
+      "sha256": "4f541d1a555561d40f92b1a838699f30f392da8b8f3fea0b7ae2cfec668433dc"
+    },
+    "skill_s_laojun_p": {
+      "file": "public/assets/skills/s_laojun_p.png",
+      "sha256": "4f541d1a555561d40f92b1a838699f30f392da8b8f3fea0b7ae2cfec668433dc"
+    },
+    "skill_s_tongtian_a": {
+      "file": "public/assets/skills/s_tongtian_a.png",
+      "sha256": "0c684b68c520f6903337e3a2073b978156b66bf02995d321c5b0723912acaedc"
+    },
+    "skill_u_tongtian": {
+      "file": "public/assets/skills/u_tongtian.png",
+      "sha256": "0c684b68c520f6903337e3a2073b978156b66bf02995d321c5b0723912acaedc"
+    },
+    "skill_s_tongtian_p": {
+      "file": "public/assets/skills/s_tongtian_p.png",
+      "sha256": "0c684b68c520f6903337e3a2073b978156b66bf02995d321c5b0723912acaedc"
+    },
+    "skill_s_odin_a": {
+      "file": "public/assets/skills/s_odin_a.png",
+      "sha256": "21d802b4e0dbafdd1e5f1411e2eba210cfa87c7f8043523347cdbf6fbb07b106"
+    },
+    "skill_u_odin": {
+      "file": "public/assets/skills/u_odin.png",
+      "sha256": "21d802b4e0dbafdd1e5f1411e2eba210cfa87c7f8043523347cdbf6fbb07b106"
+    },
+    "skill_s_odin_p": {
+      "file": "public/assets/skills/s_odin_p.png",
+      "sha256": "21d802b4e0dbafdd1e5f1411e2eba210cfa87c7f8043523347cdbf6fbb07b106"
+    },
+    "skill_s_susanoo_a": {
+      "file": "public/assets/skills/s_susanoo_a.png",
+      "sha256": "97b6a4c9acb892af506c770762813a3a53db732677eba5ce2134784ec70a7aca"
+    },
+    "skill_u_susanoo": {
+      "file": "public/assets/skills/u_susanoo.png",
+      "sha256": "97b6a4c9acb892af506c770762813a3a53db732677eba5ce2134784ec70a7aca"
+    },
+    "skill_s_susanoo_p": {
+      "file": "public/assets/skills/s_susanoo_p.png",
+      "sha256": "97b6a4c9acb892af506c770762813a3a53db732677eba5ce2134784ec70a7aca"
+    },
+    "skill_s_yanluo_a": {
+      "file": "public/assets/skills/s_yanluo_a.png",
+      "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+    },
+    "skill_u_yanluo": {
+      "file": "public/assets/skills/u_yanluo.png",
+      "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+    },
+    "skill_s_yanluo_p": {
+      "file": "public/assets/skills/s_yanluo_p.png",
+      "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+    },
+    "skill_s_wuchang_a": {
+      "file": "public/assets/skills/s_wuchang_a.png",
+      "sha256": "e7d9be91833b2236cb59a33c2172e72a76d3f4d2fa5d964b7301aa110a13e431"
+    },
+    "skill_u_wuchang": {
+      "file": "public/assets/skills/u_wuchang.png",
+      "sha256": "e7d9be91833b2236cb59a33c2172e72a76d3f4d2fa5d964b7301aa110a13e431"
+    },
+    "skill_s_wuchang_p": {
+      "file": "public/assets/skills/s_wuchang_p.png",
+      "sha256": "e7d9be91833b2236cb59a33c2172e72a76d3f4d2fa5d964b7301aa110a13e431"
+    },
+    "skill_s_anubis_a": {
+      "file": "public/assets/skills/s_anubis_a.png",
+      "sha256": "b368be029768183da3bf3375f7745d3d90f12fb4f0c5e479e030b3f0c7736e2d"
+    },
+    "skill_u_anubis": {
+      "file": "public/assets/skills/u_anubis.png",
+      "sha256": "b368be029768183da3bf3375f7745d3d90f12fb4f0c5e479e030b3f0c7736e2d"
+    },
+    "skill_s_anubis_p": {
+      "file": "public/assets/skills/s_anubis_p.png",
+      "sha256": "b368be029768183da3bf3375f7745d3d90f12fb4f0c5e479e030b3f0c7736e2d"
+    },
+    "skill_s_thor_a": {
+      "file": "public/assets/skills/s_thor_a.png",
+      "sha256": "895351aa9c929ae0b9cc0c85d23b44aba9d8bf5ffb6a4a5afc5251bdc32899e3"
+    },
+    "skill_u_thor": {
+      "file": "public/assets/skills/u_thor.png",
+      "sha256": "895351aa9c929ae0b9cc0c85d23b44aba9d8bf5ffb6a4a5afc5251bdc32899e3"
+    },
+    "skill_s_thor_p": {
+      "file": "public/assets/skills/s_thor_p.png",
+      "sha256": "895351aa9c929ae0b9cc0c85d23b44aba9d8bf5ffb6a4a5afc5251bdc32899e3"
+    },
+    "skill_s_niumowang_a": {
+      "file": "public/assets/skills/s_niumowang_a.png",
+      "sha256": "549f7e4c7b342f9bbcb43ae17c8f5324baa404861dffdb42a0fb2f4f324e2aed"
+    },
+    "skill_u_niumowang": {
+      "file": "public/assets/skills/u_niumowang.png",
+      "sha256": "549f7e4c7b342f9bbcb43ae17c8f5324baa404861dffdb42a0fb2f4f324e2aed"
+    },
+    "skill_s_niumowang_p": {
+      "file": "public/assets/skills/s_niumowang_p.png",
+      "sha256": "549f7e4c7b342f9bbcb43ae17c8f5324baa404861dffdb42a0fb2f4f324e2aed"
+    },
+    "skill_s_xingtian_a": {
+      "file": "public/assets/skills/s_xingtian_a.png",
+      "sha256": "aa99d4bd996cc4aaa08be525065ce63a6991e2810640812653eaed8cf05dd25b"
+    },
+    "skill_u_xingtian": {
+      "file": "public/assets/skills/u_xingtian.png",
+      "sha256": "aa99d4bd996cc4aaa08be525065ce63a6991e2810640812653eaed8cf05dd25b"
+    },
+    "skill_s_xingtian_p": {
+      "file": "public/assets/skills/s_xingtian_p.png",
+      "sha256": "aa99d4bd996cc4aaa08be525065ce63a6991e2810640812653eaed8cf05dd25b"
+    },
+    "skill_s_daji_a": {
+      "file": "public/assets/skills/s_daji_a.png",
+      "sha256": "fbf5a9d7be3b29cd3ac0269c781703575bbfe8afdd2cde67123e7ec624320a32"
+    },
+    "skill_u_daji": {
+      "file": "public/assets/skills/u_daji.png",
+      "sha256": "fbf5a9d7be3b29cd3ac0269c781703575bbfe8afdd2cde67123e7ec624320a32"
+    },
+    "skill_s_daji_p": {
+      "file": "public/assets/skills/s_daji_p.png",
+      "sha256": "fbf5a9d7be3b29cd3ac0269c781703575bbfe8afdd2cde67123e7ec624320a32"
     }
   }
 }

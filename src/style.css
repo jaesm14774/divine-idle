@@ -24,9 +24,9 @@
   --sky: #65c2ff;
   --tian: #f5cc66;
   --fan: #eca44e;
-  --xuan: #5ec2f0;
-  --you: #b378f0;
-  --yao: #9aa0aa;
+  --xuan: #44ccf8;
+  --you: #b86eff;
+  --yao: #ff5c48;
   --r: #8aa2b8;
   --sr: #b982f2;
   --ssr: #ffcf5c;
@@ -167,6 +167,41 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
   from { transform: scale(1.03) translate3d(-1%, 0, 0); }
   to { transform: scale(1.09) translate3d(1.1%, -0.8%, 0); }
 }
+/* Volumetric parallax floating clouds + 8 Divine Domain Sky Shifts */
+.cloud-layer {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.42;
+  background:
+    radial-gradient(ellipse 34% 12% at 18% 42%, rgba(255, 250, 240, 0.45), transparent 72%),
+    radial-gradient(ellipse 42% 14% at 72% 35%, rgba(255, 246, 230, 0.38), transparent 72%),
+    radial-gradient(ellipse 38% 11% at 48% 54%, rgba(255, 240, 218, 0.34), transparent 72%);
+  animation: clouddrift 28s ease-in-out infinite alternate;
+}
+@keyframes clouddrift {
+  from { transform: translateX(-4%) translateY(0); }
+  to { transform: translateX(4%) translateY(-1.5%); }
+}
+.domain-veil {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+  transition: opacity 0.55s ease, background 0.55s ease; mix-blend-mode: normal;
+}
+.domain-veil.on { opacity: 0.62; }
+.domain-veil.dom-pureland { background: radial-gradient(circle at 50% 25%, rgba(255, 226, 118, 0.58), rgba(255, 132, 198, 0.42) 56%, rgba(86, 42, 8, 0.62)); }
+.domain-veil.dom-olympus { background: radial-gradient(circle at 50% 20%, rgba(255, 232, 112, 0.45), rgba(38, 128, 255, 0.52) 55%, rgba(12, 18, 68, 0.78)); }
+.domain-veil.dom-asgard { background: linear-gradient(180deg, rgba(44, 240, 205, 0.52) 0%, rgba(42, 108, 255, 0.48) 55%, rgba(10, 20, 56, 0.72)); }
+.domain-veil.dom-zhuxian { background: radial-gradient(circle at 50% 35%, rgba(255, 36, 62, 0.48), rgba(18, 168, 230, 0.36) 55%, rgba(24, 6, 22, 0.78)); }
+.domain-veil.dom-eastsea { background: linear-gradient(180deg, rgba(38, 235, 206, 0.5) 0%, rgba(10, 122, 184, 0.52) 60%, rgba(4, 34, 68, 0.72)); }
+.domain-veil.dom-takamagahara { background: radial-gradient(circle at 50% 22%, rgba(255, 210, 68, 0.65), rgba(255, 76, 42, 0.48) 54%, rgba(78, 16, 18, 0.66)); }
+.domain-veil.dom-underworld { background: radial-gradient(circle at 50% 45%, rgba(148, 28, 255, 0.52), rgba(196, 18, 62, 0.48) 58%, rgba(10, 4, 24, 0.84)); }
+.domain-veil.dom-chaos { background: radial-gradient(circle at 50% 40%, rgba(168, 24, 255, 0.56), rgba(235, 32, 40, 0.46) 55%, rgba(10, 2, 18, 0.86)); }
+
+.domainbar {
+  font-size: 11.5px; font-weight: 800; color: #fff6d0;
+  background: linear-gradient(90deg, rgba(84, 34, 138, 0.88), rgba(168, 92, 28, 0.88));
+  padding: 3px 11px; border-radius: 14px; border: 1px solid rgba(255, 224, 132, 0.75);
+  box-shadow: 0 0 14px rgba(255, 198, 92, 0.5); backdrop-filter: blur(6px);
+}
+.domainbar:empty { display: none; }
+
 /* Volumetric atmospheric sunlight / spirit light shafts */
 .godrays {
   position: absolute; inset: -10% -5% 25%; z-index: 1; pointer-events: none; opacity: 0.32;
@@ -181,58 +216,63 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 
 .arena-inner::before {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(6, 5, 11, 0.56) 0%, transparent 24%, transparent 56%, rgba(6, 5, 11, 0.84) 100%);
+  background: linear-gradient(180deg, rgba(10, 12, 24, 0.28) 0%, transparent 22%, transparent 62%, rgba(8, 7, 16, 0.56) 100%);
 }
 .arena-inner::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
-  box-shadow: inset 0 0 calc(96px * var(--ku)) rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 0 calc(56px * var(--ku)) rgba(0, 0, 0, 0.34);
 }
 .floor {
   position: absolute; left: -10%; right: -10%; bottom: 0; height: 48%; z-index: 1; pointer-events: none;
-  background: radial-gradient(ellipse 68% 54% at 50% 66%, rgba(255, 224, 156, 0.08), transparent 72%), linear-gradient(180deg, transparent, rgba(5, 4, 10, 0.45));
+  background: radial-gradient(ellipse 68% 54% at 50% 66%, rgba(255, 236, 178, 0.14), transparent 72%), linear-gradient(180deg, transparent, rgba(8, 7, 16, 0.28));
 }
 .dim { position: absolute; inset: 0; z-index: 3; background: #040309; opacity: 0; pointer-events: none; transition: opacity .24s; }
-.dim.on { opacity: 0.52; }
-.units { position: absolute; inset: 0; z-index: 2; }
+.dim.on { opacity: 0.46; }
+.livecanvas { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.units { position: absolute; inset: 0; z-index: 3; }
+.units.live-on .unit .spr { animation: none; }
+.units.live-on .unit .spr img { opacity: 0; }
+.units.live-on .unit .shadow { mix-blend-mode: multiply; opacity: 0.72; }
 .fxcanvas { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .fxcanvas.back { z-index: 1; }
+.fxcanvas3d { position: absolute; inset: 0; z-index: 4; pointer-events: none; mix-blend-mode: screen; }
 
-/* ---------- Units (Heroic 6-head fantasy proportions) ---------- */
+/* ---------- Units (2.5D Chibi Divine Proportions) ---------- */
 .unit {
-  position: absolute; width: calc(96px * var(--uk)); margin-left: calc(-48px * var(--uk));
+  position: absolute; width: calc(118px * var(--uk)); margin-left: calc(-59px * var(--uk));
   text-align: center;
 }
 .unit .spr {
   position: relative; z-index: var(--zi, 2);
   transform-origin: center bottom;
-  animation: breathe 2.2s ease-in-out var(--bob, 0s) infinite;
+  animation: breathe 2.0s ease-in-out var(--bob, 0s) infinite;
 }
 .unit .spr img, .unit .spr .ph {
-  width: calc(96px * var(--uk)); height: calc(114px * var(--uk));
+  width: calc(118px * var(--uk)); height: calc(122px * var(--uk));
   object-fit: contain; object-position: center bottom; display: block; margin: 0 auto;
-  filter: drop-shadow(0 calc(5px * var(--uk)) calc(4px * var(--uk)) rgba(0, 0, 0, 0.72));
+  filter: drop-shadow(0 calc(6px * var(--uk)) calc(5px * var(--uk)) rgba(16, 12, 24, 0.62));
   position: relative; z-index: 2;
 }
 .unit.ally.rar-SSR .spr img {
-  filter: drop-shadow(0 0 calc(7px * var(--uk)) color-mix(in srgb, var(--fc, #ffd479) 45%, transparent))
-          drop-shadow(0 calc(5px * var(--uk)) calc(4px * var(--uk)) rgba(0, 0, 0, 0.78));
+  filter: drop-shadow(0 0 calc(10px * var(--uk)) color-mix(in srgb, var(--fc, #ffd479) 62%, transparent))
+          drop-shadow(0 calc(6px * var(--uk)) calc(5px * var(--uk)) rgba(16, 12, 24, 0.68));
 }
 .unit .shadow {
-  position: absolute; left: calc(12px * var(--uk)); right: calc(12px * var(--uk)); bottom: calc(-3px * var(--uk));
-  height: calc(17px * var(--uk)); border-radius: 50%; z-index: 0;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.45) 45%, transparent 74%);
+  position: absolute; left: calc(18px * var(--uk)); right: calc(18px * var(--uk)); bottom: calc(-3px * var(--uk));
+  height: calc(18px * var(--uk)); border-radius: 50%; z-index: 0;
+  background: radial-gradient(ellipse at center, rgba(16, 12, 24, 0.68) 0%, rgba(16, 12, 24, 0.32) 48%, transparent 74%);
 }
 /* Ground Faction Aura Ring under SSR & Boss units */
 .unit .aura {
-  position: absolute; left: calc(8px * var(--uk)); right: calc(8px * var(--uk)); bottom: calc(-5px * var(--uk));
-  height: calc(22px * var(--uk)); border-radius: 50%; z-index: 1; pointer-events: none; opacity: 0;
+  position: absolute; left: calc(12px * var(--uk)); right: calc(12px * var(--uk)); bottom: calc(-5px * var(--uk));
+  height: calc(24px * var(--uk)); border-radius: 50%; z-index: 1; pointer-events: none; opacity: 0;
 }
 .unit.ally.rar-SSR .aura {
-  opacity: 0.72;
-  border: 1.5px solid color-mix(in srgb, var(--fc, #f6d58b) 75%, #fff);
-  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--fc, #f6d58b) 28%, transparent), transparent 72%);
-  box-shadow: 0 0 calc(10px * var(--uk)) color-mix(in srgb, var(--fc, #f6d58b) 55%, transparent);
-  animation: aurapulse 2.6s ease-in-out infinite alternate;
+  opacity: 0.85;
+  border: 1.5px solid color-mix(in srgb, var(--fc, #f6d58b) 85%, #fff);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--fc, #f6d58b) 34%, transparent), transparent 72%);
+  box-shadow: 0 0 calc(14px * var(--uk)) color-mix(in srgb, var(--fc, #f6d58b) 72%, transparent);
+  animation: aurapulse 2.2s ease-in-out infinite alternate;
 }
 .unit.boss .aura {
   opacity: 0.85; left: calc(14px * var(--uk)); right: calc(14px * var(--uk)); height: calc(32px * var(--uk));
@@ -241,17 +281,17 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
   box-shadow: 0 0 calc(16px * var(--uk)) rgba(255, 56, 28, 0.6);
   animation: aurapulse 1.6s ease-in-out infinite alternate;
 }
-@keyframes aurapulse { from { transform: scale(0.95); opacity: 0.55; } to { transform: scale(1.06); opacity: 0.92; } }
+@keyframes aurapulse { from { transform: scale(0.94); opacity: 0.62; } to { transform: scale(1.08); opacity: 0.96; } }
 @keyframes breathe {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  50% { transform: translateY(calc(-3px * var(--uk))) scale(1.016, 0.988); }
+  0%, 100% { transform: translateY(0) scale(1.01, 0.985); }
+  50% { transform: translateY(calc(-5px * var(--uk))) scale(0.985, 1.022); }
 }
 
 .afterimg {
-  position: absolute; width: calc(96px * var(--uk)); height: calc(114px * var(--uk));
-  margin-left: calc(-48px * var(--uk)); object-fit: contain; object-position: center bottom;
+  position: absolute; width: calc(118px * var(--uk)); height: calc(122px * var(--uk));
+  margin-left: calc(-59px * var(--uk)); object-fit: contain; object-position: center bottom;
   pointer-events: none; z-index: 3; mix-blend-mode: screen;
-  filter: brightness(1.4) drop-shadow(0 0 10px var(--fc, #ffd479));
+  filter: brightness(1.5) drop-shadow(0 0 12px var(--fc, #ffd479));
 }
 
 .unit.enemy .spr img { transform: scaleX(-1); }
@@ -322,6 +362,19 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .fx.warn { color: #ff9c6e; font-size: calc(15px * var(--ku)); }
 .fx.mark { color: #9ce6ff; font-size: calc(14.5px * var(--ku)); }
 .fx.phase { color: #ff6247; font-size: calc(22px * var(--ku)); font-family: var(--serif); }
+.fx.emote {
+  font-size: calc(13px * var(--ku)); font-weight: 800; color: #3a1218;
+  background: rgba(255, 250, 242, 0.94); border: 1.5px solid #ff6274;
+  padding: 2px 8px; border-radius: 12px 12px 12px 2px;
+  text-shadow: none; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  animation: pop-emote .72s cubic-bezier(.16, 1.25, .36, 1) forwards;
+}
+@keyframes pop-emote {
+  0% { transform: translate(-50%, 6px) scale(0.35) rotate(-10deg); opacity: 0; }
+  20% { transform: translate(-50%, -6px) scale(1.16) rotate(4deg); opacity: 1; }
+  70% { transform: translate(-50%, -14px) scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: translate(-50%, -26px) scale(0.85); opacity: 0; }
+}
 @keyframes pop-up {
   0% { transform: translate(-50%, 4px) scale(0.45); opacity: 0; }
   14% { transform: translate(-50%, -10px) scale(1.28); opacity: 1; }
@@ -501,6 +554,9 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 }
 .sk .hpb { width: 100%; height: 4px; background: rgba(0, 0, 0, 0.85); }
 .sk .hpb i { display: block; height: 100%; background: linear-gradient(90deg, #3ac77e, #8df5a4); transition: width .15s; }
+.sk .spb { width: 100%; height: 3px; background: rgba(16, 8, 28, 0.9); }
+.sk .spb i { display: block; height: 100%; background: linear-gradient(90deg, #b86eff, #ffe068); transition: width .2s; }
+.sk.ult-primed { box-shadow: 0 0 16px rgba(255, 214, 96, 0.85), 0 0 28px rgba(184, 110, 255, 0.55); border-color: #fff2a8; }
 .sk em {
   font-style: normal; font-size: max(9.5px, calc(10.5px * var(--ku))); color: var(--dim);
   padding: 2px 2px 3px; white-space: nowrap; font-family: var(--serif); letter-spacing: 0.3px;
@@ -586,6 +642,36 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
   filter: drop-shadow(0 3px 2px #240f00) drop-shadow(0 0 14px var(--fc, #f6d58b));
 }
 .cutin .cname span { font-size: 14px; font-family: var(--serif); color: #f6efe0; letter-spacing: 2px; }
+.cutin .cpantheon {
+  display: inline-block; font-style: normal; font-size: 10.5px; font-weight: 800; color: #2b1404;
+  background: linear-gradient(180deg, #fff2be, #e6a83a); padding: 1px 7px; border-radius: 8px;
+  margin-right: 6px; vertical-align: middle; letter-spacing: 0.5px;
+}
+.cutin .cquote {
+  display: block; margin-top: 4px; font-style: italic; font-size: calc(13.5px * var(--ku));
+  color: #fff2cc; font-family: var(--serif); letter-spacing: 1px;
+  text-shadow: 0 2px 6px #000, 0 0 10px var(--fc, #ffd866);
+}
+.cutin .cquote::before, .cutin .cquote::after { content: none; }
+
+/* Upgraded Pantheon UI Polish */
+.badge.b-pan { background: rgba(255, 216, 120, 0.16); color: #ffe6a0; border: 1px solid rgba(255, 216, 120, 0.42); }
+.badge.f-yao { background: rgba(255, 92, 72, 0.22); color: #ff9c8a; border: 1px solid rgba(255, 92, 72, 0.48); }
+.hs-quote { font-family: var(--serif); font-size: 12.5px; color: #ffe49e; margin-bottom: 5px; font-style: italic; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
+.skill.ult-sk {
+  background: linear-gradient(135deg, rgba(64, 34, 98, 0.65), rgba(88, 52, 20, 0.55));
+  border: 1px solid rgba(255, 216, 120, 0.55); box-shadow: inset 0 0 12px rgba(255, 200, 92, 0.16);
+}
+.skill.ult-sk b { color: #ffe680; }
+.card {
+  background: linear-gradient(165deg, rgba(30, 26, 48, 0.86), rgba(16, 14, 28, 0.92));
+  border: 1px solid rgba(240, 204, 130, 0.22);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 240, 200, 0.08);
+}
+.hero-card.rar-SSR {
+  border-color: rgba(255, 208, 102, 0.48);
+  background: linear-gradient(155deg, rgba(48, 34, 24, 0.65), rgba(22, 18, 36, 0.94));
+}
 .cutin.go { animation: cutin .68s cubic-bezier(.16, .88, .28, 1) both; }
 @keyframes cutin {
   0% { opacity: 0; transform: translateX(-70px) scale(1.04); }
@@ -735,7 +821,8 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .pickrow { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .badge { display: inline-block; font-size: 10.5px; padding: 1px 6px; border-radius: 6px; color: #16100a; margin-right: 4px; font-weight: 800; }
 .b-R { background: var(--r); } .b-SR { background: var(--sr); color: #160c24; } .b-SSR { background: linear-gradient(180deg, #ffea9f, #f0a832); }
-.f-tian { background: var(--tian); } .f-fan { background: var(--fan); } .f-xuan { background: var(--xuan); } .f-you { background: var(--you); color: #fff; } .f-yao { background: var(--yao); }
+.f-tian { background: var(--tian); } .f-fan { background: var(--fan); } .f-xuan { background: var(--xuan); } .f-you { background: var(--you); color: #fff; } .f-yao { background: var(--yao); color: #fff; }
+.b-pan { background: rgba(255, 224, 148, 0.16); color: #ffe8ad; border: 1px solid rgba(255, 212, 118, 0.48); }
 .b-role { background: rgba(255, 255, 255, 0.12); color: #e8dfd0; border: 1px solid var(--line); }
 
 /* ---------- Decluttered 征戰 Hub Cards ---------- */
@@ -866,28 +953,45 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 /* ---------- Featured Gacha Banner ---------- */
 .gacha-banner {
   padding: 0; overflow: hidden; border-color: rgba(246, 206, 112, 0.55);
-  background: radial-gradient(ellipse at 50% 20%, #3a2716 0%, #151022 65%, #0a0912 100%);
+  background: radial-gradient(ellipse at 50% 18%, #3c2918 0%, #171226 62%, #0b0913 100%);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6), 0 0 24px rgba(246, 198, 96, 0.16);
 }
 .gb-art {
-  position: relative; height: 158px; display: flex; justify-content: center; align-items: flex-end; overflow: hidden;
-  padding: 8px 6px 0;
+  position: relative; height: 148px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end; gap: 2px; padding: 10px 8px 4px; overflow: hidden;
+  background: radial-gradient(ellipse 80% 55% at 50% 92%, rgba(246, 206, 112, 0.2), transparent 72%);
 }
-.gb-art img {
-  height: 148px; width: auto; margin: 0 -18px; object-fit: contain;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+.gb-hero {
+  position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0;
 }
-.gb-art img:nth-child(2), .gb-art img:nth-child(3) { height: 158px; z-index: 2; }
+.gb-hero img {
+  max-width: 112%; max-height: 122px; width: auto; height: auto; object-fit: contain; object-position: bottom center;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--fc, #f6d58b) 35%, transparent)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+}
+.gb-hero:nth-child(2), .gb-hero:nth-child(3) { z-index: 2; }
+.gb-hero:nth-child(2) img, .gb-hero:nth-child(3) img { max-height: 136px; max-width: 122%; }
 .gb-overlay {
-  position: relative; z-index: 3; padding: 10px 12px 11px; text-align: center;
-  background: linear-gradient(180deg, transparent 0%, rgba(12, 10, 18, 0.94) 34%, #0d0b14 100%);
-  margin-top: -34px;
+  position: relative; z-index: 3; padding: 10px 12px 12px; text-align: center;
+  background: linear-gradient(180deg, rgba(16, 13, 24, 0.94) 0%, #0d0b14 100%);
+  border-top: 1px solid rgba(246, 213, 139, 0.24);
 }
-.gb-tag { font-size: 10.5px; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; }
-.gb-overlay h3 { justify-content: center; margin: 3px 0 6px; font-size: 18px; letter-spacing: 3px; }
+.gb-tag { font-size: 10.5px; color: var(--gold); letter-spacing: 1px; line-height: 1.4; opacity: 0.92; }
+.gb-overlay h3 { justify-content: center; margin: 4px 0 9px; font-size: clamp(15px, 4.2vw, 17px); letter-spacing: 1.5px; }
 .gb-overlay h3::before { display: none; }
-.gb-stats { display: flex; justify-content: center; gap: 14px; font-size: 12px; color: var(--dim); }
-.gb-stats b { color: var(--gold); font-variant-numeric: tabular-nums; }
+.gb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.gb-stat {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 5px 4px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(236, 200, 128, 0.16);
+}
+.gb-stat small { font-size: 10px; color: var(--dim); line-height: 1.2; }
+.gb-stat b { font-size: 13.5px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.pity-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--dim); margin-bottom: 4px; }
+.pity-head b { color: var(--gold); font-variant-numeric: tabular-nums; }
+.pity-soft { font-style: normal; color: var(--jade); font-weight: 700; margin-left: 4px; }
+.pool-list { display: flex; flex-direction: column; gap: 5px; margin-top: 7px; }
+.pool-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 6px; align-items: start; font-size: 11.5px; color: var(--dim); line-height: 1.48; }
+.pool-row .badge { margin-right: 0; text-align: center; }
 
 /* Gear, Pets, Codex, Prestige */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 7px; padding: 0 11px; }
@@ -1013,8 +1117,9 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
   animation: pop .38s cubic-bezier(.18, .9, .32, 1.15) both;
 }
 .pull .pr-rar { position: absolute; top: 3px; left: 3px; z-index: 2; font-size: 9px; font-weight: 900; padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.78); color: #ddd; }
-.pull .pr-art { width: 100%; aspect-ratio: 1 / 1.15; overflow: hidden; background: radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--fc, #888) 32%, #181424), #090810); }
-.pull .pr-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 10%; display: block; }
+.pull .pr-art { width: 100%; aspect-ratio: 1 / 1.08; padding: 4px; overflow: hidden; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--fc, #888) 32%, #181424), #090810); }
+.pull .pr-art img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; }
+@media (max-width: 480px) { .pulls { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .pull b { display: block; font-family: var(--serif); font-size: 10.5px; color: #fff5e0; margin-top: 3px; }
 .pull small { display: block; font-size: 9.5px; color: var(--dim); }
 .pull.SSR { border-color: var(--ssr); box-shadow: 0 0 18px rgba(255, 207, 92, 0.65); }
