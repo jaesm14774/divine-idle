@@ -53,4 +53,16 @@ describe("同戰力、不同戰術：特性真的會決定勝負", () => {
     for (const L of [56, 64, 72]) expect(winCount(g, SINGLE, L, T("front", true))).toBe(winCount(g, SINGLE, L, T("front", false)));
     void rep;
   });
+
+  it("自動斷招: silence gods (雅典娜, 奧丁, 妲己) break charges too, not only stun gods", () => {
+    const g = cases[5]!.g;
+    const SILENCE = ["h_lingui", "h_athena", "h_odin", "h_daji", "h_yunjie"];
+    let interrupts = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const b = new Battle(team(SILENCE, 64), 1, new Rng(seed), { ...g, waves: g.waves.map((x) => x.map((f) => ({ ...f, stats: { ...f.stats } }))) });
+      b.runToEnd();
+      interrupts += b.events.filter((e) => e.kind === "interrupt").length;
+    }
+    expect(interrupts).toBeGreaterThan(0);
+  });
 });

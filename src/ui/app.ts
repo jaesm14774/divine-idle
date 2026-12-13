@@ -602,7 +602,7 @@ export class App {
     const html = `${aff ? `<div class="affix"><b>本關詞條・${aff.name}</b>　${aff.desc}<small>${aff.hint}</small></div>` : ""}
       <div class="chips">${on.length ? on.map((x) => `<span class="chip2 k-${x.kind}"><b>${x.name}</b>${x.desc}</span>`).join("") : `<span class="meta">還沒有羈絆：同陣營 2 人以上，或湊特定搭檔就會啟動。</span>`}</div>
       <details><summary>全部羈絆　已啟動 ${on.length}/${all.length}</summary>${all.map((x) => `<div class="syn-row ${x.active ? "on" : ""}"><b>${x.active ? "✔ " : ""}${x.name}</b><span>${x.need}</span><small>${x.desc}</small></div>`).join("")}
-      <div class="meta">戰鬥中：點敵人＝集火；🔻破綻＝被定住、破甲或灼燒的單位，被打多 20%（敵我皆然，我方被灼燒時也一樣，所以要準備淨化）；⚠蓄力中的術士與魔王，用眩暈可以打斷。</div></details>`;
+      <div class="meta">戰鬥中：點敵人＝集火；🔻破綻＝被定住、破甲或灼燒的單位，被打多 20%（敵我皆然，我方被灼燒時也一樣，所以要準備淨化）；⚠蓄力中的術士與魔王，用眩暈或沉默可以打斷。</div></details>`;
     if (box.dataset.h === html) return;
     const open = box.querySelector("details")?.open ?? false;
     box.dataset.h = html; box.innerHTML = html; this.synHtml = html;

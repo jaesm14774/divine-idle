@@ -50,15 +50,15 @@ export function growthAdvice(s: GameState, max = 3): GrowthTip[] {
 }
 
 /** a tool the team can bring against a monster trait */
-export type Tool = "aoe" | "dot" | "cleanse" | "stun" | "shield" | "back";
+export type Tool = "aoe" | "dot" | "cleanse" | "stun" | "silence" | "shield" | "back";
 export const TOOL_NAME: Record<Tool, string> = {
-  aoe: "範圍技能", dot: "灼燒", cleanse: "淨化", stun: "眩暈", shield: "護盾", back: "打後排",
+  aoe: "範圍技能", dot: "灼燒", cleanse: "淨化", stun: "眩暈", silence: "沉默", shield: "護盾", back: "打後排",
 };
 /** which tools answer which trait (any one of them is enough); traits without an entry are solved by tactics alone */
 export const TRAIT_TOOLS: Partial<Record<TraitId, Tool[]>> = {
   pack: ["aoe"], ironhide: ["dot"], mend: ["back"], decoy: ["aoe"], thorns: ["dot", "shield"],
   silence: ["back"], poison: ["cleanse", "shield"], dodge: ["aoe", "dot"], revive: ["dot"],
-  curse: ["cleanse"], guard: ["back"], split: ["aoe"], frenzy: ["stun", "shield"], gaze: ["stun"],
+  curse: ["cleanse"], guard: ["back"], split: ["aoe"], frenzy: ["stun", "shield"], gaze: ["stun", "silence"],
 };
 
 /** the tools one hero brings, read from its active skill and personal ultimate */
@@ -73,6 +73,7 @@ export function heroTools(heroId: string): Set<Tool> {
       if (e.type === "dot" || e.type === "detonate") out.add("dot");
       if (e.type === "cleanse") out.add("cleanse");
       if (e.type === "stun") out.add("stun");
+      if (e.type === "silence") out.add("silence");
       if (e.type === "shield") out.add("shield");
       if ("target" in e && e.target === "enemy_back") out.add("back");
     }

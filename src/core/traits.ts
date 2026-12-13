@@ -25,7 +25,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   split: { id: "split", name: "分裂", desc: "倒下時分裂成兩團小雲霧（35% 生命）。", counter: "用範圍技能，或把它留到最後一個殺。" },
   devour: { id: "devour", name: "吞噬", desc: "場上每有一隻怪倒下，自己攻擊 +15%（最多疊 5 次）。", counter: "先殺混沌影，別讓它越吃越強。" },
   frenzy: { id: "frenzy", name: "狂怒", desc: "血量低於 40% 時，攻擊 +50%、速度 +30%。", counter: "用眩暈壓制，或一口氣爆發把它打穿；開盾撐過狂怒期。" },
-  gaze: { id: "gaze", name: "凝視", desc: "蓄力 2 秒後，眩暈一名神明 2.5 秒；眩暈可打斷。", counter: "用眩暈打斷它，或先殺魔瞳（後排）。" },
+  gaze: { id: "gaze", name: "凝視", desc: "蓄力 2 秒後，眩暈一名神明 2.5 秒；眩暈或沉默可打斷。", counter: "用眩暈或沉默打斷它，或先殺魔瞳（後排）。" },
 };
 
 /** which monster has which trait */
