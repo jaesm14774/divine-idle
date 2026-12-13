@@ -37,7 +37,7 @@ export function createState(seed: number, now: number): GameState {
     gear: [], equipped: {}, nextGearUid: 1,
     pets: {}, activePet: null, mounts: {},
     gacha: { sinceSSR: 0, sinceSR: 0, total: 0 },
-    prestige: { count: 0, talents: {}, daoSpent: 0 },
+    prestige: { count: 0, talents: {}, daoSpent: 0, best: 0 },
     quick: { day: dayKey(now), used: 0, lastAt: -1e15 },
     stats: { kills: 0, bossKills: 0 },
     tower: { best: 0 },
@@ -340,12 +340,22 @@ export function levelUpMount(s: GameState, id: string): Result<number> {
 
 // ---------------- prestige 輪迴 ----------------
 export const canPrestige = (s: GameState) => s.cleared >= B.prestigeMinStage;
-export const pendingDao = (s: GameState) => (canPrestige(s) ? B.daoGain(s.cleared) : 0);
+/** 道果 a rebirth would pay now: only the part of this run beyond the best stage of every earlier rebirth */
+export const pendingDao = (s: GameState) => (canPrestige(s) ? Math.max(0, B.daoTotal(s.cleared) - B.daoTotal(s.prestige.best)) : 0);
+/** the first stage whose clear makes a rebirth pay at least one 道果 */
+export function daoNextStage(s: GameState): number {
+  const want = B.daoTotal(s.prestige.best) + 1;
+  let c = Math.max(B.prestigeMinStage, s.prestige.best + 1);
+  while (B.daoTotal(c) < want && c < 1e6) c++;
+  return c;
+}
 
 export function prestige(s: GameState): Result<number> {
   if (!canPrestige(s)) return fail(`需先通關第 ${B.prestigeMinStage} 關`);
   const gain = pendingDao(s);
+  if (gain <= 0) return fail(`這一世還沒超過上次輪迴的第 ${s.prestige.best} 關，輪迴結不出新道果（通關第 ${daoNextStage(s)} 關起才有）`);
   s.dao += gain;
+  s.prestige.best = Math.max(s.prestige.best, s.cleared);
   s.prestige.count++;
   s.gold = 100; s.stage = 1; s.cleared = 0; s.autoPush = true;
   // a 奇遇 buff counts cleared stages, which just went back to 0: drop it so it cannot last a whole new life

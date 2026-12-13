@@ -3,7 +3,7 @@ import { Battle } from "../src/core/battle";
 import { B } from "../src/core/balance";
 import { HEROES } from "../src/core/data";
 import {
-  applyOffline, claimQuick, createState, levelUpHero, mergeGear, pendingDao, prestige,
+  applyOffline, claimQuick, createState, levelUpHero, mergeGear, pendingDao, daoNextStage, prestige,
   pullChances, rankUpHero, summon, addGear, equipGear, smeltGear, buyTalent, challengeNext, afterBattle,
 } from "../src/core/game";
 import { offlineCapHours } from "../src/core/formulas";
@@ -149,6 +149,25 @@ describe("Prestige", () => {
     expect(s.heroes.h_puti!.level).toBe(1);
     expect(s.maxCleared).toBe(60);
   });
+  it("only progress past the rebirth record pays: farming the same stage again pays nothing, pushing further pays the difference", () => {
+    const s = createState(1, 0);
+    s.cleared = s.maxCleared = 150;
+    const first = pendingDao(s);
+    expect(first).toBe(B.daoTotal(150));
+    expect(prestige(s).ok).toBe(true);
+    expect(s.prestige.best).toBe(150);
+    s.cleared = 150;
+    expect(pendingDao(s)).toBe(0);
+    const r = prestige(s);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.msg).toMatch(/第 150 關/);
+    expect(s.cleared).toBe(150); // nothing was reset
+    s.cleared = 180;
+    expect(pendingDao(s)).toBe(B.daoTotal(180) - B.daoTotal(150));
+    expect(prestige(s).ok).toBe(true);
+    expect(s.dao).toBe(B.daoTotal(180)); // two rebirths pay exactly what one rebirth at the record would
+    expect(daoNextStage(s)).toBeGreaterThan(180);
+  });
   it("User spending dao on a talent raises its level and cannot overspend", () => {
     const s = createState(1, 0); s.dao = 1;
     expect(buyTalent(s, "t_atk").ok).toBe(true);
@@ -198,5 +217,19 @@ describe("Battle and session", () => {
     const b = new Session(store, () => now, 1);
     expect(b.state.cleared).toBe(cleared);
     expect(b.offlineReward).not.toBeNull();
+  });
+});
+
+describe("rebirth record in old saves", () => {
+  it("a save from before the record gets the stage whose record is worth all the 道果 it ever earned", async () => {
+    const { normalize } = await import("../src/core/save");
+    const old = createState(1, 0) as unknown as Record<string, unknown>;
+    const p = old.prestige as Record<string, unknown>; delete p.best;
+    old.dao = 100; p.daoSpent = 58;
+    const s = normalize(JSON.parse(JSON.stringify(old)), 0);
+    expect(B.daoTotal(s.prestige.best)).toBeLessThanOrEqual(158);
+    expect(B.daoTotal(s.prestige.best + 1)).toBeGreaterThan(158);
+    const fresh = normalize(JSON.parse(JSON.stringify(createState(1, 0))), 0);
+    expect(fresh.prestige.best).toBe(0);
   });
 });

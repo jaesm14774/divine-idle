@@ -97,6 +97,18 @@ describe("UI smoke run", () => {
     rf!.click(); vi.advanceTimersByTime(50); app.render();
     expect(se.state.heroes[hid]!.star * 1000 + se.state.heroes[hid]!.shards).toBeGreaterThan(sh0);
     expect(se.state.dew).toBeLessThan(50_000);
+    // 輪迴: only progress past the rebirth record pays, and the panel says how much now and ten stages later
+    se.state.prestige.best = 120; se.state.cleared = 150;
+    (document.querySelector('[data-act="tab"][data-id="archive"]') as HTMLElement | null)?.click(); app.render();
+    (document.querySelector('[data-act="archivesub"][data-id="prestige"]') as HTMLElement | null)?.click(); app.render();
+    const pane = document.body.textContent ?? "";
+    expect(pane).toContain("超過輪迴紀錄（第 120 關）");
+    expect(pane).toContain("再推 10 關（第 160 關）");
+    const pb = document.querySelector<HTMLButtonElement>('[data-act="prestige"]')!;
+    expect(pb.disabled).toBe(false);
+    se.state.cleared = 110; (document.querySelector('[data-act="archivesub"][data-id="prestige"]') as HTMLElement | null)?.click(); app.render();
+    expect(document.body.textContent).toContain("通關第 121 關起輪迴才有道果");
+    expect(document.querySelector<HTMLButtonElement>('[data-act="prestige"]')!.disabled).toBe(true);
     console.error = origErr;
     console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);
     expect(errors).toEqual([]);

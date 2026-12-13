@@ -96,7 +96,7 @@ export function runHours(se: Session, hours: number, turnEverySec = 300, prestig
     const stalled = prestigeAt < 0 && i - lastGain >= (-prestigeAt * 3600) / turnEverySec;
     if (prestigeAt && canPrestige(se.state) && (prestigeAt > 0 ? se.state.cleared >= prestigeAt : stalled)) {
       runBest = 0; lastGain = i;
-      prestige(se.state); prestiges++;
+      if (prestige(se.state).ok) prestiges++;
       for (const t of ["t_atk", "t_hp", "t_gold"]) while (buyTalent(se.state, t).ok) {/* */}
       se.restartBattle();
     }

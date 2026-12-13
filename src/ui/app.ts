@@ -17,7 +17,7 @@ import {
 } from "../core/data";
 import {
   autoEquip, buyTalent, canPrestige, challengeNext, claimQuick, equipGear, levelCap, levelUpHero,
-  levelUpMount, levelUpPet, mergeGear, pendingDao, prestige, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
+  levelUpMount, levelUpPet, mergeGear, pendingDao, daoNextStage, prestige, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
   quickMax, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
   type IdleReward, type PullResult,
 } from "../core/game";
@@ -476,6 +476,16 @@ export class App {
     const s = this.se.state;
     return [stage, s.maxCleared, s.team.join(","), s.formation, s.tactic.focus, Math.floor(teamPower(s))].join("|");
   }
+  /** 輪迴 pays only for progress past the rebirth record, so the line says how much now, and how much ten stages later: the timing is the choice */
+  private daoLine(s: Session["state"]): string {
+    const rec = s.prestige.best, now = pendingDao(s);
+    const at = (c: number) => Math.max(0, B.daoTotal(c) - B.daoTotal(rec));
+    const head = rec > 0 ? `只有超過輪迴紀錄（第 ${rec} 關）的進度才結出道果。` : `通關越遠，輪迴結出的道果越多。`;
+    if (!canPrestige(s)) return head;
+    if (now <= 0) return `${head}這一世通關到第 ${s.cleared} 關，還沒超過紀錄；通關第 ${daoNextStage(s)} 關起輪迴才有道果。`;
+    return `${head}現在輪迴可得 <b style="color:var(--gold)">${now}</b> 道果；再推 10 關（第 ${s.cleared + 10} 關）可得 ${at(s.cleared + 10)}。早輪迴變強得快，晚輪迴一次拿得多。`;
+  }
+
   private planFor(stage: number): PlanAdvice | null {
     return this.plan && this.plan.key === this.planKey(stage) ? this.plan : null;
   }
@@ -837,8 +847,9 @@ export class App {
       <div class="mode-hero" style="background-image:url('${art("ui", "logo")}')"><span>破境飛昇・永久道果</span><h3>輪迴・渡劫重修</h3></div>
       <div style="padding:10px 12px 12px">
       <div class="meta">通關第 ${B.prestigeMinStage} 關後可輪迴：保留神明、星級、法器、神獸與坐騎，獲得道果強化永久「天命」。<br>
-      道果之力：全隊攻血靈石 +${(daoPower(s) * 100).toFixed(0)}% ・ 輪迴可得 <b style="color:var(--gold)">${pendingDao(s)}</b> 道果（已輪迴 ${s.prestige.count} 次）。</div>
-      <div class="bar"><button class="primary grow" data-act="prestige" ${canPrestige(s) ? "" : "disabled"}>輪迴重修</button></div></div></div>
+      道果之力：全隊攻血靈石 +${(daoPower(s) * 100).toFixed(0)}% ・ 已輪迴 ${s.prestige.count} 次。</div>
+      <div class="meta">${this.daoLine(s)}</div>
+      <div class="bar"><button class="primary grow" data-act="prestige" ${canPrestige(s) && pendingDao(s) > 0 ? "" : "disabled"}>輪迴重修${pendingDao(s) > 0 ? `（+${pendingDao(s)} 道果）` : ""}</button></div></div></div>
       <div class="card"><h3>天命（持有道果 ${s.dao}）</h3><div class="bar"><button class="primary grow" data-act="talentall" ${s.dao < 1 ? "disabled" : ""}>⚡ 一鍵購買天命（輪流升級）</button></div>${talents}</div>
       <div class="card"><h3>離線收益</h3><div class="meta">離線上限 ${offlineCapHours(s)} 小時，效率 ${B.offlineEfficiency * 100}%。每小時約：靈石 ${fmt(rate.gold)}、仙露 ${rate.dew}、天命符 ${rate.ticket.toFixed(1)}、法器 ${rate.gear} 件。快速巡遊一次 = ${B.quickClaimHours} 小時（以 100% 效率結算，不受離線效率影響；每日 ${quickMax(s, this.clock())} 次）。</div></div>`;
   }

@@ -86,7 +86,9 @@ export const B = {
   prestigeMinStage: 30,
   /** 仙露煉魂: late-game dew sink. Owned gods buy their own 魂魄碎片 with 仙露 once the account has cleared this stage */
   refineOpenStage: 120, refineDewPerShard: { R: 80, SR: 200, SSR: 400 } as Record<string, number>, refineBatch: 10, refineStarStep: 0.5, // price x (1 + 0.5 x current star): the last stars cost three times the first
-  daoGain: (cleared: number) => Math.floor(Math.pow(cleared / 15, 1.6)),
+  /** all the 道果 a rebirth record is worth: a rebirth pays daoTotal(cleared) - daoTotal(best stage of any earlier rebirth),
+   *  so only a new record grows 道果, and farming the same stage over and over pays nothing (see game.ts pendingDao) */
+  daoTotal: (cleared: number) => Math.floor(Math.pow(Math.max(0, cleared) / 15, 2.2)),
   enemyBossSkill: { cd: 8, coef: 1.0 },   // 魔威: boss AoE
   enemyCasterSkill: { cd: 10, coef: 0.7 }, // 邪咒: caster AoE
   enemyMovePower: 2.0, // 妖物招式 (src/core/enemy-moves.ts): one cast replaces a basic attack, so it must hit harder than one

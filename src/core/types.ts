@@ -100,7 +100,8 @@ export interface GameState {
   activePet: string | null;
   mounts: Record<string, { level: number }>;
   gacha: { sinceSSR: number; sinceSR: number; total: number };
-  prestige: { count: number; talents: Record<string, number>; daoSpent: number };
+  /** best: the highest stage cleared at the moment of any rebirth (the record a new rebirth must beat to pay 道果) */
+  prestige: { count: number; talents: Record<string, number>; daoSpent: number; best: number };
   quick: { day: number; used: number; lastAt: number };
   stats: { kills: number; bossKills: number };
   tower: { best: number };
