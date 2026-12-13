@@ -360,17 +360,42 @@ export function applyBestGodsIfStronger(s: GameState): { changed: boolean; msg: 
   const before = teamPower(s);
   const c = structuredClone(s);
   const r = applyBestGods(c);
-  if (!r.ok || !r.changed || teamPower(c) <= before) return { changed: false, msg: "還不夠強，先不換上場" };
+  if (!r.ok || !r.changed || teamPower(c) <= before || !fightsBetter(s, c.team)) return { changed: false, msg: "還不夠強，先不換上場" };
   s.team = c.team; s.equipped = c.equipped;
   return { changed: true, msg: r.msg };
 }
 
-/** 傳功 then the stronger-gods check, on a copy: true when the god would really take a seat */
-export function catchUpFields(s: GameState, id: string): boolean {
+/** a line-up does at least as well as the fielded one in real fights at the next stage (ninth playtest: the power score put
+ *  雷神・索爾 in and took a 10/12 wall to 0/12); `strict` asks for clearly better */
+export function fightsBetter(s: GameState, team: Team, strict = false): boolean {
+  const stage = s.cleared + 1;
+  const a = trial(s, s.team, stage, SIM_SEEDS), b = trial(s, team, stage, SIM_SEEDS);
+  return strict ? b.wins > a.wins || (b.wins === a.wins && b.score > a.score + 0.05) : b.score >= a.score;
+}
+
+/** 傳功 on a copy, then the seat (if any) where the god does best in real fights at the next stage, when that beats the
+ *  line-up now: the line-up to field, or null (ninth playtest: the power score said 「贏不過」 for 孫悟空, who took a 0/24 wall to 7/24) */
+export function catchUpSeat(s: GameState, id: string): Team | null {
   const c = structuredClone(s);
-  if (!catchUpHero(c, id).ok) return false;
-  applyBestGodsIfStronger(c);
-  return c.team.includes(id);
+  if (!catchUpHero(c, id).ok && !(c.heroes[id] && c.heroes[id]!.level > 1)) return null;
+  if (c.team.includes(id)) return null;
+  const stage = c.cleared + 1;
+  const base = trial(c, c.team, stage, CHECK_SEEDS);
+  let best: { team: Team; wins: number; score: number } | null = null;
+  const slots = c.team.map((x, i) => [x, i] as const);
+  const empty = slots.find(([x]) => !x);
+  for (const [x, i] of empty ? [empty] : slots) {
+    const t = [...c.team]; t[i] = id;
+    const r = trial(c, t, stage, CHECK_SEEDS);
+    if (!best || r.score > best.score) best = { team: t, ...r };
+  }
+  if (!best) return null;
+  return best.wins > base.wins || (best.wins === base.wins && best.score > base.score + 0.05) ? best.team : null;
+}
+
+/** 傳功 then a real-fight check, on a copy: true when the god would really take a seat */
+export function catchUpFields(s: GameState, id: string): boolean {
+  return catchUpSeat(s, id) !== null;
 }
 
 /** 一鍵最佳陣容: the gods, the formation and the focus that do best at the wall stage in real fights; the message names every change */
