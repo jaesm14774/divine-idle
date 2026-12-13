@@ -28,7 +28,8 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
-import { applyBestTeam, previewBestTeam } from "../core/autoteam";
+import { applyBestGods, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
+import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
 import { TAB_UNLOCK, lockReason, nextUnlock, tabUnlocked } from "../core/unlocks";
@@ -425,7 +426,7 @@ export class App {
     const r = this.se.lastReport;
     // farming below the wall: keep the wall's report, not the easy win's, so the advice does not vanish
     if (wall && (!r || r.stage < wall.stage)) {
-      return `<details class="card report lost"><summary><span class="rp-k">卡關</span><span class="rp-h">卡在第 ${wall.stage} 關・上次撐了 ${wall.time}s，停在第 ${wall.wave}/${wall.waves} 波</span><i class="chev">▾</i></summary>
+      return `<details class="card report lost" ${this.planFor(wall.stage) ? "open" : ""}><summary><span class="rp-k">卡關</span><span class="rp-h">卡在第 ${wall.stage} 關・上次撐了 ${wall.time}s，停在第 ${wall.wave}/${wall.waves} 波</span><i class="chev">▾</i></summary>
         ${this.se.state.autoPush ? "" : `<div class="bar"><button class="gold small" data-act="auto">開自動推關，再挑戰第 ${wall.stage} 關</button></div>`}
         ${this.stuckAdvice(wall.stage)}</details>`;
     }
@@ -463,8 +464,32 @@ export class App {
       const alt = c.bench.length ? `仙班裡 ${esc(c.bench.join("、"))} 有，可換上場` : "仙班裡還沒有人有，先靠戰術與養成";
       return `<div class="miss"><b>${esc(c.trait)}</b>　缺${need}：${alt}${fix}</div>`;
     }).join("");
-    return `<div class="stuck"><div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
+    return `<div class="stuck">${this.planHtml(stage)}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
       ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}</div>` : ""}</div>`;
+  }
+
+  /** 模擬找打法: the last result, while the stage, line-up, formation, focus and power it was found for still hold */
+  private plan: (PlanAdvice & { key: string }) | null = null;
+  private planKey(stage: number): string {
+    const s = this.se.state;
+    return [stage, s.maxCleared, s.team.join(","), s.formation, s.tactic.focus, Math.floor(teamPower(s))].join("|");
+  }
+  private planFor(stage: number): PlanAdvice | null {
+    return this.plan && this.plan.key === this.planKey(stage) ? this.plan : null;
+  }
+  private planHtml(stage: number): string {
+    const s = this.se.state;
+    if (stage !== s.maxCleared + 1) return "";
+    const p = this.planFor(stage);
+    if (!p) return `<div class="plan"><button class="small" data-act="simplan">🔍 模擬找打法</button><small>用真的戰鬥試遍陣容、陣法和戰術，找最可能贏的組合</small></div>`;
+    const ch = planChanges(s, p.best);
+    const n = p.now.tries, a = p.now.wins, b = p.best.wins;
+    const apply = `<button class="gold small" data-act="applyplan">套用</button>`;
+    if (!ch.length) return `<div class="plan"><b>目前就是模擬出來最好的打法</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? "差的是戰力，先做下面的養成。" : a >= (n * 3) / 4 ? "再挑戰一次多半就過。" : ""}</div>`;
+    const what = esc(ch.join("，"));
+    if (b > a) return `<div class="plan"><b>${what}</b><span class="up">模擬 ${n} 場：贏 ${a} 場 → ${b} 場</span>${apply}</div>`;
+    if (b === 0) return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場都還贏不了，但能打得更遠。差的主要是戰力，先做下面的養成。</span>${apply}</div>`;
+    return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場一樣贏 ${b} 場，但剩血更多、打得更快</span>${apply}</div>`;
   }
 
   /** Combined, clean, scannable stage intel + tactical focus card (no wall of prose!) */
@@ -863,11 +888,12 @@ export class App {
   }
 
   private fmApply(change: () => { ok: boolean; msg?: string }, okMsg?: string): void {
-    const before = this.se.state.team.join("|");
+    const key = () => { const s = this.se.state; return [s.team.join("|"), s.formation, s.tactic.focus].join("#"); };
+    const before = key();
     const r = change();
     if (!r.ok) { this.toast((r as { msg: string }).msg); return; }
     this.fmSel = null;
-    if (this.se.state.team.join("|") === before) { this.renderPanel(); return; }
+    if (key() === before) { this.renderPanel(); return; }
     if (okMsg) this.toast(okMsg);
     if (this.se.challenge) this.toast("挑戰進行中：新站位從下一場開始生效");
     this.se.restartBattle(); this.afterAct();
@@ -992,7 +1018,21 @@ export class App {
       case "growall": this.bulk("全部神明一鍵升級", growHeroes(s, "all")); break;
       case "growhero": this.bulk("一鍵養成", growHero(s, id)); break;
       case "catchup": this.bulk("傳功", catchUpHero(s, id)); break;
-      case "catchupfield": { const r = catchUpHero(s, id); this.closeModal(); if (r.ok) { const b = applyBestTeam(s); this.toast(`${r.lines[0]}；${b.ok ? b.msg : ""}`); this.se.save(); this.afterAct(); } else this.toast(r.lines[0] ?? "資源不足"); break; }
+      case "bestgods": { this.closeModal(); let m = ""; this.fmApply(() => { const r = applyBestGods(s); m = r.msg; return r; }); if (m) this.toast(m); break; }
+      case "simplan": {
+        if (t instanceof HTMLButtonElement) { t.disabled = true; t.textContent = "模擬中…"; }
+        const stage = s.maxCleared + 1;
+        // about half a second of fights: let the button repaint first
+        setTimeout(() => { this.plan = { ...bestPlan(this.se.state), key: this.planKey(stage) }; this.renderPanel(); }, 30);
+        break;
+      }
+      case "applyplan": {
+        const p = this.planFor(s.maxCleared + 1);
+        if (!p) { this.renderPanel(); break; }
+        let m = ""; this.fmApply(() => { const r = applyPlan(s, p.best); m = r.msg; return r; }); if (m) this.toast(m);
+        break;
+      }
+      case "catchupfield": { const r = catchUpHero(s, id); this.closeModal(); if (r.ok) { const b = applyBestGods(s); this.toast(`${r.lines[0]}；${b.ok ? b.msg : ""}`); this.se.save(); this.afterAct(); } else this.toast(r.lines[0] ?? "資源不足"); break; }
       case "pullall": {
         const { report, results } = summonAll(s, this.se.rng);
         if (!report.ok) { this.toast(report.lines[0] ?? "天命符不足"); break; }
@@ -1113,7 +1153,7 @@ export class App {
     }
     // name every god the button swaps, not only the new one
     const nm = (ids: string[]) => ids.map((id) => heroById.get(id)?.name ?? id).join("、");
-    return `<div class="pull-hint">✦ 最佳陣容會換上 ${esc(nm(c.added))}${c.removed.length ? `，換下 ${esc(nm(c.removed))}` : ""}<button class="gold small" data-act="bestteam">換上</button></div>`;
+    return `<div class="pull-hint">✦ 最佳陣容會換上 ${esc(nm(c.added))}${c.removed.length ? `，換下 ${esc(nm(c.removed))}` : ""}<button class="gold small" data-act="bestgods">換上</button></div>`;
   }
 
   // ---------------------------------------------------------------- modals
