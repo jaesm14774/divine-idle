@@ -27,6 +27,7 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
+import { dailyAgenda } from "../core/agenda";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
   GROW_POLICY_NAME, buyTalents, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
@@ -329,6 +330,7 @@ export class App {
           <button class="gold grow" data-act="oneclickdaily">☀ 一鍵日常</button>
         </div>
       </div>
+      ${this.agendaCard()}
       ${this.battleTacticsCard()}
       ${this.reportCard()}
       ${bossHtml}
@@ -338,6 +340,16 @@ export class App {
         <div class="syn" id="syn"></div>
       </div>
       <div class="log" id="log"></div>`;
+  }
+
+  /** 今日行程: one line of what is still worth doing today, each item one tap away */
+  private agendaCard(): string {
+    const a = dailyAgenda(this.se.state, this.clock());
+    const pct = Math.min(100, Math.round((a.points / a.maxPoints) * 100));
+    const chips = a.items.map((it) => `<button class="ag-chip" data-act="agenda" data-id="${it.panel ?? it.key}"><b>${it.label}</b>${it.left}</button>`).join("");
+    const collect = a.collect ? `<button class="ag-chip hot" data-act="oneclickdaily"><b>☀ 可領</b>一鍵日常</button>` : "";
+    const body = chips || collect ? `${collect}${chips}` : `<span class="meta">今天的日常都做完了，放著刷關就好。</span>`;
+    return `<div class="card agenda"><div class="ag-head"><b>今日行程</b><span class="ag-pts">活躍 ${a.points}/${a.maxPoints}</span><span class="ag-bar"><i style="width:${pct}%"></i></span></div><div class="ag-row">${body}</div></div>`;
   }
 
   /** 戰報: who dealt / took / healed what in the last finished stage fight; opens by itself after a loss */
@@ -838,6 +850,10 @@ export class App {
       case "autocast": this.se.autoCast = !this.se.autoCast; this.se.battle.autoCast = this.se.autoCast; this.hudBattleBar(); break;
       case "fx": this.view.effects = !this.view.effects; this.hudBattleBar(); break;
       case "auto": s.autoPush = !s.autoPush; if (s.autoPush && s.stage <= s.cleared) { challengeNext(s); this.se.restartBattle(); } this.afterAct(); break;
+      case "agenda": {
+        if (id === "summon") { this.setTab("summon"); break; }
+        this.ps.sub = id as PanelState["sub"]; this.setTab("mode"); break;
+      }
       case "challenge": challengeNext(s); this.se.restartBattle(); this.afterAct(); break; // afterAct redraws the puzzle card for the new stage
       case "quick": {
         const r = claimQuick(s, this.clock(), this.se.rng);
@@ -1022,7 +1038,11 @@ export class App {
   }
 
   private showOffline(r: IdleReward, title: string): void {
-    this.modal(`<h2>${title}</h2><div class="meta">${fmtTime(r.seconds)}的收益${r.capped ? "（已達離線上限）" : ""}</div>
+    // say how the number was made: time away, the cap, the efficiency, what was not counted, and how to raise the cap
+    const how = r.away !== undefined && r.capHours !== undefined
+      ? `<div class="offhow">離開 ${fmtTime(r.away)}，計入 ${fmtTime(r.seconds)}（上限 ${r.capHours} 小時）・離線效率 ${Math.round((r.efficiency ?? 1) * 100)}%${r.capped ? `<br><span class="warn">超出上限的 ${fmtTime(r.away - r.seconds)} 沒有收益。</span>提高上限：典藏 › 輪迴天命裡的「久坐參禪」（每級 +1 小時），或 VIP／終身卡。快速巡遊是 100% 效率。` : ""}</div>`
+      : "";
+    this.modal(`<h2>${title}</h2><div class="meta">${fmtTime(r.seconds)}的收益${r.capped ? "（已達離線上限）" : ""}</div>${how}
       <div class="kv" style="font-size:15px;margin:10px 0"><span>靈石 +${fmt(r.gold)}</span><span>仙露 +${fmt(r.dew)}</span><span>天命符 +${r.ticket}</span><span>法器 ×${r.gear}</span></div>
       ${r.smelted ? `<div class="meta">背包已滿，多餘法器分解得 ${fmt(r.smelted)} 靈石。</div>` : ""}`);
     this.afterAct();
