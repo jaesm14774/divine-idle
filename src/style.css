@@ -998,6 +998,7 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .squad-card { padding: 10px 11px; }
 .sq-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
 .sq-head h3 { margin: 0; }
+.sq-head .gold { margin-left: auto; margin-right: 6px; }
 .slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .slot {
   position: relative; background: rgba(12, 10, 18, 0.8); border: 1.5px solid var(--line);
@@ -1228,6 +1229,7 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .pulls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin: 12px 0; }
 .pulls.single { display: flex; justify-content: center; }
 .pulls.single .pull { width: 156px; font-size: 12px; padding-bottom: 7px; }
+.pull-hint { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 210, 110, .12); border: 1px solid rgba(255, 210, 110, .45); font-size: 13px; }
 .pulls.single .pull b { font-size: 14px; }
 .pull {
   position: relative; border: 1.5px solid var(--line2); border-radius: 10px; overflow: hidden;

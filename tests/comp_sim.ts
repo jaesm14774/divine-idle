@@ -11,6 +11,7 @@ const teams: Record<string, string[]> = {
   "坦+補+3輸出": ["h_athena", "h_yujian", "h_nezha", "h_zeus", "h_guanyin"],
   "坦+2補+2輸出": ["h_athena", "h_nezha", "h_zeus", "h_guanyin", "h_yaochi"],
   "坦+控+補+2輸出": ["h_athena", "h_nezha", "h_zeus", "h_laojun", "h_guanyin"],
+  "坦+控+3混合補": ["h_athena", "h_guanyin", "h_mazu", "h_amaterasu", "h_laojun"],
 };
 for (const [name, ids] of Object.entries(teams)) {
   let wins = 0, hp = 0, tsum = 0;
