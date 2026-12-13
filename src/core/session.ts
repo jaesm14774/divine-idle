@@ -1,4 +1,5 @@
 import { Battle, type BEvent } from "./battle";
+import { battleReport, type BattleReport } from "./report";
 import { enemyById } from "./data";
 import {
   afterBattle, applyOffline, createState, onKill, onStageWin, syncUnlocks,
@@ -41,6 +42,8 @@ export class Session {
   challenge: Challenge | null = null;
   private dayCheckAt = 0;
   lastClear: ClearReward | null = null;
+  /** 戰報 of the last finished campaign stage fight (not saved) */
+  lastReport: (BattleReport & { stage: number }) | null = null;
   ev: SessionEvents = {};
 
   constructor(private store: SaveStore, private clock: () => number, seed = 20261114) {
@@ -149,6 +152,7 @@ export class Session {
         maybeTriggerAdventure(this.state, this.clock(), new Rng((this.state.maxCleared * 2654435761 ^ this.state.adventure.made * 97 ^ 0x517cc1b7) >>> 0));
       }
       this.lastClear = reward;
+      this.lastReport = { ...battleReport(b), stage: b.stage };
       afterBattle(this.state, won);
       this.ev.onStageEnd?.(won, b.stage, reward);
       this.restartBattle();
