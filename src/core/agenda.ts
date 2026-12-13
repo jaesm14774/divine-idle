@@ -2,6 +2,7 @@
 // Idle-game players on the forums ask for two things here: a single place that shows what is left (instead of red dots
 // on a dozen entrances), and no hidden daily rules. Everything below is read from the same counters the modes use.
 // Pure: it works on a copy where a mode's own helper would roll the day forward.
+import { tabUnlocked } from "./unlocks";
 import { B } from "./balance";
 import { oneClickDaily } from "./bulk";
 import { quickClaimsLeft, quickUnlocked } from "./game";
@@ -39,18 +40,19 @@ const taskLeft = (s: GameState, id: string): number => {
 export function dailyAgenda(s: GameState, now: number): Agenda {
   const c = structuredClone(s); // the mode helpers roll the day forward on read; never on the real state from here
   const items: AgendaItem[] = [];
-  if (wbUnlocked(c)) {
+  const trial = tabUnlocked(c, "trial"); // the chips open 歷練 pages: list none while that tab is still closed
+  if (trial && wbUnlocked(c)) {
     const n = wbAttemptsLeft(c, now);
     if (n > 0) items.push({ key: "boss", label: "世界王", left: `${n} 次`, panel: "boss" });
   }
   const tower = taskLeft(c, "tower");
-  if (tower > 0) items.push({ key: "tower", label: "試煉之塔", left: `再 ${tower} 次`, panel: "tower" });
+  if (trial && tower > 0) items.push({ key: "tower", label: "試煉之塔", left: `再 ${tower} 次`, panel: "tower" });
   const dg = taskLeft(c, "dungeon");
   const dgEntries = B.dungeons.reduce((a, d) => a + entriesLeft(c, d.id), 0);
-  if (dg > 0 && dgEntries > 0) items.push({ key: "dungeon", label: "副本", left: `再 ${Math.min(dg, dgEntries)} 次`, panel: "dungeon" });
+  if (trial && dg > 0 && dgEntries > 0) items.push({ key: "dungeon", label: "副本", left: `再 ${Math.min(dg, dgEntries)} 次`, panel: "dungeon" });
   const ar = Math.min(taskLeft(c, "arena"), ticketsLeft(c));
-  if (ar > 0) items.push({ key: "arena", label: "競技場", left: `再 ${ar} 次`, panel: "arena" });
-  if (taskLeft(c, "summon") > 0) items.push({ key: "summon", label: "祈願", left: "1 次", panel: null });
+  if (trial && ar > 0) items.push({ key: "arena", label: "競技場", left: `再 ${ar} 次`, panel: "arena" });
+  if (tabUnlocked(c, "summon") && taskLeft(c, "summon") > 0) items.push({ key: "summon", label: "祈願", left: "1 次", panel: null });
   const collect = oneClickDaily(structuredClone(s), now, new Rng(1)).ok
     || (quickUnlocked(c) && quickClaimsLeft(c, now) > 0);
   const points = B.daily.tasks.reduce((p, t) => p + (c.daily.done.includes(t.id) ? t.pts : 0), 0);

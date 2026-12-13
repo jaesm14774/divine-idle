@@ -763,6 +763,13 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
   border-radius: 2px 2px 0 0; background: linear-gradient(90deg, transparent, var(--gold), transparent);
   box-shadow: 0 0 10px rgba(246, 204, 108, 0.75);
 }
+.tabs button.locked { color: rgba(200, 190, 170, 0.32); }
+.tabs button.locked svg { opacity: 0.45; }
+.tabs button .lk { font-size: 9.5px; font-weight: 400; letter-spacing: 0; color: rgba(236, 200, 128, 0.5); line-height: 1; }
+.tabs button.fresh { color: var(--gold); animation: tabFresh 1.6s ease-in-out infinite; }
+@keyframes tabFresh { 50% { text-shadow: 0 0 10px rgba(246, 204, 108, 0.9); background: radial-gradient(ellipse 80% 90% at 50% 60%, rgba(246, 204, 108, 0.16), transparent 72%); } }
+@media (prefers-reduced-motion: reduce) { .tabs button.fresh { animation: none; text-shadow: 0 0 8px rgba(246, 204, 108, 0.7); } }
+.agenda .ag-next { margin-top: 6px; font-size: 12px; color: var(--dim); }
 .tabs .dotr { position: absolute; top: 6px; right: 24%; width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 7px var(--red); }
 
 /* Clean Sub-Tab Navigation Strip */
