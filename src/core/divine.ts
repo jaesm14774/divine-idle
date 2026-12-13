@@ -11,8 +11,10 @@ export const ULT = {
   /** gauge per 1% of max HP an own unit loses (getting hurt also charges it) */
   perHurtPct: 0.5,
   perKill: 5,
-  /** seconds a full gauge waits for the player before it fires by itself (auto quality) */
-  autoDelay: 2.5,
+  /** seconds a full gauge waits for the player before it fires by itself (auto quality). Was 2.5: late waves die in 3-4 s,
+   *  so an untapped 神通 came too late and an idle team lost stages every sim called easy (0/10 vs 10/10, playtest round 4).
+   *  The tap ring freezes the battle, so tapping needs no battle time; this only sets how long the button invites a tap. */
+  autoDelay: 1.0,
   /** overall strength of every ult effect */
   power: 1,
   /** timing ring results (the UI decides which one the player hit) */

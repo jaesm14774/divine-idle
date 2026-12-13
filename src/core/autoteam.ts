@@ -107,6 +107,7 @@ export function trial(s: GameState, team: Team, stage: number, seeds = SIM_SEEDS
   let sc = 0, wins = 0;
   for (const seed of seeds) {
     const b = new Battle(c, stage, new Rng(seed));
+    b.autoUlt = false; // the live rule (a full 神通 waits ULT.autoDelay for a tap): the advice must hold for a player who never taps
     let guard = 0;
     while (b.result === "ongoing" && guard++ < 6000) b.step(0.1);
     if (b.result === "win") { wins++; sc += 2 + aliveFrac(b.allies) + 0.3 * Math.max(0, 1 - b.t / 120); continue; }
