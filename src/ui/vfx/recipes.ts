@@ -604,6 +604,8 @@ export function castCircleFx(v: Vfx, p: Pt, faction: Faction): void {
 export function ultFx(v: Vfx, faction: Faction, targets: Pt[], healers: Pt[], W: number, H: number): void {
   const cx = W * 0.5, cy = H * 0.48;
   const midT = targets.length ? avg(targets) : { x: W * 0.72, y: cy };
+  // 大招放出時目標可能已全滅：用敵方中心點代替，避免取到 undefined
+  if (!targets.length) targets = [midT];
 
   if (faction === "tian") {
     // 九霄雷罰: Golden-violet celestial thunderbolts tear down from heaven onto every target
