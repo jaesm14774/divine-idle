@@ -32,3 +32,9 @@ export function chapterOf(stage: number): ChapterDef {
   return CHAPTERS[i] as ChapterDef;
 }
 export const isBossStage = (stage: number) => stage % 10 === 0;
+/** the boss of a boss stage: the chapter's finalBoss on its 30th stage (and every 30th stage of the endless last chapter), else its boss */
+export function bossOf(stage: number): string {
+  const ch = chapterOf(stage);
+  const inCh = (stage - 1) % STAGES_PER_CHAPTER + 1;
+  return inCh === STAGES_PER_CHAPTER && ch.finalBoss ? ch.finalBoss : ch.boss;
+}

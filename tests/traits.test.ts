@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Battle, type Unit } from "../src/core/battle";
-import { CHAPTERS, STAGES_PER_CHAPTER, enemyById } from "../src/core/data";
+import { CHAPTERS, STAGES_PER_CHAPTER, bossOf, enemyById } from "../src/core/data";
 import { PUZZLES, puzzleOf, stageTraits, waveOf } from "../src/core/encounters";
 import { createState, setTactic } from "../src/core/game";
 import { LocalSaveStore, MemorySaveStore, deserialize, normalize, serialize } from "../src/core/save";
@@ -24,7 +24,8 @@ const foe = (b: Battle, id: string) => b.enemies.find((e) => e.defId === id) as 
 describe("怪物特性 (traits): every ordinary monster has exactly one", () => {
   it("User sees a trait for each chapter's ordinary monsters, and bosses have none", () => {
     const ordinary = CHAPTERS.flatMap((c) => c.enemies);
-    expect(ordinary).toHaveLength(CHAPTERS.length * 3);
+    for (const c of CHAPTERS) expect([3, 4], c.id).toContain(c.enemies.length);
+    expect(new Set(ordinary).size).toBe(ordinary.length);
     for (const id of ordinary) expect(TRAIT_OF[id], id).toBeTruthy();
     for (const c of CHAPTERS) expect(TRAIT_OF[c.boss]).toBeUndefined();
     expect(new Set(Object.values(TRAIT_OF)).size).toBe(15);
@@ -195,7 +196,7 @@ describe("關卡編排: every campaign stage is a fixed hand-built puzzle", () =
     for (const st of stages) {
       const ch = CHAPTERS[Math.floor((st - 1) / STAGES_PER_CHAPTER)]!;
       const sizes = [0, 1, 2].map((w) => waveOf(st, w).length);
-      if (st % 10 === 0) { expect(sizes, `stage ${st}`).toEqual([3, 4, 3]); expect(waveOf(st, 2)[0]).toBe(ch.boss); expect(waveOf(st, 2).slice(1)).toEqual([ch.enemies[0], ch.enemies[0]]); }
+      if (st % 10 === 0) { expect(sizes, `stage ${st}`).toEqual([3, 4, 3]); expect(waveOf(st, 2)[0]).toBe(bossOf(st)); expect(waveOf(st, 2).slice(1)).toEqual([ch.enemies[0], ch.enemies[0]]); }
       else if (st <= 12) { sizes.forEach((n, i) => { expect(n, `stage ${st} wave ${i}`).toBeLessThanOrEqual([3, 4, 5][i]!); expect(n).toBeGreaterThanOrEqual(2); }); }
       else expect(sizes, `stage ${st}`).toEqual([3, 4, 5]);
       for (const w of [0, 1, 2]) for (const id of waveOf(st, w)) expect(enemyById.has(id), id).toBe(true);
@@ -245,7 +246,7 @@ describe("關卡編排: every campaign stage is a fixed hand-built puzzle", () =
       expect(set).toHaveLength(9);
       const seen = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => puzzleOf(c * STAGES_PER_CHAPTER + i).id));
       expect(seen.size).toBe(9);
-      for (const p of set) { expect(p.name.length).toBeGreaterThan(1); expect(p.tip.length).toBeGreaterThan(8); expect(/^[ABC]+$/.test(p.waves.join(""))).toBe(true); }
+      for (const p of set) { expect(p.name.length).toBeGreaterThan(1); expect(p.tip.length).toBeGreaterThan(8); expect((CHAPTERS[c]!.enemies.length === 4 ? /^[ABCD]+$/ : /^[ABC]+$/).test(p.waves.join(""))).toBe(true); }
     }
   });
 });
