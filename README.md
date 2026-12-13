@@ -24,7 +24,9 @@ npm install
 npm run dev
 ```
 
-啟動後瀏覽器開啟 `http://127.0.0.1:5174/`（支援桌機橫向與手機直式版面）。Windows 使用者亦可直接雙擊 `start_game.bat` 啟動。
+啟動後瀏覽器開啟 `http://127.0.0.1:5174/`（支援桌機橫向與手機直式版面）。Windows 使用者亦可直接雙擊 `start_game.bat` 啟動，它會在 `package.json` 有變動時自動重跑 `npm install`。
+
+每次 `git pull` 拿到新版後，請先再跑一次 `npm install`，新加的套件（例如建置用的 `sharp`）才會裝上。
 
 ## 常用指令
 

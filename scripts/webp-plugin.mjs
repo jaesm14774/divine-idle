@@ -5,7 +5,22 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import sharp from "sharp";
+
+// sharp is a native package and is only needed by `npm run build`, so it is loaded on first use. That keeps
+// `npm run dev` and the tests working on a checkout where it is missing (e.g. pulled without `npm install`).
+let sharpLib;
+async function loadSharp() {
+  if (!sharpLib) {
+    try { sharpLib = (await import("sharp")).default; }
+    catch (e) {
+      throw new Error(
+        "webp-assets: could not load the 'sharp' package, which the build uses to convert images to WebP.\n" +
+        "Run `npm install` in the project folder, then build again.\n(" + (e?.message ?? e) + ")",
+      );
+    }
+  }
+  return sharpLib;
+}
 
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -14,6 +29,7 @@ const walk = (dir) =>
 
 /** lossy WebP with a high-quality alpha channel; falls back to lossless WebP when that is smaller (tiny icons) */
 export async function toWebp(png) {
+  const sharp = await loadSharp();
   const lossy = await sharp(png).webp({ quality: 82, alphaQuality: 90, effort: 4 }).toBuffer();
   if (lossy.length <= png.length) return lossy;
   const lossless = await sharp(png).webp({ lossless: true, effort: 6 }).toBuffer();
@@ -30,6 +46,7 @@ export function webpAssets() {
     closeBundle: { sequential: true, async handler() {
       const dir = join(outDir, "assets");
       if (!existsSync(dir)) return;
+      await loadSharp();
       const cache = join(root, "node_modules/.cache/webp");
       mkdirSync(cache, { recursive: true });
       let before = 0, after = 0;
