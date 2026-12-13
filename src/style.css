@@ -388,6 +388,66 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
   100% { transform: translate(-50%, -68px) scale(1); opacity: 0; }
 }
 
+/* hit tiers: medium and heavy blows on enemies, and crits, fly off to one side (--dx) instead of straight up */
+.fx.big { font-size: calc(23px * var(--ku)); color: #fff1c8; animation-name: pop-arc; }
+.fx.heavy {
+  font-size: calc(32px * var(--ku)); font-family: var(--serif); color: #fff;
+  text-shadow: 0 0 6px #000, 0 3px 1px #2a0800, 0 0 18px rgba(255, 120, 40, 0.9);
+  animation: pop-heavy 1.05s cubic-bezier(.2, 1.2, .36, 1) forwards;
+}
+.fx.crit { animation-name: pop-crit-arc; }
+.fx.crit.heavy {
+  font-size: calc(40px * var(--ku)); color: transparent; text-shadow: none;
+  filter: drop-shadow(0 3px 1px #3a1200) drop-shadow(0 0 16px rgba(255, 140, 30, 0.95));
+  animation-name: pop-heavy;
+}
+@keyframes pop-arc {
+  0% { transform: translate(-50%, 4px) scale(0.4); opacity: 0; }
+  14% { transform: translate(calc(-50% + var(--dx, 0px) * 0.3), -14px) scale(1.4); opacity: 1; }
+  34% { transform: translate(calc(-50% + var(--dx, 0px) * 0.6), -22px) scale(1); }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), -48px) scale(0.92); opacity: 0; }
+}
+@keyframes pop-crit-arc {
+  0% { transform: translate(-50%, 4px) scale(0.35) rotate(-8deg); opacity: 0; }
+  14% { transform: translate(calc(-50% + var(--dx, 0px) * 0.3), -14px) scale(1.7) rotate(3deg); opacity: 1; }
+  30% { transform: translate(calc(-50% + var(--dx, 0px) * 0.6), -24px) scale(1.12) rotate(0deg); }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), -62px) scale(1); opacity: 0; }
+}
+@keyframes pop-heavy {
+  0% { transform: translate(-50%, 8px) scale(2.6); opacity: 0; }
+  10% { transform: translate(-50%, -6px) scale(0.86); opacity: 1; }
+  20% { transform: translate(calc(-50% + var(--dx, 0px) * 0.25), -14px) scale(1.18); }
+  34% { transform: translate(calc(-50% + var(--dx, 0px) * 0.5), -20px) scale(1); }
+  78% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), -58px) scale(0.96); opacity: 0; }
+}
+/* the blow that clears a wave: a seal stamped on the field */
+.fx.stamp {
+  z-index: 72; font-family: var(--serif); font-size: calc(30px * var(--ku)); letter-spacing: .12em;
+  color: #fff5e6; padding: 2px 10px 4px; border: 3px solid #e2402c; border-radius: 6px;
+  background: rgba(150, 18, 10, 0.72); text-shadow: 0 2px 1px #3b0500;
+  box-shadow: 0 0 0 2px rgba(255, 220, 190, 0.35) inset, 0 6px 18px rgba(0, 0, 0, 0.55);
+  animation: stamp 1.4s cubic-bezier(.2, 1.4, .4, 1) forwards;
+}
+.fx.stamp.boss { font-size: calc(44px * var(--ku)); border-width: 4px; background: rgba(170, 20, 8, 0.82); }
+@keyframes stamp {
+  0% { transform: translate(-50%, -10px) scale(3) rotate(-14deg); opacity: 0; }
+  14% { transform: translate(-50%, 0) scale(0.92) rotate(-8deg); opacity: 1; }
+  24% { transform: translate(-50%, 0) scale(1.06) rotate(-8deg); }
+  34% { transform: translate(-50%, 0) scale(1) rotate(-8deg); }
+  82% { transform: translate(-50%, -4px) scale(1) rotate(-8deg); opacity: 1; }
+  100% { transform: translate(-50%, -16px) scale(1.05) rotate(-8deg); opacity: 0; }
+}
+
+/* cinematic: letterbox bars and a greyed background while a 神通 or a personal ultimate plays */
+.cine { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+.cine .cb { position: absolute; left: 0; right: 0; height: 9%; background: #020104; transform: scaleY(0); transition: transform .22s cubic-bezier(.3, .9, .3, 1); }
+.cine .cb.t { top: 0; transform-origin: top; box-shadow: 0 2px 0 0 var(--fc, #ffd36a); }
+.cine .cb.b { bottom: 0; transform-origin: bottom; box-shadow: 0 -2px 0 0 var(--fc, #ffd36a); }
+.cine.on .cb { transform: scaleY(1); }
+.arena-inner .bgdrift, .arena-inner .cloud-layer, .arena-inner .godrays, .arena-inner .floor { transition: filter .25s; }
+.arena-inner.cine-on .bgdrift, .arena-inner.cine-on .cloud-layer, .arena-inner.cine-on .godrays, .arena-inner.cine-on .floor { filter: grayscale(.75) brightness(.55); }
+
 /* Dynamic Battle COMBO Counter */
 .combo {
   position: absolute; right: 16px; top: calc(52px * var(--ku)); z-index: 9;
@@ -724,7 +784,7 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 @keyframes vig { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ready { 0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--fc) 75%, transparent), 0 6px 18px rgba(0, 0, 0, 0.7); transform: translateY(0); } 50% { box-shadow: 0 0 20px var(--fc), 0 10px 22px rgba(0, 0, 0, 0.75); transform: translateY(-4px); } }
 @keyframes skname { 0% { opacity: 0; transform: translateX(-42px) scale(1.3); filter: blur(4px); } 14% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); } 70% { opacity: 1; transform: translateX(8px) scale(1); } 100% { opacity: 0; transform: translateX(24px) scale(0.96); filter: blur(2px); } }
-@media (prefers-reduced-motion: reduce) { .unit .spr, .sk.ready, .unit.enter, .bgdrift, .godrays, .ultbtn.ready, .unit .aura { animation: none; } .bigtitle.show, .vignette.on { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .unit .spr, .sk.ready, .unit.enter, .bgdrift, .godrays, .ultbtn.ready, .unit .aura { animation: none; } .bigtitle.show, .vignette.on { animation-duration: .01s; } .fx.big, .fx.heavy, .fx.crit, .fx.stamp { animation-name: pop-up; } }
 
 .unit.charging .spr { filter: drop-shadow(0 0 calc(10px * var(--uk)) #ff3a1a) brightness(1.18); animation: charge .35s ease-in-out infinite alternate; }
 @keyframes charge { from { transform: translateY(0) scale(1); } to { transform: translateY(calc(-4px * var(--uk))) scale(1.06); } }

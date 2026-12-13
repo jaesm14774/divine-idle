@@ -227,7 +227,7 @@ export class App {
     }
     this.lastTickAt = wall; this.wasHidden = false;
     this.view.speed = this.speed;
-    if (performance.now() >= this.view.freezeUntil) this.se.update(dt, this.speed);
+    if (performance.now() >= this.view.freezeUntil) this.se.update(dt * this.view.timeScale(), this.speed);
     const now = this.clock();
     if (now - this.lastHud > 400) { this.lastHud = now; this.hud(); this.hudBattleBar(); }
     if (now - this.lastSave > 5000) { this.lastSave = now; this.se.save(); }
