@@ -487,7 +487,7 @@ export class App {
     const ch = planChanges(s, p.best);
     const n = p.now.tries, a = p.now.wins, b = p.best.wins;
     const apply = `<button class="gold small" data-act="applyplan">套用</button>`;
-    if (!ch.length) return `<div class="plan"><b>目前就是模擬出來最好的打法</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? "差的是戰力，先做下面的養成。" : a >= (n * 3) / 4 ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}</div>`;
+    if (!ch.length) return `<div class="plan"><b>沒有明顯更好的打法，維持現在的陣容</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? "差的是戰力，先做下面的養成。" : a >= (n * 3) / 4 ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}</div>`;
     const what = esc(ch.join("，"));
     if (b > a) return `<div class="plan"><b>${what}</b><span class="up">模擬 ${n} 場：贏 ${a} 場 → ${b} 場</span>${apply}</div>`;
     if (b === 0) return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場都還贏不了，但能打得更遠。差的主要是戰力，先做下面的養成。</span>${apply}</div>`;
