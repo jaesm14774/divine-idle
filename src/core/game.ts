@@ -382,10 +382,11 @@ export function rebirthBoost(s: GameState): { before: number; after: number; big
  *  one (×B.rebirthHintLong) after B.rebirthLongStallMs */
 export function rebirthWorth(s: GameState, now: number): boolean {
   const r = rebirthBoost(s);
-  if (r.big) return true;
+  if (r.big) return s.recordAt === undefined || now - s.recordAt >= B.rebirthBigStallMs;
   if (s.recordAt === undefined || r.after <= r.before) return false;
   const stuck = now - s.recordAt, step = (1 + r.after) / (1 + r.before);
-  return (stuck >= B.rebirthStallMs && step >= B.rebirthHintStalled) || (stuck >= B.rebirthLongStallMs && step >= B.rebirthHintLong);
+  const quickClimb = (s.prestige.climb?.ms ?? Infinity) <= B.rebirthLongClimbMs;
+  return (stuck >= B.rebirthStallMs && step >= B.rebirthHintStalled) || (quickClimb && stuck >= B.rebirthLongStallMs && step >= B.rebirthHintLong);
 }
 /** the first stage whose clear makes a rebirth pay at least one 道果 */
 export function daoNextStage(s: GameState): number {

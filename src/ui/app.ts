@@ -484,7 +484,10 @@ export class App {
     // a growth tap worth more than 5% comes first: rebirthing with that left undone threw it away (eighth playtest: ×1.13 rebirth with 79k 仙露 idle)
     const growFirst = !!tips[0] && tips[0].gain > teamPower(s) * 0.05;
     const reb = rb && !growFirst && rebirthWorth(s, this.clock()) ? `<div class="plan"><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。${this.rebirthNote()}<button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
-    return `<div class="stuck">${this.planHtml(stage)}${reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
+    // nothing left to grow: the rebirth is the next step, so it goes first and the plan line stops pointing at growth (ninth playtest: a day at stage 212)
+    const first = reb && !tips.length;
+    const need = tips.length ? "差的是戰力，先做下面的養成。" : reb ? "差的是戰力，現在沒有養成可做，輪迴最快。" : "差的是戰力，先刷上一關存資源。";
+    return `<div class="stuck">${first ? reb : ""}${this.planHtml(stage, need)}${first ? "" : reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
       ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以按上面的「模擬找打法」。</div>` : ""}</div>` : ""}</div>`;
   }
 
@@ -530,7 +533,7 @@ export class App {
   private planFor(stage: number): PlanAdvice | null {
     return this.plan && this.plan.key === this.planKey(stage) ? this.plan : null;
   }
-  private planHtml(stage: number): string {
+  private planHtml(stage: number, need = "差的是戰力，先做下面的養成。"): string {
     const s = this.se.state;
     if (stage !== s.cleared + 1) return "";
     const p = this.planFor(stage);
@@ -540,10 +543,10 @@ export class App {
     const apply = `<button class="gold small" data-act="applyplan">套用</button>`;
     const tr = p.train ? this.trainHtml(p) : "";
     if (tr) return ch.length ? `${this.planLine(p, ch)}${tr}` : tr;
-    if (!ch.length) return `<div class="plan"><b>沒有明顯更好的打法，維持現在的陣容</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? "差的是戰力，先做下面的養成。" : a >= (n * 3) / 4 ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}</div>`;
+    if (!ch.length) return `<div class="plan"><b>沒有明顯更好的打法，維持現在的陣容</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? need : a >= (n * 3) / 4 ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}</div>`;
     const what = esc(ch.join("，"));
     if (b > a) return `<div class="plan"><b>${what}</b><span class="up">模擬 ${n} 場：贏 ${a} 場 → ${b} 場</span>${apply}</div>`;
-    if (b === 0) return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場都還贏不了，但能打得更遠。差的主要是戰力，先做下面的養成。</span>${apply}</div>`;
+    if (b === 0) return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場都還贏不了，但能打得更遠。${need}</span>${apply}</div>`;
     return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場一樣贏 ${b} 場，但剩血更多、打得更快</span>${apply}</div>`;
   }
 
