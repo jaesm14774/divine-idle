@@ -316,6 +316,17 @@ export function applyBestGods(s: GameState): { ok: true; msg: string; changed: b
   return { ok: true, msg: `換上 ${c.added.map(name).join("、")}${c.removed.length ? `，換下 ${c.removed.map(name).join("、")}` : ""}`, changed: true };
 }
 
+/** 最佳陣容 for the gods only, but only when the team's power goes up: after 傳功 the fresh SSR used to be fielded
+ *  even when it made the team weaker (seventh playtest). Returns whether anything changed. */
+export function applyBestGodsIfStronger(s: GameState): { changed: boolean; msg: string } {
+  const before = teamPower(s);
+  const c = structuredClone(s);
+  const r = applyBestGods(c);
+  if (!r.ok || !r.changed || teamPower(c) <= before) return { changed: false, msg: "還不夠強，先不換上場" };
+  s.team = c.team; s.equipped = c.equipped;
+  return { changed: true, msg: r.msg };
+}
+
 /** 一鍵最佳陣容: the gods, the formation and the focus that do best at the wall stage in real fights; the message names every change */
 export function applyBestTeam(s: GameState): { ok: true; msg: string; changed: boolean } | { ok: false; msg: string } {
   if (!Object.keys(s.heroes).length) return { ok: false, msg: "還沒有神明" };

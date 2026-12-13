@@ -28,7 +28,7 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
-import { applyBestGods, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
+import { applyBestGods, applyBestGodsIfStronger, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
 import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
@@ -37,7 +37,7 @@ import { domainUnlocked } from "../core/modes/domain";
 import { warUnlocked } from "../core/modes/war";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
-  GROW_POLICY_NAME, buyTalents, offerIncenseAll, refineTeam, catchUpCost, catchUpHero, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
+  GROW_POLICY_NAME, buyTalents, offerIncenseAll, refineTeam, catchUpHero, catchUpReach, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
   smeltBulk, smeltPreview, summonAll, upgradeGearMax, upgradeWornGear, type BulkReport, type GrowPolicy,
 } from "../core/bulk";
 import { advById, adventureBuff, choiceBlocked, resolveAdventure } from "../core/modes/adventure";
@@ -704,7 +704,7 @@ export class App {
             <button data-act="lvup" data-id="${d.id}" class="small">升級 (${fmt(B.levelCost(h.level))})</button>
             <button data-act="lvup10" data-id="${d.id}" class="small">×10</button>
             <button data-act="growhero" data-id="${d.id}" class="small primary">⚡ 滿育</button>
-            ${(() => { const c = catchUpCost(this.se.state, d.id); return c ? `<button data-act="catchup" data-id="${d.id}" class="small gold" title="半價升到隊伍第五強的等級">⇪ 傳功到 Lv${c.level}（${fmt(c.gold)}${c.dew ? `・${fmt(c.dew)}露` : ""}）</button>` : ""; })()}
+            ${(() => { const c = catchUpReach(this.se.state, d.id); return c ? `<button data-act="catchup" data-id="${d.id}" class="small gold" title="半價升到隊伍第五強的等級（Lv${c.target}），資源不夠就升到付得起的等級">⇪ 傳功到 Lv${c.level}（${fmt(c.gold)}${c.dew ? `・${fmt(c.dew)}露` : ""}）</button>` : ""; })()}
             <button data-act="rank" data-id="${d.id}" class="small">進階 (${h.rank >= B.maxRank ? "滿" : fmt(B.rankCostDew(h.rank)) + "露"})</button>
             <button data-act="star" data-id="${d.id}" class="small">升星 (${h.shards}/${need || "滿"})</button>
             ${(() => { const c = refineCost(this.se.state, d.id); return c ? `<button data-act="refine" data-id="${d.id}" class="small" ${this.se.state.dew < c.dew ? "disabled" : ""} title="仙露煉魂：用仙露換這位神的魂魄碎片">煉魂 +${c.shards} 碎片（${fmt(c.dew)}露）</button>` : ""; })()}
@@ -1088,7 +1088,7 @@ export class App {
         let m = ""; this.fmApply(() => { const r = applyPlan(s, p.best); m = r.msg; return r; }); if (m) this.toast(m);
         break;
       }
-      case "catchupfield": { const r = catchUpHero(s, id); this.closeModal(); if (r.ok) { const b = applyBestGods(s); this.toast(`${r.lines[0]}；${b.ok ? b.msg : ""}`); this.se.save(); this.afterAct(); } else this.toast(r.lines[0] ?? "資源不足"); break; }
+      case "catchupfield": { const r = catchUpHero(s, id); this.closeModal(); if (r.ok) { const b = applyBestGodsIfStronger(s); this.toast(`${r.lines[0]}；${b.msg}`); this.se.save(); this.afterAct(); } else this.toast(r.lines[0] ?? "資源不足"); break; }
       case "pullall": {
         const { report, results } = summonAll(s, this.se.rng);
         if (!report.ok) { this.toast(report.lines[0] ?? "天命符不足"); break; }
@@ -1206,10 +1206,12 @@ export class App {
     const c = previewBestTeam(this.se.state);
     if (!c.added.some((id) => fresh.includes(id))) {
       // a fresh SSR behind the team: offer to raise it at half price and field it if it then earns a seat
-      const ssr = fresh.find((id) => heroById.get(id)?.rarity === "SSR" && catchUpCost(this.se.state, id));
+      // the level the 靈石 and 仙露 in hand actually reach, not the full target the player cannot pay for
+      const ssr = fresh.find((id) => heroById.get(id)?.rarity === "SSR" && catchUpReach(this.se.state, id));
       if (!ssr) return "";
-      const k = catchUpCost(this.se.state, ssr)!;
-      return `<div class="pull-hint">✦ ${esc(heroById.get(ssr)!.name)}還是 Lv${this.se.state.heroes[ssr]!.level}：半價傳功到 Lv${k.level}（靈石 ${fmt(k.gold)}${k.dew ? `、仙露 ${fmt(k.dew)}` : ""}），更強就上陣<button class="gold small" data-act="catchupfield" data-id="${ssr}">傳功</button></div>`;
+      const k = catchUpReach(this.se.state, ssr)!;
+      const short = k.level < k.target ? `（跟上隊伍要 Lv${k.target}，資源還不夠）` : "";
+      return `<div class="pull-hint">✦ ${esc(heroById.get(ssr)!.name)}還是 Lv${this.se.state.heroes[ssr]!.level}：半價傳功到 Lv${k.level}${short}，花靈石 ${fmt(k.gold)}${k.dew ? `、仙露 ${fmt(k.dew)}` : ""}；隊伍戰力變高才上陣<button class="gold small" data-act="catchupfield" data-id="${ssr}">傳功</button></div>`;
     }
     // name every god the button swaps, not only the new one
     const nm = (ids: string[]) => ids.map((id) => heroById.get(id)?.name ?? id).join("、");
