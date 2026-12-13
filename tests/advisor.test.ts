@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { TRAIT_TOOLS, growthAdvice, heroTools, stageCounters } from "../src/core/advisor";
+import { HEROES } from "../src/core/data";
+import { stageTraits } from "../src/core/encounters";
+import { createState } from "../src/core/game";
+import { teamPower } from "../src/core/formulas";
+import { TRAITS, type TraitId } from "../src/core/traits";
+
+describe("卡關診斷 (stuck-stage advice)", () => {
+  it("User with stones to spend Then the advice ranks real growth actions by the 戰力 they add, without spending anything", () => {
+    const s = createState(3, 0); s.gold = 50_000; s.dew = 500;
+    const before = JSON.stringify(s);
+    const tips = growthAdvice(s);
+    expect(JSON.stringify(s)).toBe(before);
+    expect(tips.length).toBeGreaterThan(0);
+    for (let i = 1; i < tips.length; i++) expect(tips[i - 1]!.gain).toBeGreaterThanOrEqual(tips[i]!.gain);
+    expect(tips[0]!.gold + tips[0]!.dew).toBeGreaterThan(0);
+  });
+  it("User following the top tip Then 戰力 rises by exactly the amount shown", async () => {
+    const { growHero } = await import("../src/core/bulk");
+    const s = createState(3, 0); s.gold = 50_000; s.dew = 500;
+    const tip = growthAdvice(s).find((t) => t.act === "growhero")!;
+    const p0 = teamPower(s);
+    growHero(s, tip.id);
+    expect(teamPower(s) - p0).toBe(tip.gain);
+  });
+  it("User with no resources Then there is no growth advice", () => {
+    const s = createState(3, 0); s.gold = 0; s.dew = 0;
+    for (const id of Object.keys(s.heroes)) s.heroes[id]!.shards = 0;
+    expect(growthAdvice(s).filter((t) => t.act === "growhero")).toEqual([]);
+  });
+  it("Every trait with a needed tool names tools that at least one hero in the roster brings", () => {
+    for (const [trait, tools] of Object.entries(TRAIT_TOOLS)) {
+      expect(TRAITS[trait as TraitId]).toBeDefined();
+      for (const tool of tools!) {
+        if (tool === "back") continue; // the 後排 tactic always answers it
+        expect(HEROES.some((h) => heroTools(h.id).has(tool)), `${trait}/${tool}`).toBe(true);
+      }
+    }
+  });
+  it("User stuck on a stage Then each trait line says who answers it, or who on the bench could", () => {
+    const s = createState(3, 0);
+    for (const h of HEROES) s.heroes[h.id] ??= { level: 1, star: 0, rank: 0, shards: 0 };
+    let checked = 0;
+    for (let st = 1; st <= 240; st++) {
+      for (const c of stageCounters(s, st)) {
+        checked++;
+        expect(c.tools.length).toBeGreaterThan(0);
+        if (!c.have.length && !c.byTactic && !c.tools.includes("back")) expect(c.bench.length).toBeGreaterThan(0);
+      }
+      expect(stageCounters(s, st).length).toBeLessThanOrEqual(stageTraits(st).length);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+  it("User who set the 後排 tactic Then traits that ask to hit the back row count as answered", () => {
+    const s = createState(3, 0); s.tactic.focus = "back";
+    for (let st = 1; st <= 240; st++) for (const c of stageCounters(s, st)) if (c.tools.length === 1 && c.tools[0] === "back") expect(c.byTactic).toBe(true);
+  });
+});

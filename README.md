@@ -31,7 +31,7 @@ npm run dev
 ```bash
 npm run dev            # 啟動本機開發伺服器 (127.0.0.1:5174)
 npm run build          # TypeScript 型別檢查與 Vite 正式建置
-npm test               # 執行 Vitest 測試（25 個檔、457 項）與進度節奏驗證
+npm test               # 執行 Vitest 測試（26 個檔、463 項）與進度節奏驗證
 npm run check:assets   # 驗證 266 項遊戲素材完整性、SHA-256 與命名規範
 ```
 
