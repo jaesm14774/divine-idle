@@ -70,3 +70,31 @@ describe("playtest fixes, round 8", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("培養後備 (benchPlan)", () => {
+  it("finds a bench god whose 傳功＋煉魂 breaks a wall today's gods cannot", async () => {
+    const fs = await import("node:fs");
+    const { normalize } = await import("../src/core/save");
+    const { bestPlan, benchPlan, applyPlan } = await import("../src/core/autoteam");
+    const { trainBench } = await import("../src/core/bulk");
+    const s = normalize(JSON.parse(fs.readFileSync("tests/fixtures/wall236.json", "utf8")), 0);
+    const p = bestPlan(s);
+    const tr = benchPlan(s, p)!;
+    expect(tr).toBeTruthy();
+    expect(s.team).not.toContain(tr.id);
+    expect(tr.plan.wins).toBeGreaterThanOrEqual(Math.max(p.now.wins, p.best.wins) + 2);
+    expect(tr.plan.team).toContain(tr.id);
+    const gold = s.gold;
+    expect(trainBench(s, tr.id).ok).toBe(true);
+    expect(gold - s.gold).toBe(tr.gold);
+    applyPlan(s, tr.plan);
+    expect(s.team).toContain(tr.id);
+  }, 60_000);
+
+  it("offers nothing when today's set-up already wins nearly every fight", async () => {
+    const { benchPlan } = await import("../src/core/autoteam");
+    const s = createState(3, 0);
+    const plan = { stage: 1, team: s.team, formation: s.formation, focus: s.tactic.focus, wins: 11, tries: 12 };
+    expect(benchPlan(s, { now: plan, best: plan })).toBeNull();
+  });
+});

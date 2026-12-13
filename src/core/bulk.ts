@@ -364,6 +364,16 @@ export function catchUpReach(s: GameState, id: string): { level: number; gold: n
   if (!catchUpHero(c, id).ok) return null;
   return { level: c.heroes[id]!.level, gold: s.gold - c.gold, dew: s.dew - c.dew, target: catchUpTarget(s, id) };
 }
+/** 培養後備: 傳功 a bench god, then 煉魂 it with the 仙露 the line-up's next 境界 does not need (the eighth playtest's wall
+ *  breaker: 齊天大聖 and 奧丁 raised this way took a 0/12 wall to 11/12; 模擬找打法 never looked at the bench) */
+export function trainBench(s: GameState, id: string): BulkReport {
+  const team = s.team.filter((x): x is string => !!x && !!s.heroes[x] && x !== id);
+  const lines: string[] = [];
+  const c = catchUpHero(s, id); if (c.ok) lines.push(c.lines[0]!);
+  const r = refineTeam(s, [id], dewReserve(s, team)); if (r.ok) lines.push(...r.lines);
+  return lines.length ? rep(lines) : none("資源不足");
+}
+
 /** 傳功: raise one god toward the team's level at half price, as far as the stones and dew go */
 export function catchUpHero(s: GameState, id: string): BulkReport {
   const h = s.heroes[id];
