@@ -12,6 +12,7 @@ import { Rng } from "./rng";
 import { DEFAULT_FORMATION, FORMATIONS, arrange, formationById, isUnlocked } from "./formation";
 import { teamPower } from "./formulas";
 import { teamGear } from "./game";
+import { catchUpHero } from "./bulk";
 import { FOCUS_POLICIES } from "./types";
 import type { FocusPolicy, GameState, Role } from "./types";
 
@@ -329,6 +330,14 @@ export function applyBestGodsIfStronger(s: GameState): { changed: boolean; msg: 
   if (!r.ok || !r.changed || teamPower(c) <= before) return { changed: false, msg: "還不夠強，先不換上場" };
   s.team = c.team; s.equipped = c.equipped;
   return { changed: true, msg: r.msg };
+}
+
+/** 傳功 then the stronger-gods check, on a copy: true when the god would really take a seat */
+export function catchUpFields(s: GameState, id: string): boolean {
+  const c = structuredClone(s);
+  if (!catchUpHero(c, id).ok) return false;
+  applyBestGodsIfStronger(c);
+  return c.team.includes(id);
 }
 
 /** 一鍵最佳陣容: the gods, the formation and the focus that do best at the wall stage in real fights; the message names every change */

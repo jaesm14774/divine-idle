@@ -3,6 +3,7 @@
 // Day boundary is UTC midnight (00:00 UTC).
 // NOTE: this module must not import ./game (game.ts imports `track` from here).
 import { B } from "../balance";
+import { fmtNum } from "../fmt";
 import type { GameState } from "../types";
 import { mfail, mok, type MResult } from "./common";
 import { addPassXp, rollPremium } from "../premium";
@@ -96,8 +97,8 @@ export function claimSignin(s: GameState, now: number): MResult<string[]> {
 
 function rewardLines(r: { gold: number; dew: number; ticket: number }): string[] {
   const l: string[] = [];
-  if (r.gold) l.push(`靈石 +${r.gold}`);
-  if (r.dew) l.push(`仙露 +${r.dew}`);
+  if (r.gold) l.push(`靈石 +${fmtNum(r.gold)}`);
+  if (r.dew) l.push(`仙露 +${fmtNum(r.dew)}`);
   if (r.ticket) l.push(`天命符 +${r.ticket}`);
   return l;
 }

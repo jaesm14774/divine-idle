@@ -1,5 +1,6 @@
 // 副本 — four resource dungeons (gold, dew, gear, tickets): pushing a new floor is free, farming a cleared floor (fight or sweep) uses one of the daily entries.
 import { B } from "../balance";
+import { fmtNum } from "../fmt";
 import { addGear, rollGear } from "../game";
 import type { Rng } from "../rng";
 import type { GameState } from "../types";
@@ -52,8 +53,8 @@ function pay(s: GameState, id: string, level: number, rng: Rng, first = false): 
   const r = first ? firstClearReward(id, level) : dungeonReward(id, level);
   s.gold += r.gold; s.dew += r.dew; s.ticket += r.ticket;
   const lines: string[] = [];
-  if (r.gold) lines.push(`靈石 +${r.gold}`);
-  if (r.dew) lines.push(`仙露 +${r.dew}`);
+  if (r.gold) lines.push(`靈石 +${fmtNum(r.gold)}`);
+  if (r.dew) lines.push(`仙露 +${fmtNum(r.dew)}`);
   if (r.ticket) lines.push(`天命符 +${r.ticket}`);
   for (let i = 0; i < r.gear; i++) addGear(s, rollGear(s, dungeonStageEq(level), rng));
   if (r.gear) lines.push(`法器 ×${r.gear}`);

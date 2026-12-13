@@ -1,7 +1,7 @@
 import { shortName } from "./names";
 import { B } from "../core/balance";
 import { BLESS_BONUS, blessedFaction, blessedOn } from "../core/blessing";
-import { SHOP, buy, buyAll, extraPrice, itemPrice, leftToday, shopUnlocked } from "../core/modes/shop";
+import { SHOP, buy, buyAll, extraPrice, itemDew, itemPrice, leftToday, shopUnlocked } from "../core/modes/shop";
 import { CODEX_BONUS_PER, GOALS, claimAllGoals, claimGoal, codexBonus, goalProgress, hasReadyGoal, isClaimed, readyGoals, rewardLine, type Goal } from "../core/codex";
 import type { Battle, BEvent } from "../core/battle";
 import { ArenaView } from "./arena-view";
@@ -28,7 +28,7 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
-import { applyBestGods, applyBestGodsIfStronger, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
+import { applyBestGods, applyBestGodsIfStronger, catchUpFields, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
 import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
@@ -37,7 +37,7 @@ import { domainUnlocked } from "../core/modes/domain";
 import { warUnlocked } from "../core/modes/war";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
-  GROW_POLICY_NAME, buyTalents, offerIncenseAll, refineTeam, catchUpHero, catchUpReach, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
+  GROW_POLICY_NAME, buyTalents, dewReserve, offerIncenseAll, refineTeam, catchUpHero, catchUpReach, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
   smeltBulk, smeltPreview, summonAll, upgradeGearMax, upgradeWornGear, type BulkReport, type GrowPolicy,
 } from "../core/bulk";
 import { advById, adventureBuff, choiceBlocked, resolveAdventure } from "../core/modes/adventure";
@@ -470,7 +470,7 @@ export class App {
       ? tips.map((t) => `<button class="adv-btn" data-act="${t.act}" data-id="${esc(t.id)}"><b>${esc(t.label)}</b><span class="up">戰力 +${fmt(t.gain)}</span><small>花 ${cost(t.gold, t.dew)}</small></button>`).join("")
       : s.team.every((id) => !id || ((s.heroes[id]?.rank ?? 0) >= B.maxRank && (s.heroes[id]?.level ?? 0) >= B.rankLevelCap(B.maxRank)))
         ? `<div class="meta">等級和境界都滿了，現有的仙露和靈石不夠再煉魂或上香火。可以祈願抽碎片升星、攢靈石上香火（第 ${B.incenseUnlock} 關後），或到「典藏」輪迴拿道果。</div>`
-        : `<div class="meta">目前資源不夠任何養成：先刷上一關存靈石，或去「歷練」打副本拿仙露。</div>`;
+        : `<div class="meta">目前資源不夠任何養成${this.nextLevelNote()}：先刷上一關存靈石，或去「歷練」打副本拿仙露。</div>`;
     const ctrs = stageCounters(s, stage);
     const lines = ctrs.map((c) => {
       const need = c.tools.map((t) => TOOL_NAME[t]).join("或");
@@ -484,6 +484,14 @@ export class App {
     const reb = rb && rebirthWorth(s, this.clock()) ? `<div class="plan"><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。<button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
     return `<div class="stuck">${this.planHtml(stage)}${reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
       ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以按上面的「模擬找打法」。</div>` : ""}</div>` : ""}</div>`;
+  }
+
+  /** the cheapest next level in the line-up, so 「資源不夠」 says how far off it is (eighth playtest: it showed with 91.9M 靈石 in hand) */
+  private nextLevelNote(): string {
+    const s = this.se.state;
+    let low = Infinity;
+    for (const id of s.team) { const h = id ? s.heroes[id] : undefined; if (h && h.level < B.rankLevelCap(h.rank)) low = Math.min(low, B.levelCost(h.level)); }
+    return Number.isFinite(low) && low > s.gold ? `（下一級最便宜要 ${fmt(low)} 靈石，現有 ${fmt(s.gold)}）` : "";
   }
 
   /** 模擬找打法: the last result, while the stage, line-up, formation, focus and power it was found for still hold */
@@ -762,10 +770,10 @@ export class App {
       const left = leftToday(s, now, it); const price = itemPrice(s, it);
       const ex = left ? null : extraPrice(s, now, it);
       if (ex !== null) {
-        return `<div class="shoprow"><div><b>${it.name}</b><div class="meta">${it.desc}　今日限購已買完，可以加購，每多買一次價格翻倍</div></div>
+        return `<div class="shoprow"><div><b>${it.name}</b><div class="meta">${it.dew ? `仙露 +${fmt(itemDew(s, it))}` : it.desc}　今日限購已買完，可以加購，每多買一次價格翻倍</div></div>
         <button class="small" data-act="shopbuy" data-id="${it.id}" ${s.gold >= ex ? "" : "disabled"}>加購 ${fmt(ex)} 靈石</button></div>`;
       }
-      return `<div class="shoprow"><div><b>${it.name}</b><div class="meta">${it.desc}　今日剩 ${left}/${it.limit}</div></div>
+      return `<div class="shoprow"><div><b>${it.name}</b><div class="meta">${it.dew ? `仙露 +${fmt(itemDew(s, it))}` : it.desc}　今日剩 ${left}/${it.limit}</div></div>
         <button class="small ${s.gold >= price && left ? "gold" : ""}" data-act="shopbuy" data-id="${it.id}" ${left && s.gold >= price ? "" : "disabled"}>${left ? `${fmt(price)} 靈石` : "售完"}</button></div>`;
     }).join("");
     const any = SHOP.some((it) => leftToday(s, now, it) > 0 && s.gold >= itemPrice(s, it));
@@ -1107,7 +1115,7 @@ export class App {
       case "growmounts": this.bulk("坐騎一鍵升級", growMounts(s)); break;
       case "talentall": this.bulk("一鍵購買天命", buyTalents(s)); break;
       case "incenseall": this.bulk("香火", offerIncenseAll(s)); break;
-      case "refineteam": this.bulk("仙露煉魂", refineTeam(s, s.team.filter((x): x is string => !!x && !!s.heroes[x]))); break;
+      case "refineteam": { const ids = s.team.filter((x): x is string => !!x && !!s.heroes[x]); this.bulk("仙露煉魂", refineTeam(s, ids, dewReserve(s, ids))); break; }
       case "quickall": this.bulk("一鍵巡遊", quickAll(s, this.clock(), this.se.rng)); break;
       case "prestige":
         // 靈石 is lost on rebirth but 香火 is kept: say so while the gold can still buy a level
@@ -1210,8 +1218,10 @@ export class App {
       const ssr = fresh.find((id) => heroById.get(id)?.rarity === "SSR" && catchUpReach(this.se.state, id));
       if (!ssr) return "";
       const k = catchUpReach(this.se.state, ssr)!;
+      // try it on a copy first: paying 傳功 for a god who then still sits on the bench cost players a night of 靈石 (eighth playtest)
+      if (!catchUpFields(this.se.state, ssr)) return `<div class="pull-hint">✦ ${esc(heroById.get(ssr)!.name)}傳功到 Lv${k.level} 也還贏不過現在的隊伍，先留著資源養主力</div>`;
       const short = k.level < k.target ? `（跟上隊伍要 Lv${k.target}，資源還不夠）` : "";
-      return `<div class="pull-hint">✦ ${esc(heroById.get(ssr)!.name)}還是 Lv${this.se.state.heroes[ssr]!.level}：半價傳功到 Lv${k.level}${short}，花靈石 ${fmt(k.gold)}${k.dew ? `、仙露 ${fmt(k.dew)}` : ""}；隊伍戰力變高才上陣<button class="gold small" data-act="catchupfield" data-id="${ssr}">傳功</button></div>`;
+      return `<div class="pull-hint">✦ ${esc(heroById.get(ssr)!.name)}還是 Lv${this.se.state.heroes[ssr]!.level}：半價傳功到 Lv${k.level}${short}，花靈石 ${fmt(k.gold)}${k.dew ? `、仙露 ${fmt(k.dew)}` : ""}；傳功後會換上場<button class="gold small" data-act="catchupfield" data-id="${ssr}">傳功</button></div>`;
     }
     // name every god the button swaps, not only the new one
     const nm = (ids: string[]) => ids.map((id) => heroById.get(id)?.name ?? id).join("、");

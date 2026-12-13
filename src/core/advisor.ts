@@ -6,7 +6,7 @@
 //     (範圍, 灼燒, 淨化, 眩暈, 護盾, 打後排); when it does not, name owned heroes on the bench who do.
 // Pure: the real state is never changed.
 import { autoEquip } from "./game";
-import { growHero, growHeroes, growMounts, growPets, lineupTopped, offerIncenseAll, refineTeam, upgradeWornGear } from "./bulk";
+import { dewReserve, growHero, growHeroes, growMounts, growPets, lineupTopped, offerIncenseAll, refineTeam, upgradeWornGear } from "./bulk";
 import { heroById, skillById } from "./data";
 import { stageTraits } from "./encounters";
 import { teamPower } from "./formulas";
@@ -46,11 +46,9 @@ export function growthAdvice(s: GameState, max = 3): GrowthTip[] {
   tryOne("growpets", "", "神獸升級", (c) => growPets(c));
   tryOne("growmounts", "", "坐騎升級", (c) => growMounts(c));
   const team = s.team.filter((x): x is string => !!x && !!s.heroes[x]);
-  // stars and 香火 only once levels and ranks are done (the same rule 一鍵養成 uses), so they never crowd out a level-up
-  if (lineupTopped(s, team)) {
-    tryOne("refineteam", "", "仙露煉魂升星", (c) => refineTeam(c, team));
-    tryOne("incenseall", "", "用靈石上香火", (c) => offerIncenseAll(c));
-  }
+  // stars from the 仙露 the next 境界 does not need, 香火 only once levels and ranks are done (the same rules 一鍵養成 uses)
+  tryOne("refineteam", "", "仙露煉魂升星", (c) => refineTeam(c, team, dewReserve(c, team)));
+  if (lineupTopped(s, team)) tryOne("incenseall", "", "用靈石上香火", (c) => offerIncenseAll(c));
   tips.sort((a, z) => z.gain - a.gain || a.label.localeCompare(z.label));
   return tips.slice(0, max);
 }
