@@ -1,5 +1,6 @@
 // 商城: simulated top-up, cards and VIP, battle pass, rate-up banner, limited offers. Pure HTML builders plus one action handler.
 import { heroById } from "../core/data";
+import { fmtNum } from "../core/fmt";
 import type { Session } from "../core/session";
 import {
   BANNER, EXTRA, JADE_COST, LIFE, MONTH, OFFERS, PACKS, PASS, SIM_NOTICE, VIP_AT, bannerEndsIn, bannerPull, buyExtra, cardsReady, claimCards,
@@ -156,7 +157,7 @@ function banner(se: Session, now: number): string {
     const d = heroById.get(id)!;
     return `<button class="bfeat ${id === focus ? "on" : ""}" data-act="mallfocus" data-id="${id}"><img src="${art("heroes", id)}" alt="${esc(d.name)}"><b>${esc(d.name)}</b><small>${esc(d.title)}</small>${id === focus ? "<em>定軌中</em>" : "<em class='off'>點選定軌</em>"}</button>`;
   };
-  const res = lastPulls.length ? `<div class="card"><h3>本次結果</h3><div class="pullres">${lastPulls.map((r) => `<div class="pr r-${r.rarity} ${r.focus ? "focus" : ""}"><img src="${art("heroes", r.heroId)}" alt=""><span>${r.rarity}${r.focus ? "★" : ""}</span><small>${r.isNew ? "NEW" : `碎片+${r.shards}`}</small></div>`).join("")}</div></div>` : "";
+  const res = lastPulls.length ? `<div class="card"><h3>本次結果</h3><div class="pullres">${lastPulls.map((r) => `<div class="pr r-${r.rarity} ${r.focus ? "focus" : ""}"><img src="${art("heroes", r.heroId)}" alt=""><span>${r.rarity}${r.focus ? "★" : ""}</span><small>${r.isNew ? "NEW" : r.dew ? `化露+${fmtNum(r.dew)}` : `碎片+${r.shards}`}</small></div>`).join("")}</div></div>` : "";
   return `<div class="card"><h3>限定祈願・雙神降臨　<small class="meta">剩 ${hm(bannerEndsIn(now))}</small></h3>
     <div class="bfeats">${card(f[0]!)}${card(f[1]!)}</div>
     <div class="meta">SSR ${(BANNER.ssr * 100).toFixed(1)}%，出 SSR 時 ${BANNER.focusShare * 100}% 是定軌神明；${BANNER.pity} 抽內必得定軌神明（目前 ${bn.pity}/${BANNER.pity}）。每 ${BANNER.rotateDays} 天換一組。十連必有 SR 以上。</div>

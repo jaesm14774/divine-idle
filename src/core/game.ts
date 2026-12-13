@@ -173,7 +173,7 @@ export function arrangeTeam(s: GameState): Result<null> {
 }
 
 // ---------------- summon (祈願) ----------------
-export interface PullResult { heroId: string; rarity: "R" | "SR" | "SSR"; isNew: boolean; shards: number }
+export interface PullResult { heroId: string; rarity: "R" | "SR" | "SSR"; isNew: boolean; shards: number; /** 仙露 made from shards past 5★ */ dew?: number }
 
 export function pullChances(s: GameState): { ssr: number; sr: number } {
   const g = B.gacha;
@@ -208,7 +208,8 @@ export function summon(s: GameState, count: 1 | 10, rng: Rng): Result<PullResult
     } else {
       const sh = B.dupShards[rarity];
       owned.shards += sh;
-      out.push({ heroId: hero.id, rarity, isNew: false, shards: sh });
+      const dew = convertOverflow(s, hero.id);
+      out.push({ heroId: hero.id, rarity, isNew: false, shards: sh, ...(dew ? { dew } : {}) });
     }
   }
   return ok(out);
@@ -402,6 +403,8 @@ export function prestige(s: GameState, now?: number): Result<number> {
   const gain = pendingDao(s);
   if (gain <= 0) return fail(`這一世還沒超過上次輪迴的第 ${s.prestige.best} 關，輪迴結不出新道果（通關第 ${daoNextStage(s)} 關起才有）`);
   s.dao += gain;
+  // 靈石 left at rebirth: half of it goes to 香火功德 instead of vanishing
+  addMerit(s, s.gold * B.rebirthGoldMerit);
   if (now !== undefined) s.prestige.climb = { at: now, to: s.cleared };
   s.prestige.best = Math.max(s.prestige.best, s.cleared);
   s.prestige.count++;
@@ -417,11 +420,36 @@ export const incenseUnlocked = (s: GameState) => s.maxCleared >= B.incenseUnlock
 export function offerIncense(s: GameState): Result<number> {
   if (!incenseUnlocked(s)) return fail(`通關第 ${B.incenseUnlock} 關後開放香火`);
   const lv = s.prestige.incense ?? 0;
-  const cost = B.incenseCost(lv);
+  const cost = Math.max(0, B.incenseCost(lv) - (s.prestige.merit ?? 0));
   if (s.gold < cost) return fail("靈石不足");
-  s.gold -= cost; s.prestige.incense = lv + 1;
+  s.gold -= cost; s.prestige.incense = lv + 1; s.prestige.merit = 0;
   track(s, "levelup", 1);
   return ok(lv + 1);
+}
+/** 靈石 still needed for the next 香火 level, after the 功德 already paid in */
+export const incenseDue = (s: GameState) => Math.max(0, B.incenseCost(s.prestige.incense ?? 0) - (s.prestige.merit ?? 0));
+/** pay 靈石-worth into 香火功德; whole levels it completes are taken at once. Returns the levels gained (0 before 香火 opens) */
+export function addMerit(s: GameState, worth: number): number {
+  if (!incenseUnlocked(s) || !(worth > 0)) return 0;
+  let m = (s.prestige.merit ?? 0) + Math.floor(worth), lv = s.prestige.incense ?? 0, n = 0;
+  while (m >= B.incenseCost(lv) && n < 500) { m -= B.incenseCost(lv); lv++; n++; }
+  s.prestige.incense = lv; s.prestige.merit = m;
+  return n;
+}
+/** 仙露 one shard past 5★ turns into: a minute of idle 仙露 at the best stage */
+export const overflowDewPerShard = (s: GameState) => (idleRatePerHour(s, Math.max(1, s.maxCleared)).dew / 60) * B.overflowDewMinutes;
+/** shards held past what 5★ needs become 仙露; returns the 仙露 made */
+export function convertOverflow(s: GameState, id: string): number {
+  const h = s.heroes[id];
+  if (!h) return 0;
+  let need = 0;
+  for (let st = h.star; st < B.maxStar; st++) need += B.starShards[st] as number;
+  const over = h.shards - need;
+  if (over <= 0) return 0;
+  h.shards = need;
+  const dew = Math.ceil(over * overflowDewPerShard(s));
+  s.dew += dew;
+  return dew;
 }
 
 export function buyTalent(s: GameState, id: string): Result<number> {
