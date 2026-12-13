@@ -37,3 +37,26 @@ describe("副本 panel", () => {
     expect(html(se).querySelector<HTMLButtonElement>('[data-act="dgpush"]')!.disabled).toBe(false);
   });
 });
+
+describe("世界王 panel", () => {
+  it("names today's boss faction, the faction that counters it and how many fielded gods do", async () => {
+    const { wbBossId } = await import("../src/core/modes/worldboss");
+    const { enemyById, heroById, HEROES } = await import("../src/core/data");
+    const { BEATS } = await import("../src/core/balance");
+    const se = new Session(new MemorySaveStore(), () => 5 * DAY, 1);
+    se.state.maxCleared = se.state.cleared = 40;
+    const f = enemyById.get(wbBossId(5 * DAY))!.faction;
+    const counter = Object.keys(BEATS).find((k) => BEATS[k] === f);
+    const el = document.createElement("div");
+    el.innerHTML = renderChallenge(se, 5 * DAY, { sub: "boss", dgSel: {}, towerSel: 1 });
+    expect(el.textContent).toContain("今天的 Boss 屬");
+    if (counter) {
+      const two = HEROES.filter((h) => h.faction === counter).slice(0, 2).map((h) => h.id);
+      for (const id of two) se.state.heroes[id] = { level: 10, rank: 0, star: 0, shards: 0 };
+      se.state.team = [two[0]!, two[1]!, null, null, null];
+      el.innerHTML = renderChallenge(se, 5 * DAY, { sub: "boss", dgSel: {}, towerSel: 1 });
+      expect(el.textContent).toMatch(/傷害 \+20%（上場 2 位）/);
+      expect(heroById.get(two[0]!)!.faction).toBe(counter);
+    }
+  });
+});

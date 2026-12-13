@@ -1,6 +1,6 @@
 // 挑戰 hub: tower / dungeons / arena / daily. Pure HTML builders plus one action handler.
 import { PUSH_MAX, dungeonPushOpen, pushDungeons, pushTower, towerPushOpen } from "../core/modes/push";
-import { B } from "../core/balance";
+import { B, BEATS } from "../core/balance";
 import { heroById } from "../core/data";
 import { teamPower } from "../core/formulas";
 import type { Session } from "../core/session";
@@ -217,6 +217,18 @@ function daily(se: Session, now: number): string {
       <div class="bar"><button class="gold grow" data-act="signin" ${signed ? "disabled" : ""}>${signed ? "今日已簽到" : `簽到（第 ${day} 天）`}</button></div></div>`;
 }
 
+const FACTION_NAME: Record<string, string> = { tian: "天界", fan: "梵境", xuan: "玄門", you: "幽冥", yao: "妖魔" };
+/** the faction cycle for today's boss, with how many of the fielded gods counter it: the one team choice the world boss rewards */
+function wbFactionTip(s: Session["state"], f: string | undefined): string {
+  if (!f) return "";
+  const counter = Object.keys(BEATS).find((k) => BEATS[k] === f), weak = BEATS[f];
+  const fac = (id: string | null) => (id ? heroById.get(id)?.faction : undefined);
+  const nCounter = counter ? s.team.filter((id) => fac(id) === counter).length : 0, nWeak = weak ? s.team.filter((id) => fac(id) === weak).length : 0;
+  const pct = (x: number) => Math.round(Math.abs(x - 1) * 100);
+  if (!counter) return `<div class="tip"><b>屬性</b>：今天的 Boss 屬${FACTION_NAME[f]}，沒有克制關係，派最能打的隊伍就好。</div>`;
+  return `<div class="tip"><b>屬性</b>：今天的 Boss 屬${FACTION_NAME[f]}。${FACTION_NAME[counter]}神明打它傷害 +${pct(B.advantage)}%（上場 ${nCounter} 位）${weak ? `；${FACTION_NAME[weak]}神明打它 −${pct(B.disadvantage)}%（上場 ${nWeak} 位）` : ""}。換陣容在「神明」頁。</div>`;
+}
+
 /** 世界王: today's boss, attempts, the best score and the five damage tiers (each paid once a day) */
 function worldBoss(se: Session, now: number): string {
   const s = se.state, wb = s.worldBoss;
@@ -231,7 +243,7 @@ function worldBoss(se: Session, now: number): string {
   return `<div class="card"><h3>世界王　今日：${esc(def?.name ?? id)}</h3>
     <div class="wbhero"><img src="${art("enemies", id)}" alt=""><div><div class="meta">血量沒有上限，限時 ${B.worldBoss.limit} 秒；結果是你打出的總傷害。每天換一隻章節 Boss，次日 0 點（UTC）重置獎勵；沒用完的次數會留到隔天（最多多存 ${B.worldBoss.carryMax} 次）。</div>
     <div class="meta">今日最佳 <b>${fmt(wb.best)}</b>（${(wb.best / unit).toFixed(1)} 隻同級 Boss）　歷史最佳 ${fmt(wb.top)}　剩餘 ${left}/${wbAttemptsMax(se.state, now)} 次${wb.carry ? `（含之前留下的 ${wb.carry} 次）` : ""}</div></div></div>
-    <div class="puzzle"><div class="tip">打法提示：Boss 的「魔威」蓄力 ${2} 秒後全體受傷，用眩暈打斷它；盾與治療能讓隊伍撐滿 60 秒，輸出技能轉好就放。</div></div>
+    <div class="puzzle">${wbFactionTip(s, def?.faction)}<div class="tip">打法提示：Boss 的「魔威」蓄力 ${2} 秒後全體受傷，用眩暈打斷它；盾與治療能讓隊伍撐滿 60 秒，輸出技能轉好就放。</div></div>
     <div class="bar"><button class="primary grow" data-act="wbgo" ${left > 0 ? "" : "disabled"}>挑戰世界王（${left}/${wbAttemptsMax(se.state, now)}）</button>${wbQuickOpen(s) ? `<button class="grow" data-act="wbquick" ${left > 0 ? "" : "disabled"}>⏩ 快速挑戰全部</button>` : ""}<button class="gold grow" data-act="wbclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
     <div class="card"><h3>傷害獎勵（每階每天領一次）</h3>${rows}</div>`;
 }
