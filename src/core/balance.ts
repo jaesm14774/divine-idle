@@ -86,6 +86,8 @@ export const B = {
   prestigeMinStage: 30,
   /** suggest a rebirth (tab dot, stuck card) when it multiplies attack and HP by at least this much */
   rebirthHint: 1.25,
+  /** after a wall loss: farm wins before trying the wall again (doubles with each loss in a row, up to ×8), or a 戰力 rise of this much */
+  wallRetryWins: 15, wallRetryPower: 1.03,
   /** 仙露煉魂: late-game dew sink. Owned gods buy their own 魂魄碎片 with 仙露 once the account has cleared this stage */
   refineOpenStage: 120, refineDewPerShard: { R: 80, SR: 200, SSR: 400 } as Record<string, number>, refineBatch: 10, refineStarStep: 0.5, // price x (1 + 0.5 x current star): the last stars cost three times the first
   /** all the 道果 a rebirth record is worth: a rebirth pays daoTotal(cleared) - daoTotal(best stage of any earlier rebirth),

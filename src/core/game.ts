@@ -1,7 +1,7 @@
 import { B } from "./balance";
 import { GEAR, HEROES, MOUNTS, PETS, TALENTS, heroById, talentById } from "./data";
 import {
-  daoCurve, heroGear, idleRatePerHour, offlineCapHours, talentValue, goldPerKill,
+  daoCurve, heroGear, idleRatePerHour, offlineCapHours, talentValue, teamPower, goldPerKill,
 } from "./formulas";
 import { track } from "./modes/daily";
 import { addPassXp, defaultPremium } from "./premium";
@@ -366,7 +366,7 @@ export function prestige(s: GameState): Result<number> {
   s.dao += gain;
   s.prestige.best = Math.max(s.prestige.best, s.cleared);
   s.prestige.count++;
-  s.gold = 100; s.stage = 1; s.cleared = 0; s.autoPush = true;
+  s.gold = 100; s.stage = 1; s.cleared = 0; s.autoPush = true; s.wallRetry = null;
   // a 奇遇 buff counts cleared stages, which just went back to 0: drop it so it cannot last a whole new life
   if (s.adventure) s.adventure.buff = null;
   for (const h of Object.values(s.heroes)) { h.level = 1; h.rank = 0; }
@@ -417,8 +417,22 @@ export function onStageWin(s: GameState, stage: number, rng: Rng): ClearReward {
   return { first, dew, ticket, unlocked };
 }
 
+/** farm wins still needed before the wall is tried again by itself (0 = due), or null when no retry is waiting */
+export function wallRetryLeft(s: GameState): number | null {
+  const r = s.wallRetry;
+  if (!r) return null;
+  const need = B.wallRetryWins * Math.min(8, 2 ** Math.max(0, s.premium.loseStreak - 1));
+  return teamPower(s) >= r.power * B.wallRetryPower ? 0 : Math.max(0, need - r.wins);
+}
+
 /** which stage to fight next after a battle ends */
 export function afterBattle(s: GameState, won: boolean): void {
+  if (won && !s.autoPush && s.wallRetry && s.stage <= s.cleared) {
+    // farming after a wall loss: go back to the wall after enough farm wins or a 戰力 rise. It used to stay off until the player
+    // pressed 推關 again: 99 of 111 returns in playtest round 5 needed that press, even when the sim said the wall would fall
+    s.wallRetry.wins++;
+    if (wallRetryLeft(s) === 0) { s.wallRetry = null; s.autoPush = true; s.stage = s.cleared + 1; return; }
+  }
   if (won) {
     if (s.autoPush && s.stage === s.cleared) s.stage = s.cleared + 1;
     else if (s.stage > s.cleared) s.stage = s.cleared + 1;
@@ -426,12 +440,12 @@ export function afterBattle(s: GameState, won: boolean): void {
   } else {
     // lost: fall back to farming the last cleared stage, stop auto pushing. Losing while already farming steps back one more
     // stage, so an idle team never loses the same farm stage forever (one stage lost 162 times in a row in playtest round 4)
-    if (s.stage > s.cleared) { s.premium.loseStreak++; s.stage = Math.max(1, s.cleared); }
+    if (s.stage > s.cleared) { s.premium.loseStreak++; s.stage = Math.max(1, s.cleared); s.wallRetry = { wins: 0, power: teamPower(s) }; }
     else s.stage = Math.max(1, s.stage - 1);
     s.autoPush = false;
   }
 }
-export function challengeNext(s: GameState): void { s.stage = s.cleared + 1; s.autoPush = true; }
+export function challengeNext(s: GameState): void { s.stage = s.cleared + 1; s.autoPush = true; s.wallRetry = null; }
 
 // ---------------- offline / quick patrol ----------------
 export interface IdleReward {

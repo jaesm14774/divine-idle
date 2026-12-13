@@ -17,7 +17,7 @@ import {
 } from "../core/data";
 import {
   autoEquip, buyTalent, canPrestige, challengeNext, claimQuick, equipGear, levelCap, levelUpHero,
-  levelUpMount, levelUpPet, mergeGear, pendingDao, daoNextStage, prestige, rebirthBoost, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
+  levelUpMount, levelUpPet, mergeGear, pendingDao, daoNextStage, prestige, rebirthBoost, wallRetryLeft, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
   quickMax, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
   type IdleReward, type PullResult,
 } from "../core/game";
@@ -428,7 +428,7 @@ export class App {
     // farming below the wall: keep the wall's report, not the easy win's, so the advice does not vanish
     if (wall && (!r || r.stage < wall.stage)) {
       return `<details class="card report lost" ${this.planFor(wall.stage) ? "open" : ""}><summary><span class="rp-k">卡關</span><span class="rp-h">卡在第 ${wall.stage} 關・上次撐了 ${wall.time}s，停在第 ${wall.wave}/${wall.waves} 波</span><i class="chev">▾</i></summary>
-        ${this.se.state.autoPush ? "" : `<div class="bar"><button class="gold small" data-act="auto">開自動推關，再挑戰第 ${wall.stage} 關</button></div>`}
+        ${this.se.state.autoPush ? "" : `<div class="bar"><button class="gold small" data-act="auto">開自動推關，再挑戰第 ${wall.stage} 關</button>${this.retryNote()}</div>`}
         ${this.stuckAdvice(wall.stage)}</details>`;
     }
     if (!r) return "";
@@ -447,6 +447,12 @@ export class App {
       ${notes}${lost ? this.stuckAdvice(r.stage) : ""}
       <div class="rp-legend"><span><i class="d"></i>輸出</span><span><i class="t"></i>承傷</span><span><i class="h"></i>治療＋護盾</span></div>
       <div class="rp-list">${rows}</div></details>`;
+  }
+
+  /** how the wall comes back by itself while farming after a loss */
+  private retryNote(): string {
+    const n = wallRetryLeft(this.se.state);
+    return n == null ? "" : `<small>不按也會自動再挑戰：再刷 ${n} 場，或戰力比輸的時候高 ${Math.round((B.wallRetryPower - 1) * 100)}%</small>`;
   }
 
   /** 卡關診斷: the growth taps that add the most 戰力 now, and whether the team answers this stage's monster traits */
@@ -975,7 +981,7 @@ export class App {
       case "riftopen": if (t.closest("#modal")) this.closeModal(); if (this.root.dataset.focus === "1") this.setFocus(false); this.ps.sub = "rift"; this.setTab("mode"); break;
       case "autocast": this.se.autoCast = !this.se.autoCast; this.se.battle.autoCast = this.se.autoCast; this.hudBattleBar(); break;
       case "fx": this.view.effects = !this.view.effects; this.hudBattleBar(); break;
-      case "auto": s.autoPush = !s.autoPush; if (s.autoPush && s.stage <= s.cleared) { challengeNext(s); this.se.restartBattle(); } this.afterAct(); break;
+      case "auto": s.autoPush = !s.autoPush; s.wallRetry = null; if (s.autoPush && s.stage <= s.cleared) { challengeNext(s); this.se.restartBattle(); } this.afterAct(); break;
       case "agenda": {
         if (id === "summon") { this.setTab("summon"); break; }
         this.ps.sub = id as PanelState["sub"]; this.setTab("mode"); break;
