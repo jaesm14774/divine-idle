@@ -540,6 +540,8 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .ebanner { display: none; max-width: min(260px, 60vw); padding: 4px 9px; border-radius: 8px; background: linear-gradient(90deg, rgba(90, 8, 8, .88), rgba(40, 4, 4, .7)); border: 1px solid rgba(255, 107, 94, .55); color: #ffd9d4; font-size: 11px; line-height: 1.35; pointer-events: none; }
 .ebanner.show { display: block; animation: ebanner 2.6s ease forwards; }
 .ebanner b { display: block; color: #ff8a7a; font-family: var(--serif); font-size: 13px; }
+.ebanner i { display: block; font-style: normal; color: #ffe08a; margin-top: 2px; }
+.ebanner i:empty { display: none; }
 @keyframes ebanner { 0% { opacity: 0; transform: translateX(10px); } 10% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ebanner.show { animation: none; } }
 .banner .bicon { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; }

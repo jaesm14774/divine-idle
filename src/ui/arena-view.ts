@@ -1168,13 +1168,21 @@ export class ArenaView {
   }
 
   /** a monster's own move: a red name plate under the banner (with what it does), never the heroes' skill icon */
+  private lastEBanner = ""; private lastEBannerAt = 0;
   private enemyMove(src: Unit, name: string): void {
     const bn = this.host.querySelector("#ebanner") as HTMLElement | null;
     if (!bn) return;
     const mv = moveOf(src.defId);
-    bn.innerHTML = `<b></b><span></span>`;
-    (bn.firstElementChild as HTMLElement).textContent = `${src.name}・${name}`;
-    (bn.lastElementChild as HTMLElement).textContent = mv ? mv.desc : "";
+    // only moves worth reacting to get the plate: a wind-up (you can stun it) or a boss's own cast. Swarm moves that land at once
+    // flashed ~140 plates in 15 minutes and buried the ones that mattered. Each plate also says how to answer it, once per few seconds.
+    if (mv && mv.windup <= 0) return;
+    const key = `${src.defId}|${name}`, now = performance.now();
+    if (key === this.lastEBanner && now - this.lastEBannerAt < 6000) return;
+    this.lastEBanner = key; this.lastEBannerAt = now;
+    bn.innerHTML = `<b></b><span></span><i></i>`;
+    (bn.children[0] as HTMLElement).textContent = `${src.name}・${name}`;
+    (bn.children[1] as HTMLElement).textContent = mv ? mv.desc : "";
+    (bn.children[2] as HTMLElement).textContent = mv?.counter ? `破解：${mv.counter}` : "";
     bn.classList.remove("show"); void bn.offsetWidth; bn.classList.add("show");
   }
 
