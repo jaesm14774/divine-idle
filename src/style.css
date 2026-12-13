@@ -991,7 +991,6 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .tac-bar .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex: 1; }
 .tac-bar .seg button { padding: 5px 2px; font-size: 11.5px; min-height: 32px; }
 .tac-bar button.on { border-color: var(--gold); color: var(--gold); background: rgba(246, 213, 139, 0.18); font-weight: 700; }
-.tac-bar .hold-btn { flex: none; padding: 5px 8px; font-size: 11px; min-height: 32px; white-space: nowrap; }
 
 .compact-det { margin-top: 6px; font-size: 12px; }
 .compact-det summary { cursor: pointer; color: var(--dim); }
