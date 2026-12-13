@@ -194,3 +194,40 @@ describe("一鍵養成", () => {
 });
 
 function GEAR_SLOT(): string { return "weapon"; }
+
+describe("傳功 (catch-up)", () => {
+  it("raises a fresh Lv1 god to the fifth-best level at half price, ranks included", async () => {
+    const { catchUpCost, catchUpHero, catchUpTarget } = await import("../src/core/bulk");
+    const { createState } = await import("../src/core/game");
+    const { HEROES } = await import("../src/core/data");
+    const s = createState(1, 0);
+    for (const h of HEROES.slice(0, 5)) s.heroes[h.id] = { level: 60, rank: 2, star: 0, shards: 0 };
+    const fresh = (HEROES[6] as { id: string }).id;
+    s.heroes[fresh] = { level: 1, rank: 0, star: 0, shards: 0 };
+    expect(catchUpTarget(s, fresh)).toBe(60);
+    const c = catchUpCost(s, fresh)!;
+    let full = 0; for (let lv = 1; lv < 60; lv++) full += B.levelCost(lv);
+    expect(c.level).toBe(60);
+    expect(c.gold).toBeLessThan(full * 0.51);
+    expect(c.dew).toBeGreaterThan(0);
+    s.gold = c.gold; s.dew = c.dew;
+    const r = catchUpHero(s, fresh);
+    expect(r.ok).toBe(true);
+    expect(s.heroes[fresh]).toMatchObject({ level: 60, rank: 2 });
+    expect(s.gold).toBe(0); expect(s.dew).toBe(0);
+    expect(catchUpCost(s, fresh)).toBeNull();
+  });
+  it("stops where the stones run out and says how far is left", async () => {
+    const { catchUpHero } = await import("../src/core/bulk");
+    const { createState } = await import("../src/core/game");
+    const { HEROES } = await import("../src/core/data");
+    const s = createState(1, 0);
+    for (const h of HEROES.slice(0, 5)) s.heroes[h.id] = { level: 40, rank: 1, star: 0, shards: 0 };
+    const fresh = (HEROES[6] as { id: string }).id;
+    s.heroes[fresh] = { level: 1, rank: 0, star: 0, shards: 0 };
+    s.gold = 200; s.dew = 0;
+    const r = catchUpHero(s, fresh);
+    expect(r.ok).toBe(true);
+    expect(r.lines.join()).toMatch(/還差/);
+  });
+});
