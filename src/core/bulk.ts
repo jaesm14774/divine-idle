@@ -311,6 +311,13 @@ export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkRep
   // so neither takes what the next level or rank-up needs
   const rf = refineTeam(s, ids, dewReserve(s, ids)); if (rf.ok) lines.push(...rf.lines);
   if (lineupTopped(s, ids) && incenseUnlocked(s)) { const x = offerIncenseAll(s); if (x.ok) lines.push(...x.lines); }
+  // the line-up is at full stars: what 仙露 is left goes to the bench, SSRs first, so the next 先培養後備 starts higher
+  // (eighth playtest: late saves sat on 2–4M 仙露 with nothing to spend it on)
+  if (lineupTopped(s, ids) && ids.every((id) => !refineCost(s, id))) {
+    const rank = (id: string) => ({ SSR: 0, SR: 1, R: 2 } as Record<string, number>)[heroById.get(id)?.rarity ?? "R"] ?? 3;
+    const bench = Object.keys(s.heroes).filter((id) => !ids.includes(id) && heroById.has(id)).sort((a, b) => rank(a) - rank(b) || (s.heroes[b]!.star - s.heroes[a]!.star) || a.localeCompare(b));
+    for (const id of bench) { const r = refineTeam(s, [id]); if (r.ok) lines.push(`候補${heroById.get(id)!.name}${r.lines[0]}`); if (!s.dew) break; }
+  }
   return lines.length ? rep(lines) : none("資源不足，沒有可養成的項目");
 }
 

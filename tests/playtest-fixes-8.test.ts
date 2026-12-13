@@ -133,3 +133,17 @@ describe("輪迴 hint, round 8", () => {
     expect(se.state.prestige.climb!.ms).toBeGreaterThan(60_000);
   });
 });
+
+describe("late 仙露, round 8", () => {
+  it("一鍵養成 sends 仙露 to bench stars once the line-up is at the top level, rank and star", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = B.refineOpenStage; s.gold = 0;
+    for (const id of s.team) if (id) { const h = s.heroes[id]!; h.rank = B.maxRank; h.level = B.rankLevelCap(B.maxRank); h.star = B.maxStar; }
+    const bench = HEROES.find((h) => h.rarity === "SSR" && !s.heroes[h.id])!;
+    s.heroes[bench.id] = { level: 1, rank: 0, star: 0, shards: 0 } as never;
+    s.dew = 100_000;
+    const r = oneClickGrow(s, "team");
+    expect(s.heroes[bench.id]!.star).toBeGreaterThan(0);
+    expect(r.lines.join()).toContain("候補");
+  });
+
+});

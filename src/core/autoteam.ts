@@ -157,6 +157,8 @@ export interface Train { id: string; plan: Plan; gold: number; dew: number; leve
 export interface PlanAdvice { now: Plan; best: Plan; train?: Train }
 
 const PLAN_SEEDS = [11, 23, 37, 41];
+/** fresh-seed wins a plan must add over today's set-up before it is offered */
+export const PLAN_MARGIN = 2;
 /** how much more team power fields new gods while today's set-up already wins every fight */
 const STRONGER = 1.05;
 const sameGods = (a: Team, b: Team) => [...a.filter(Boolean)].sort().join("|") === [...b.filter(Boolean)].sort().join("|");
@@ -256,7 +258,9 @@ export function bestPlan(s: GameState): PlanAdvice {
   // back and forth on 0/12 → 0/12 (seventh playtest), which only teaches the player that the button is random
   // (the exception is fielding stronger gods when today's already wins every time: the fights cannot tell those apart)
   const stronger = nowFresh.wins >= VERIFY_SEEDS.length && bestFresh.wins >= nowFresh.wins;
-  return bestFresh.wins > nowFresh.wins || stronger ? { now: nowFresh, best: bestFresh } : { now: nowFresh, best: nowFresh };
+  // one more win of 12 is within the noise of a fresh draw: the eighth playtest saw 61 line-up swaps in 3 days, most of them
+  // swapping back a minute later, so a plan has to win at least PLAN_MARGIN more (a 0/12 wall still takes any 2/12 plan)
+  return bestFresh.wins >= nowFresh.wins + PLAN_MARGIN || stronger ? { now: nowFresh, best: bestFresh } : { now: nowFresh, best: nowFresh };
 }
 
 /** when the best set-up of today's gods still loses some fights: raise each of the few strongest
