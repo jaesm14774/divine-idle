@@ -3,10 +3,10 @@
 // 原創: all compositions, names and tips are this game's own. The result is deterministic (no RNG), so the preview in 戰況
 // shows exactly what the fight will spawn.
 //
-// Notation: A / B / C are the chapter's three ordinary monsters in data order (see CHAPTERS[i].enemies);
+// Notation: A / B / C are the chapter's three ordinary monsters in data order (see CHAPTERS[i].enemies; a chapter may add a fourth, D);
 // each wave is a string like "AAB" (waves hold 3, 4, 5 monsters; stages 1-12 are trimmed by trimCrowd, see 新手坡道 below). A chapter has 9 puzzles:
 //   0-2 teach ONE trait each, 3-5 pair two traits, 6-8 use all three. Stages 1-9 walk through them in that order.
-import { CHAPTERS, STAGES_PER_CHAPTER, chapterOf, isBossStage } from "./data";
+import { CHAPTERS, STAGES_PER_CHAPTER, bossOf, chapterOf, isBossStage } from "./data";
 import { B } from "./balance";
 import { TRAIT_OF, TRAITS, type TraitDef } from "./traits";
 
@@ -88,7 +88,7 @@ export const PUZZLES: Puzzle[][] = [
     P("雙嬰焚山", "多隻紅孩兒同時狂怒：集火逐一擊破別同時打殘。", "ACC", "AACC", "ABCCC"),
     P("盤絲洞府", "蜘蛛精為主：淨化輔助配範圍清場。", "BBA", "BBBC", "ABBBC"),
   ],
-  // 奧林匹斯・北歐裂界: A 蛇髮美杜莎(凝視) B 三頭地獄犬(抱團) C 約頓寒霜巨人(鐵皮)
+  // 奧林匹斯・北歐裂界: A 蛇髮美杜莎(凝視) B 三頭地獄犬(抱團) C 約頓寒霜巨人(鐵皮) D 墮落女武神(飄忽)
   [
     P("石化凝視", "美杜莎蓄力會眩暈：留眩暈打斷，或後排優先集火。", "AAA", "AAAA", "AAAAA"),
     P("冥犬群噬", "三頭犬抱團減傷：先集火拆團或範圍轟炸。", "BBB", "BBBA", "BBBBA"),
@@ -97,10 +97,10 @@ export const PUZZLES: Puzzle[][] = [
     P("石化冰牆", "美杜莎躲在冰巨人後：威脅優先或後排刺客切入。", "AAC", "AACC", "AAACC"),
     P("冥犬冰衛", "抱團加鐵皮：技能與灼燒同時招呼最省力。", "BBC", "ABBC", "BBBCC"),
     P("裂界三災", "三種特性混合：眩暈留給美杜莎，範圍技破鐵皮與抱團。", "ABC", "AABC", "ABBCC"),
-    P("雙霜巨陣", "巨人成排抗平 A：多帶高倍率技能神明。", "ACC", "AACC", "ABCCC"),
-    P("地獄犬潮", "冥犬為主：範圍技能一次拆散減傷。", "BBA", "BBBC", "ABBBC"),
+    P("女武神墮影", "墮落女武神閃避單體、巨人抗平 A：範圍技能與灼燒一起上。", "DCC", "DDCC", "ADDCC"),
+    P("地獄犬潮", "冥犬與女武神都怕範圍：範圍技能一次拆散減傷、打中閃避。", "BBD", "BBBD", "ABBBD"),
   ],
-  // 高天原・尼羅終戰: A 金字塔斯芬克斯(守護) B 大江山・酒吞童子(荊棘) C 相柳九頭妖蛇(分裂)
+  // 高天原・尼羅終戰: A 金字塔斯芬克斯(守護) B 大江山・酒吞童子(荊棘) C 相柳九頭妖蛇(分裂)；第 30 關（之後每 30 關）由太古魔祖・羅睺坐鎮
   [
     P("法老守陣", "斯芬克斯站後排替全隊減傷：後排優先先拔掉它。", "AAA", "AAAA", "AAAAA"),
     P("酒吞鬼棘", "酒吞童子會反傷：用灼燒與護盾硬吃，別盲目高爆發單點。", "BBB", "BBBA", "BBBBA"),
@@ -134,11 +134,11 @@ export function puzzleOf(stage: number): Puzzle {
   return set[puzzleIndex(inCh)] as Puzzle;
 }
 
-/** monster ids of one wave (0-based). On a boss stage the last wave is the boss with two escorts of the chapter's first monster. */
+/** monster ids of one wave (0-based). On a boss stage the last wave is the boss (bossOf) with two escorts of the chapter's first monster. */
 export function waveOf(stage: number, wave: number): string[] {
   const ch = chapterOf(stage);
   const pz = puzzleOf(stage);
-  if (isBossStage(stage) && wave === 2) return [ch.boss, ch.enemies[0] as string, ch.enemies[0] as string];
+  if (isBossStage(stage) && wave === 2) return [bossOf(stage), ch.enemies[0] as string, ch.enemies[0] as string];
   const letters = pz.waves[Math.min(2, wave)] as string;
   const full = [...letters].map((l) => ch.enemies[l.charCodeAt(0) - 65] as string);
   return isBossStage(stage) ? full : trimCrowd(full, B.earlyCrowd(stage));

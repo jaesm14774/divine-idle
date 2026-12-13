@@ -55,7 +55,9 @@ export interface SkillDef {
   cd?: number; effects?: Effect[]; mods?: { stat: StatKey; value: number; scope: "self" | "team" }[]; icon: string;
 }
 export interface EnemyDef { id: string; name: string; faction: Faction; arch: Arch; art: string }
-export interface ChapterDef { id: string; name: string; stages: number; enemies: string[]; boss: string; bg: string }
+/** a chapter: enemies are the ordinary monsters (A, B, C and an optional fourth D in the puzzle notation of encounters.ts);
+ *  boss guards stages 10/20/30 of each lap, finalBoss (optional) replaces it on the chapter's 30th stage. */
+export interface ChapterDef { id: string; name: string; stages: number; enemies: string[]; boss: string; finalBoss?: string; bg: string }
 export interface PetDef {
   id: string; name: string; unlock: { stage: number }; aura: StatKey; base: number;
   skill: { name: string; type: "damage" | "damage_all" | "dot" | "shield" | "heal" | "buff_spd"; coef: number; cd: number };
