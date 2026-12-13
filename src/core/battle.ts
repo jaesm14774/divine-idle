@@ -471,8 +471,8 @@ export class Battle {
     switch (target) {
       case "enemy_all": return foes;
       case "enemy_one": {
-        // 戰術「留眩暈」: a held stun goes to the enemy that is charging, so it actually interrupts
-        if (u.side === "ally" && this.tactic.holdStun && u.skill?.def.effects?.some((e) => e.type === "stun")) { const ch = foes.find((f) => f.windup); if (ch) return [ch]; }
+        // 自動斷招: a single-target stun always goes to a charging enemy first
+        if (u.side === "ally" && u.skill?.def.effects?.some((e) => e.type === "stun")) { const ch = foes.find((f) => f.windup); if (ch) return [ch]; }
         const f = this.pickFoe(u, foes); return f ? [f] : [];
       }
       case "enemy_back": {
@@ -745,14 +745,6 @@ export class Battle {
     }
   }
 
-  /** 戰術「留眩暈」: an automatic stun waits for a charging enemy (but never longer than 8 s past ready) */
-  private holdsStun(u: Unit): boolean {
-    const sk = u.skill;
-    if (u.side !== "ally" || !this.tactic.holdStun || u.forceCast || !sk || !sk.def.effects?.some((e) => e.type === "stun")) return false;
-    if (this.enemies.some((e) => e.alive && e.windup)) return false;
-    return this.t - sk.cdUntil < 8;
-  }
-
   /** periodic monster traits, checked whenever the monster gets to act */
   private traitAct(u: Unit): void {
     const ts = u.ts;
@@ -794,7 +786,7 @@ export class Battle {
     this.traitAct(u);
     const sk = u.skill;
     const silenced = (u.silenceUntil ?? 0) > this.t;
-    const ready = !!(sk && !silenced && this.t >= sk.cdUntil && sk.def.effects && (u.side === "enemy" || this.autoCast || u.forceCast) && !this.holdsStun(u));
+    const ready = !!(sk && !silenced && this.t >= sk.cdUntil && sk.def.effects && (u.side === "enemy" || this.autoCast || u.forceCast));
     if (ready && sk) {
       // monster skills are telegraphed: they charge first, and a stun during the charge cancels them
       const charges = u.windupLen != null ? u.windupLen > 0 : u.arch === "caster" || u.arch === "boss";
@@ -802,8 +794,9 @@ export class Battle {
         const w = u.windupLen ?? (u.arch === "boss" ? B.windupBoss : B.windupCaster);
         u.windup = this.t + w; u.nextAct = u.windup;
         this.events.push({ t: this.t, kind: "charge", src: u.uid, text: sk.def.name, amt: w });
-        // a team that holds its stuns reacts at once: the stunners act on the next step instead of waiting for their turn
-        if (u.side === "enemy" && this.tactic.holdStun) for (const a of this.allies) if (a.alive && a.skill && a.skill.def.effects?.some((e) => e.type === "stun") && this.t >= a.skill.cdUntil && a.stunUntil <= this.t) a.nextAct = Math.min(a.nextAct, this.t + 0.1);
+        // 自動斷招: allies with a ready stun react at once instead of waiting for their turn. Holding stuns back for a
+        // charge (the old 「留暈斷招」 tactic) lost about half the fights it should have won in the sims, so nobody holds.
+        if (u.side === "enemy") for (const a of this.allies) if (a.alive && a.skill && a.skill.def.effects?.some((e) => e.type === "stun") && this.t >= a.skill.cdUntil && a.stunUntil <= this.t) a.nextAct = Math.min(a.nextAct, this.t + 0.1);
         return;
       }
       u.windup = 0; u.forceCast = false;

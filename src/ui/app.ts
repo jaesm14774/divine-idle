@@ -518,7 +518,6 @@ export class App {
       ${intelHtml}
       <div class="tac-bar">
         <div class="seg">${FOCUS_POLICIES.map((f) => `<button class="small ${s.tactic.focus === f ? "on" : ""}" data-act="tacfocus" data-id="${f}" title="${NAMES[f][1]}">${NAMES[f][0]}</button>`).join("")}</div>
-        <button class="small hold-btn ${s.tactic.holdStun ? "on" : ""}" data-act="tachold" title="保留眩暈技能，等敵方蓄力大招時打斷">${s.tactic.holdStun ? "✔ " : ""}留暈斷招</button>
       </div>
     </div>`;
   }
@@ -1003,7 +1002,6 @@ export class App {
       case "mountup": res(levelUpMount(s, id)); break;
       case "talent": res(buyTalent(s, id)); break;
       case "tacfocus": { const r = setTactic(s, { focus: id as FocusPolicy }); if (r.ok) { this.se.battle.tactic = { ...s.tactic }; this.afterAct(); } else this.toast(r.msg); break; }
-      case "tachold": setTactic(s, { holdStun: !s.tactic.holdStun }); this.se.battle.tactic = { ...s.tactic }; this.afterAct(); break;
       case "goalclaim": { const r = claimGoal(s, id); if (r.ok) this.toast(`<b>領取成功</b>${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}`, 2600, true); else this.toast(r.msg); this.afterAct(); break; }
       case "goalall": { const r = claimAllGoals(s); this.bulk("一鍵領取", r.ok ? { ok: true, lines: r.lines } as BulkReport : { ok: false, lines: [r.msg] } as BulkReport); break; }
       case "shopbuy": { const r = buy(s, this.clock(), id, this.se.rng); if (r.ok) this.toast(`<b>購買成功</b>${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}`, 2400, true); else this.toast(r.msg); this.afterAct(); break; }

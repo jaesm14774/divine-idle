@@ -5,7 +5,9 @@
 // The other nine traits are covered mechanically in traits.test.ts; their composition counters (area skills, burns, cleanse) were
 // NOT shown to move win rates beyond the noise of team-composition differences (see docs/GAME_DESIGN.md).
 import { describe, expect, it } from "vitest";
-import { SINGLE, gauntlet, winCount, type Tac } from "./counter_lib";
+import { Battle } from "../src/core/battle";
+import { Rng } from "../src/core/rng";
+import { SINGLE, gauntlet, team, winCount, type Tac } from "./counter_lib";
 
 const T = (focus: Tac["focus"], holdStun = false): Tac => ({ focus, holdStun });
 const rep = (id: string, n: number) => Array<string>(n).fill(id);
@@ -39,12 +41,16 @@ describe("同戰力、不同戰術：特性真的會決定勝負", () => {
     });
   }
 
-  it("留眩暈 (hold stuns) is safe: the team never does clearly worse with it on than off against a charging caster", () => {
+  it("自動斷招: stun gods interrupt charging casters on their own, and the old hold flag changes nothing", () => {
     const g = cases[5]!.g;
-    for (let L = 56; L <= 74; L += 6) {
-      const off = winCount(g, SINGLE, L, T("front", false)), on = winCount(g, SINGLE, L, T("front", true));
-      expect(on, `L${L}`).toBeGreaterThanOrEqual(off - 2);
+    let interrupts = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const b = new Battle(team(SINGLE, 64), 1, new Rng(seed), { ...g, waves: g.waves.map((x) => x.map((f) => ({ ...f, stats: { ...f.stats } }))) });
+      b.runToEnd();
+      interrupts += b.events.filter((e) => e.kind === "interrupt").length;
     }
+    expect(interrupts).toBeGreaterThan(0);
+    for (const L of [56, 64, 72]) expect(winCount(g, SINGLE, L, T("front", true))).toBe(winCount(g, SINGLE, L, T("front", false)));
     void rep;
   });
 });
