@@ -7,7 +7,8 @@ import { chapterOf, heroById } from "../core/data";
 import type { Faction } from "../core/types";
 import { Vfx, burst, flare, floorRing, ramp, shockRing, type Pt } from "./vfx/engine";
 import { ULT } from "../core/divine";
-import { FPAL, RECIPES, basicBolt, basicSlash, castCircleFx, deathFx, dotFx, healFx, hitFx, petFx, shieldFx, stunFx, ultFx, type FxCtx } from "./vfx/recipes";
+import { ALL_RECIPES } from "./vfx/recipes-x";
+import { FPAL, basicBolt, basicSlash, castCircleFx, deathFx, dotFx, healFx, hitFx, petFx, shieldFx, stunFx, ultFx, type FxCtx } from "./vfx/recipes";
 import { Vfx3D } from "./vfx/vfx3d";
 import {
   RECIPES_3D,
@@ -621,7 +622,7 @@ export class ArenaView {
     const skillId = e.icon || src.skill?.def.id || "";
     const isPersonalUlt = e.amt === 2;
     const recipe3d = skill && this.effects && this.vfx3d.ready ? RECIPES_3D[skillId] : undefined;
-    const recipe = !recipe3d && skill && this.effects ? RECIPES[skillId] : undefined;
+    const recipe = !recipe3d && skill && this.effects ? ALL_RECIPES[skillId] : undefined;
     const hasCustomRecipe = !!(recipe3d || recipe);
     // a queued skill (another big one is still playing) shows its pose / banner / cut-in together with its effect
     const queued = hasCustomRecipe ? Math.max(0, Math.min(900, this.fxBusyUntil - this.now())) : 0;

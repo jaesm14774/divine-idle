@@ -48,14 +48,14 @@ export interface FxCtx {
 }
 export type Recipe = (c: FxCtx) => number;
 
-const foot = (p: Pt): Pt => ({ x: p.x, y: p.y + 30 });
-const head = (p: Pt): Pt => ({ x: p.x, y: p.y - 34 });
-const avg = (a: Pt[]): Pt => a.length ? { x: a.reduce((s, p) => s + p.x, 0) / a.length, y: a.reduce((s, p) => s + p.y, 0) / a.length } : { x: 0, y: 0 };
-const A = <T,>(a: T[], i: number): T => a[Math.min(i, a.length - 1)] as T;
-const every = (v: Vfx, t0: number, t1: number, step: number, fn: (t: number) => void) => { for (let t = t0; t <= t1 + 1e-6; t += step) v.at(t, () => fn(t)); };
+export const foot = (p: Pt): Pt => ({ x: p.x, y: p.y + 30 });
+export const head = (p: Pt): Pt => ({ x: p.x, y: p.y - 34 });
+export const avg = (a: Pt[]): Pt => a.length ? { x: a.reduce((s, p) => s + p.x, 0) / a.length, y: a.reduce((s, p) => s + p.y, 0) / a.length } : { x: 0, y: 0 };
+export const A = <T,>(a: T[], i: number): T => a[Math.min(i, a.length - 1)] as T;
+export const every = (v: Vfx, t0: number, t1: number, step: number, fn: (t: number) => void) => { for (let t = t0; t <= t1 + 1e-6; t += step) v.at(t, () => fn(t)); };
 
 /** point moving a -> b with a lift arc over `dur`, calling step each ~20 ms */
-function travel(v: Vfx, a: Pt, b: Pt, dur: number, arc: number, step: (x: number, y: number, k: number, ang: number) => void, done: () => void, delay = 0): void {
+export function travel(v: Vfx, a: Pt, b: Pt, dur: number, arc: number, step: (x: number, y: number, k: number, ang: number) => void, done: () => void, delay = 0): void {
   const n = Math.max(2, Math.ceil(dur / 0.02));
   for (let i = 0; i <= n; i++) {
     const k = i / n, e = k;
@@ -65,18 +65,18 @@ function travel(v: Vfx, a: Pt, b: Pt, dur: number, arc: number, step: (x: number
   }
   v.at(delay + dur, done);
 }
-const orbitStars = (v: Vfx, p: Pt, dur: number, delay = 0, col: Ramp = PAL.thunder) => {
+export const orbitStars = (v: Vfx, p: Pt, dur: number, delay = 0, col: Ramp = PAL.thunder) => {
   v.add(dur, "front", (g, k, s) => {
     const a = Math.min(1, k * 8, (1 - k) * 5);
     for (let i = 0; i < 3; i++) { const an = s * 6 + (i / 3) * TAU; star4(g, p.x + Math.cos(an) * 20, p.y - 40 + Math.sin(an) * 6, 7, col.hot, a, an); glow(g, p.x + Math.cos(an) * 20, p.y - 40 + Math.sin(an) * 6, 10, col.mid, a * 0.6); }
   }, { delay });
 };
-const shieldDome = (v: Vfx, p: Pt, col: Ramp, delay: number, dur = 1.1, rx = 38, ry = 50) => {
+export const shieldDome = (v: Vfx, p: Pt, col: Ramp, delay: number, dur = 1.1, rx = 38, ry = 50) => {
   v.add(dur, "front", (g, k, s) => dome(g, p.x, p.y + 2, rx * (0.7 + 0.3 * easeOut(seg(k, 0, 0.2))), ry * (0.7 + 0.3 * easeOut(seg(k, 0, 0.2))), col, Math.min(1, k * 7) * (1 - seg(k, 0.65, 1)), s), { delay });
   v.at(delay, () => floorRing(v, p.x, p.y + 30, 8, 52, col, 0.5, 3));
 };
 /** soft vertical column of light: fades at the top and to both sides, so it never shows a hard rectangle edge */
-const beam = (g: CanvasRenderingContext2D, cx: number, y0: number, y1: number, w: number, col: Ramp, a: number) => {
+export const beam = (g: CanvasRenderingContext2D, cx: number, y0: number, y1: number, w: number, col: Ramp, a: number) => {
   if (a <= 0.01) return;
   const v = g.createLinearGradient(0, y0, 0, y1); v.addColorStop(0, css(col.mid, 0)); v.addColorStop(1, css(col.hot, a));
   // nested rects of shrinking width approximate a soft horizontal falloff
@@ -84,7 +84,7 @@ const beam = (g: CanvasRenderingContext2D, cx: number, y0: number, y1: number, w
   for (let i = 0; i < 6; i++) { const ww = w * (1 - i / 6); g.globalAlpha = 0.28; g.fillStyle = v; g.fillRect(cx - ww, y0, ww * 2, y1 - y0); }
   g.restore();
 };
-const healBloom = (v: Vfx, p: Pt, col: Ramp, delay = 0, scale = 1) => {
+export const healBloom = (v: Vfx, p: Pt, col: Ramp, delay = 0, scale = 1) => {
   v.at(delay, () => {
     flare(v, p.x, p.y, 54 * scale, col, 0.5);
     floorRing(v, p.x, p.y + 30, 6, 48 * scale, col, 0.7, 4);
@@ -95,7 +95,7 @@ const healBloom = (v: Vfx, p: Pt, col: Ramp, delay = 0, scale = 1) => {
 };
 
 /** a jet of soft fire built from hundreds of glow particles (no hard-edged shapes) */
-const fireJet = (v: Vfx, x: number, y: number, dur: number, w: number, h: number, col: Ramp, delay = 0) => {
+export const fireJet = (v: Vfx, x: number, y: number, dur: number, w: number, h: number, col: Ramp, delay = 0) => {
   every(v, delay, delay + dur, 0.022, (t) => {
     const k = (t - delay) / dur, power = easeOut(Math.min(1, k * 5)) * (1 - seg(k, 0.65, 1));
     for (let i = 0; i < v.n(4); i++) v.emit({ kind: "ember", x: x + (v.rng.next() - 0.5) * w, y: y - v.rng.next() * 8, vx: (v.rng.next() - 0.5) * 30, vy: -h * (1.3 + v.rng.next() * 1.5) * (0.35 + 0.65 * power), ay: -40, drag: 1.1, life: 0.34 + v.rng.next() * 0.3, size: w * (0.15 + v.rng.next() * 0.17) * (0.5 + 0.5 * power), col });
