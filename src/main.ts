@@ -2,6 +2,11 @@ import { LocalSaveStore } from "./core/save";
 import { Session } from "./core/session";
 import { App } from "./ui/app";
 
+// offline play and instant second visits (dist/sw.js is written by scripts/sw-plugin.mjs on build)
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("offline cache unavailable", e)); });
+}
+
 if (new URLSearchParams(location.search).has("fxlab")) {
   void import("./ui/vfx/lab").then((m) => m.runLab());
 } else {

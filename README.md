@@ -31,7 +31,7 @@ npm run dev
 ```bash
 npm run dev            # 啟動本機開發伺服器 (127.0.0.1:5174)
 npm run build          # TypeScript 型別檢查與 Vite 正式建置
-npm test               # 執行 Vitest 測試（23 個檔、450 項）與進度節奏驗證
+npm test               # 執行 Vitest 測試（24 個檔、453 項）與進度節奏驗證
 npm run check:assets   # 驗證 266 項遊戲素材完整性、SHA-256 與命名規範
 ```
 
@@ -65,6 +65,7 @@ divine-idle/
 ├── scripts/
 │   ├── check-assets.mjs       # 素材與命名完整性檢查
 │   ├── webp-plugin.mjs        # 建置時把素材 PNG 轉成 WebP
+│   ├── sw-plugin.mjs          # 建置時產生離線快取 sw.js
 │   └── *.py                   # 素材生成與處理腳本
 ├── tests/                     # Vitest 單元測試與平衡模擬腳本
 └── docs/

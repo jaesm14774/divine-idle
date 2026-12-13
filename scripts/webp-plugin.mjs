@@ -27,7 +27,7 @@ export function webpAssets() {
     name: "webp-assets",
     apply: "build",
     configResolved(c) { root = c.root; outDir = resolve(c.root, c.build.outDir); },
-    async closeBundle() {
+    closeBundle: { sequential: true, async handler() {
       const dir = join(outDir, "assets");
       if (!existsSync(dir)) return;
       const cache = join(root, "node_modules/.cache/webp");
@@ -43,6 +43,6 @@ export function webpAssets() {
         before += png.length; after += webp.length;
       }
       console.log(`webp-assets: ${(before / 1e6).toFixed(1)} MB of PNG -> ${(after / 1e6).toFixed(1)} MB of WebP`);
-    },
+    } },
   };
 }
