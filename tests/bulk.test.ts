@@ -122,16 +122,16 @@ describe("一鍵 daily", () => {
     expect(s.daily.milestones.length).toBeGreaterThan(0);
     expect(claimDailyAll(s, NOW).ok).toBe(false);
   });
-  it("User on a fresh save cannot patrol before stage 10, with a clear reason, and nothing is spent", () => {
+  it("User on a fresh save cannot patrol before the patrol stage, with a clear reason, and nothing is spent", () => {
     const s = base();
     const r = quickAll(s, NOW, new Rng(2));
     expect(r.ok).toBe(false);
-    expect(r.lines[0]).toMatch(/10/);
+    expect(r.lines[0]).toContain(String(B.quickMinStage));
     expect(s.quick.used).toBe(0);
     expect(oneClickDaily(s, NOW, new Rng(2)).lines.join("")).not.toMatch(/巡遊 \d/);
   });
   it("User takes every patrol of the day at once, never more than the daily cap", () => {
-    const s = base(); s.maxCleared = 10;
+    const s = base(); s.maxCleared = B.quickMinStage;
     const r = quickAll(s, NOW, new Rng(2));
     expect(r.ok).toBe(true);
     expect(s.quick.used).toBe(B.quickClaimMax);
@@ -158,7 +158,7 @@ describe("一鍵 daily", () => {
     expect(r.lines[0]).toMatch(/掃蕩/);
   });
   it("一鍵日常 does patrol, sweeps and claims in the right order (sweeps finish tasks before the claim)", () => {
-    const s = base(); s.maxCleared = 10;
+    const s = base(); s.maxCleared = B.quickMinStage;
     for (const d of B.dungeons) s.dungeon.cleared[d.id] = 3;
     const r = oneClickDaily(s, NOW, new Rng(9));
     expect(r.ok).toBe(true);

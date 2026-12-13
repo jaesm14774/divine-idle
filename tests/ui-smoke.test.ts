@@ -127,6 +127,19 @@ describe("UI smoke run", () => {
     expect(document.querySelector('[data-act="tab"][data-id="prestige"]')).not.toBeNull();
     // 靈石坊: after the daily 天命符 are bought, the row offers a 加購 at a higher price, and pressing it buys one more
     se.state.gold = 1e12;
+    // sub-pages open with progress: on stage 2 with no 法器 there is no 法器 or 靈石坊 page yet, and both come back later
+    {
+      const mc = se.state.maxCleared, gear = se.state.gear;
+      se.state.maxCleared = 2; se.state.gear = [];
+      (document.querySelector('[data-act="tab"][data-id="roster"]') as HTMLElement | null)?.click(); app.render();
+      expect(document.querySelector('[data-act="rostersub"][data-id="heroes"]')).not.toBeNull();
+      expect(document.querySelector('[data-act="rostersub"][data-id="gear"]')).toBeNull();
+      (document.querySelector('[data-act="tab"][data-id="summon"]') as HTMLElement | null)?.click(); app.render();
+      expect(document.querySelector('[data-act="summonsub"][data-id="shop"]')).toBeNull();
+      se.state.maxCleared = mc; se.state.gear = gear; app.render();
+      (document.querySelector('[data-act="tab"][data-id="roster"]') as HTMLElement | null)?.click(); app.render();
+      expect(document.querySelector('[data-act="rostersub"][data-id="gear"]')).not.toBeNull();
+    }
     (document.querySelector('[data-act="tab"][data-id="summon"]') as HTMLElement | null)?.click(); app.render();
     (document.querySelector('[data-act="summonsub"][data-id="shop"]') as HTMLElement | null)?.click(); app.render();
     (document.querySelector('[data-act="shopall"]') as HTMLElement | null)?.click(); vi.advanceTimersByTime(50); app.render();

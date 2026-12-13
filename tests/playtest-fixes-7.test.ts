@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createState, refineCost } from "../src/core/game";
 import { idleRatePerHour } from "../src/core/formulas";
 import { oneClickGrow, refineTeam } from "../src/core/bulk";
-import { growthAdvice } from "../src/core/advisor";
+import { growthAdvice, stageCounters } from "../src/core/advisor";
+import { subUnlocked } from "../src/core/unlocks";
+import { stageTraits } from "../src/core/encounters";
 import { scaledReward } from "../src/core/modes/daily";
 import { B } from "../src/core/balance";
 import { TALENTS } from "../src/core/data";
@@ -60,5 +62,29 @@ describe("playtest fixes, round 7", () => {
 
   it("香火 cost grows gently enough that a later life can still buy levels", () => {
     expect(B.incenseCost(100) / B.incenseCost(0)).toBeLessThan(1e3);
+  });
+
+  it("sub-pages wait for the player: 法器 from stage 3, 秘境 from stage 15; quick patrol from stage 20", () => {
+    const s = createState(3, 0);
+    expect(subUnlocked(s, "gear")).toBe(false);
+    expect(subUnlocked(s, "rift")).toBe(false);
+    s.maxCleared = 15;
+    expect(subUnlocked(s, "gear")).toBe(true);
+    expect(subUnlocked(s, "rift")).toBe(true);
+    expect(subUnlocked(s, "heroes")).toBe(true);
+    expect(B.quickMinStage).toBe(20);
+  });
+
+  it("威脅優先 counts as the answer to healers and silencers, so the card stops asking to switch to 後排", () => {
+    let stage = 0;
+    for (let i = 1; i < 240 && !stage; i++) if (stageTraits(i).some((t) => t.id === "mend")) stage = i;
+    expect(stage).toBeGreaterThan(0);
+    const s = createState(3, 0); s.maxCleared = s.cleared = stage;
+    s.tactic.focus = "threat";
+    const line = stageCounters(s, stage).find((c) => c.tools.includes("back") && stageTraits(stage).some((t) => t.name === c.trait && t.id === "mend"));
+    if (line && !line.have.length) expect(line.byTactic).toBe(true);
+    s.tactic.focus = "front";
+    const l2 = stageCounters(s, stage).find((c) => c.trait === line?.trait);
+    if (l2 && !l2.have.length) expect(l2.byTactic).toBe(false);
   });
 });

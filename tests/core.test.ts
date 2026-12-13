@@ -47,7 +47,7 @@ describe("Offline earnings", () => {
 
 describe("Quick patrol", () => {
   it("User can claim only 3 times per day with a cooldown, and the count resets next day", () => {
-    const s = createState(1, 0); s.cleared = 10; s.maxCleared = 10;
+    const s = createState(1, 0); s.cleared = s.maxCleared = B.quickMinStage;
     const rng = new Rng(1);
     expect(claimQuick(s, 1000, rng).ok).toBe(true);
     expect(claimQuick(s, 1500, rng).ok).toBe(false); // cooldown

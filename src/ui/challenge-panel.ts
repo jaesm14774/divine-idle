@@ -24,6 +24,7 @@ import { extraBought } from "../core/vip";
 import { ULTS, ultOf } from "../core/divine";
 import { art } from "./art";
 import { hasDailyClaim } from "./panel-badges";
+import { subUnlocked } from "../core/unlocks";
 
 export type Sub = "rift" | "tower" | "dungeon" | "arena" | "boss" | "weekly" | "daily";
 const SUBS: [Sub, string][] = [["rift", "秘境"], ["tower", "試煉之塔"], ["dungeon", "副本"], ["arena", "競技場"], ["boss", "世界王"], ["weekly", "周天"], ["daily", "每日"]];
@@ -43,7 +44,10 @@ export interface PanelState { sub: Sub; dgSel: Record<string, number>; towerSel:
 
 export function renderChallenge(se: Session, now: number, ps: PanelState): string {
   const live = se.challenge ? `<div class="card inch"><h3>挑戰進行中</h3><div class="meta">${esc(se.challenge.title)}　正在左側戰場進行；你可以繼續操作其他分頁，結束後會有結算視窗，可直接「再戰／下一層」。</div><div class="bar"><button class="danger small" data-act="giveup">放棄挑戰</button></div></div>` : "";
-  const pills =`<div class="pills">${SUBS.map(([k, n]) => `<button class="pill ${ps.sub === k ? "on" : ""}" data-act="chsub" data-id="${k}">${n}${(k === "daily" && hasDailyClaim(se)) || (k === "boss" && wbReady(se.state, now).length) || (k === "weekly" && weeklyReady(se.state, now).length) ? " <i class=\"dot\"></i>" : ""}</button>`).join("")}</div>`;
+  // modes show up as the player reaches them; a page that is not open yet falls back to the first one that is
+  const open = (k: Sub) => k === "rift" ? subUnlocked(se.state, "rift") : k === "boss" ? wbUnlocked(se.state) : k === "weekly" ? weeklyUnlocked(se.state) : true;
+  if (!open(ps.sub)) ps.sub = SUBS.find(([k]) => open(k))![0];
+  const pills =`<div class="pills">${SUBS.filter(([k]) => open(k)).map(([k, n]) => `<button class="pill ${ps.sub === k ? "on" : ""}" data-act="chsub" data-id="${k}">${n}${(k === "daily" && hasDailyClaim(se)) || (k === "boss" && wbReady(se.state, now).length) || (k === "weekly" && weeklyReady(se.state, now).length) ? " <i class=\"dot\"></i>" : ""}</button>`).join("")}</div>`;
   const body = ps.sub === "rift" ? rift(se, now) : ps.sub === "tower" ? tower(se, ps) : ps.sub === "dungeon" ? dungeons(se, ps) : ps.sub === "arena" ? arena(se) : ps.sub === "boss" ? worldBoss(se, now) : ps.sub === "weekly" ? weekly(se, now) : daily(se, now);
   return live + pills + body;
 }

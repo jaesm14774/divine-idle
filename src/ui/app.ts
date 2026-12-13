@@ -32,7 +32,8 @@ import { applyBestGods, applyBestTeam, applyPlan, bestPlan, planChanges, preview
 import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
-import { TAB_UNLOCK, lockReason, nextUnlock, tabUnlocked } from "../core/unlocks";
+import { TAB_UNLOCK, lockReason, nextUnlock, subUnlocked, tabUnlocked } from "../core/unlocks";
+import { domainUnlocked } from "../core/modes/domain";
 import { warUnlocked } from "../core/modes/war";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
@@ -133,7 +134,11 @@ export class App {
         if (reward.dew) bits.push(`仙露 +${reward.dew}`);
         if (reward.ticket) bits.push(`天命符 +${reward.ticket}`);
         for (const u of reward.unlocked) bits.push(`解鎖「${u}」`);
-        if ((stage + 1) % 10 === 0 && this.se.state.autoPush) this.toast(`⚠ 下一關是第 ${stage + 1} 關 Boss：先看「征戰」頁裡的 Boss 情報`);
+        // warn only before a boss the team has never beaten, and only every 30 stages or so in the log otherwise (seventh playtest: a toast every 10 stages was noise)
+        if ((stage + 1) % 10 === 0 && this.se.state.autoPush && stage + 1 > this.se.state.maxCleared) {
+          if ((stage + 1) % 30 === 0) this.toast(`⚠ 下一關是第 ${stage + 1} 關 Boss：先看「征戰」頁裡的 Boss 情報`);
+          else bits.push(`下一關是 Boss`);
+        }
         this.pushLog(bits.join("　"));
         if (reward.unlocked.some((u) => u.startsWith("陣法・"))) this.toast(`解鎖：${reward.unlocked.join("、")}。到「仙班」的佈陣換陣法，或在卡關時按「模擬找打法」試試看`, 4200);
         else if (reward.unlocked.length) this.toast(`解鎖：${reward.unlocked.join("、")}`);
@@ -470,7 +475,7 @@ export class App {
     const lines = ctrs.map((c) => {
       const need = c.tools.map((t) => TOOL_NAME[t]).join("或");
       if (c.have.length) return `<div class="ok"><b>${esc(c.trait)}</b>　要${need}：隊上 ${esc(c.have.join("、"))} 有</div>`;
-      if (c.byTactic) return `<div class="ok"><b>${esc(c.trait)}</b>　要打後排：戰術已是「後排」</div>`;
+      if (c.byTactic) return `<div class="ok"><b>${esc(c.trait)}</b>　戰術「${s.tactic.focus === "threat" ? "威脅優先" : "後排優先"}」會先打它</div>`;
       const fix = c.tools.includes("back") ? `　<button class="small" data-act="tacfocus" data-id="back">戰術改後排</button>` : "";
       const alt = c.bench.length ? `仙班裡 ${esc(c.bench.join("、"))} 有，可換上場` : "仙班裡還沒有人有，先靠戰術與養成";
       return `<div class="miss"><b>${esc(c.trait)}</b>　缺${need}：${alt}${fix}</div>`;
@@ -616,25 +621,26 @@ export class App {
     const main = el("#main"); const y = main.scrollTop;
     const now = this.clock();
     const s = this.se.state;
-    const subBar = (act: string, cur: string, items: Array<[string, string, boolean?]>) =>
-      `<div class="subtabs">${items.map(([k, n, dot]) => `<button class="subtab ${cur === k ? "on" : ""}" data-act="${act}" data-id="${k}">${n}${dot ? `<i class="dot"></i>` : ""}</button>`).join("")}</div>`;
+    // a sub-page shows once it has something in it (or something points straight at it), so the first minutes are not ten pills at once
+    const subBar = (act: string, cur: string, items: Array<[string, string, boolean?, boolean?]>) =>
+      `<div class="subtabs">${items.filter(([k, , , hide]) => !hide || k === cur).map(([k, n, dot]) => `<button class="subtab ${cur === k ? "on" : ""}" data-act="${act}" data-id="${k}">${n}${dot ? `<i class="dot"></i>` : ""}</button>`).join("")}</div>`;
 
     let html = "";
     if (this.tab === "battle") {
       html = this.pBattle();
     } else if (this.tab === "roster") {
-      html = subBar("rostersub", this.rosterSub, [["heroes", "神明"], ["form", "佈陣"], ["gear", "法器"], ["pets", "神獸坐騎"]])
+      html = subBar("rostersub", this.rosterSub, [["heroes", "神明"], ["form", "佈陣"], ["gear", "法器", false, !s.gear.length && !subUnlocked(s, "gear")], ["pets", "神獸坐騎", false, !Object.keys(s.pets).length && !Object.keys(s.mounts).length]])
         + ({ heroes: () => this.pHeroes(), form: () => this.pFormation(), gear: () => this.pGear(), pets: () => this.pPets() }[this.rosterSub])();
     } else if (this.tab === "trial") {
       const mDot = hasClaimable(this.se, now), sDot = stratDot(this.se);
-      html = subBar("trialsub", this.trialSub, [["mode", "副本挑戰", mDot], ["strat", "洞天謀略", sDot]])
+      html = subBar("trialsub", this.trialSub, [["mode", "副本挑戰", mDot], ["strat", "洞天謀略", sDot, !domainUnlocked(s)]])
         + (!panelsMod ? this.waitPanels() : this.trialSub === "mode" ? panelsMod.renderChallenge(this.se, now, this.ps) : panelsMod.renderStrategy(this.se, now, this.st));
     } else if (this.tab === "summon") {
       const mDot = mallDot(this.se, now);
-      html = subBar("summonsub", this.summonSub, [["gacha", "天命祈願", s.ticket >= 10], ["shop", "靈石坊"], ["mall", "仙玉閣", mDot]])
+      html = subBar("summonsub", this.summonSub, [["gacha", "天命祈願", s.ticket >= 10], ["shop", "靈石坊", false, !shopUnlocked(s)], ["mall", "仙玉閣", mDot]])
         + (this.summonSub === "gacha" ? this.pSummon() : this.summonSub === "shop" ? this.shopCard() : panelsMod ? panelsMod.renderMall(this.se, now, this.ms) : this.waitPanels());
     } else {
-      html = subBar("archivesub", this.archiveSub, [["codex", "圖鑑成就", hasReadyGoal(s)], ["prestige", "輪迴天命", this.rebirthNow()]])
+      html = subBar("archivesub", this.archiveSub, [["codex", "圖鑑成就", hasReadyGoal(s)], ["prestige", "輪迴天命", this.rebirthNow(), s.maxCleared < B.prestigeMinStage && !s.prestige.count]])
         + (this.archiveSub === "codex" ? this.pCodex() : this.pPrestige());
     }
     p.innerHTML = html;
