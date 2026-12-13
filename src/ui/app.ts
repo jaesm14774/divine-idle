@@ -36,7 +36,7 @@ import { TAB_UNLOCK, lockReason, nextUnlock, tabUnlocked } from "../core/unlocks
 import { warUnlocked } from "../core/modes/war";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
-  GROW_POLICY_NAME, buyTalents, offerIncenseAll, catchUpCost, catchUpHero, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
+  GROW_POLICY_NAME, buyTalents, offerIncenseAll, refineTeam, catchUpCost, catchUpHero, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
   smeltBulk, smeltPreview, summonAll, upgradeGearMax, upgradeWornGear, type BulkReport, type GrowPolicy,
 } from "../core/bulk";
 import { advById, adventureBuff, choiceBlocked, resolveAdventure } from "../core/modes/adventure";
@@ -464,7 +464,7 @@ export class App {
     const grow = tips.length
       ? tips.map((t) => `<button class="adv-btn" data-act="${t.act}" data-id="${esc(t.id)}"><b>${esc(t.label)}</b><span class="up">戰力 +${fmt(t.gain)}</span><small>花 ${cost(t.gold, t.dew)}</small></button>`).join("")
       : s.team.every((id) => !id || ((s.heroes[id]?.rank ?? 0) >= B.maxRank && (s.heroes[id]?.level ?? 0) >= B.rankLevelCap(B.maxRank)))
-        ? `<div class="meta">等級和境界都滿了，靈石已經幫不上忙。下一步是升星（祈願抽碎片、仙露煉魂），或到「典藏」輪迴拿道果。</div>`
+        ? `<div class="meta">等級和境界都滿了，現有的仙露和靈石不夠再煉魂或上香火。可以祈願抽碎片升星、攢靈石上香火（第 ${B.incenseUnlock} 關後），或到「典藏」輪迴拿道果。</div>`
         : `<div class="meta">目前資源不夠任何養成：先刷上一關存靈石，或去「歷練」打副本拿仙露。</div>`;
     const ctrs = stageCounters(s, stage);
     const lines = ctrs.map((c) => {
@@ -1101,9 +1101,11 @@ export class App {
       case "growmounts": this.bulk("坐騎一鍵升級", growMounts(s)); break;
       case "talentall": this.bulk("一鍵購買天命", buyTalents(s)); break;
       case "incenseall": this.bulk("香火", offerIncenseAll(s)); break;
+      case "refineteam": this.bulk("仙露煉魂", refineTeam(s, s.team.filter((x): x is string => !!x && !!s.heroes[x]))); break;
       case "quickall": this.bulk("一鍵巡遊", quickAll(s, this.clock(), this.se.rng)); break;
       case "prestige":
-        if (confirm(`輪迴後關卡、神明等級與境界、靈石會重置（神明、星級、法器、神獸坐騎、仙露保留），可得 ${pendingDao(s)} 道果。確定？`)) {
+        // 靈石 is lost on rebirth but 香火 is kept: say so while the gold can still buy a level
+        if (confirm(`輪迴後關卡、神明等級與境界、靈石會重置（神明、星級、法器、神獸坐騎、仙露、香火保留），可得 ${pendingDao(s)} 道果。${incenseUnlocked(s) && s.gold >= B.incenseCost(s.prestige.incense ?? 0) ? `\n\n你還有 ${fmt(s.gold)} 靈石，輪迴後會歸零。可以先到「香火」把靈石換成永久加成。` : ""}確定？`)) {
           const r = prestige(s); res(r, r.ok ? `輪迴完成，獲得 ${r.value} 道果` : undefined); this.se.restartBattle();
         }
         break;
