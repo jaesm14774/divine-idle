@@ -74,9 +74,12 @@ export function applyOmen(s: GameState, b: Battle, kind: OmenKind): { title: str
     case "ult": {
       const before = b.ult?.gauge ?? 0;
       b.boostUlt(OMEN.ultGauge);
-      lines.push(b.ult ? `神通氣 +${Math.round((b.ult.gauge ?? 0) - before)}` : "神通尚未覺醒，祥瑞化為一陣清風");
-      break;
+      const got = Math.round((b.ult?.gauge ?? 0) - before);
+      if (got > 0) { lines.push(`神通氣 +${got}`); break; }
+      // gauge already full (or no 神通 yet): the phoenix's fire turns into 神威 so the catch is never wasted
+      lines.push("神通氣已滿，化為神威");
     }
+    // falls through
     case "spirit": {
       let n = 0;
       for (const u of b.allies) if (u.alive) { u.spirit = Math.min(100, (u.spirit ?? 0) + OMEN.spirit); n++; }

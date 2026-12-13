@@ -322,6 +322,8 @@ export function prestige(s: GameState): Result<number> {
   s.dao += gain;
   s.prestige.count++;
   s.gold = 100; s.stage = 1; s.cleared = 0; s.autoPush = true;
+  // a 奇遇 buff counts cleared stages, which just went back to 0: drop it so it cannot last a whole new life
+  if (s.adventure) s.adventure.buff = null;
   for (const h of Object.values(s.heroes)) { h.level = 1; h.rank = 0; }
   return ok(gain);
 }

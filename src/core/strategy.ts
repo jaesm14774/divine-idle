@@ -36,7 +36,7 @@ export interface Synergy {
   need: string; desc: string; active: boolean; fx: Fx;
 }
 
-const FACTION_LABEL: Record<string, string> = { tian: "天", fan: "梵", xuan: "玄", you: "幽" };
+const FACTION_LABEL: Record<string, string> = { tian: "天", fan: "梵", xuan: "玄", you: "幽", yao: "妖" };
 
 export function factionCounts(team: (string | null)[]): Record<string, number> {
   const c: Record<string, number> = {};
