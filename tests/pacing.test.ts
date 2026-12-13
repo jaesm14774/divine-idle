@@ -26,7 +26,8 @@ describe("Progression pacing (bot player)", () => {
     }
   });
 
-  it("User who rebirths after stalling for 2 hours beats the user who never rebirths by day 2", () => {
+  // two 48-hour bot runs take ~16 s; Vitest 3+ enforces the 5 s default on synchronous tests too, so allow 60 s
+  it("User who rebirths after stalling for 2 hours beats the user who never rebirths by day 2", { timeout: 60_000 }, () => {
     const a = new Session(new MemorySaveStore(), () => 0, 1);
     const b = new Session(new MemorySaveStore(), () => 0, 1);
     const never = runHours(a, 48, 300, 0);
