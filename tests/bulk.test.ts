@@ -145,6 +145,12 @@ describe("一鍵 daily", () => {
     for (const d of B.dungeons) expect(s.dungeon.used[d.id]).toBe(B.dungeonEntriesPerDay);
     expect(sweepAll(s, new Rng(4)).ok).toBe(false);
   });
+  it("a try kept for pushing a new floor is not something to collect (the 一鍵日常 chip clears)", () => {
+    const s = base();
+    for (const d of B.dungeons) { s.dungeon.cleared[d.id] = 5; s.dungeon.used[d.id] = B.dungeonEntriesPerDay - 1; }
+    expect(sweepAll(s, new Rng(4), true).ok).toBe(false);
+    for (const d of B.dungeons) expect(s.dungeon.used[d.id]).toBe(B.dungeonEntriesPerDay - 1);
+  });
   it("User without cleared dungeons gets a clear reason", () => {
     const s = base();
     const r = sweepAll(s, new Rng(4));
