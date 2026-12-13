@@ -1,6 +1,7 @@
 // 3D & 2.5D FX Lab: open /?fxlab to showcase the new 2.5D chibi divine art + Three.js 3D WebGL VFX live!
 import { Vfx, type Pt } from "./engine";
 import { RECIPES, type FxCtx } from "./recipes";
+import { ALL_RECIPES } from "./recipes-x";
 import { Vfx3D } from "./vfx3d";
 import { RECIPES_3D, basicBolt3D, basicSlash3D, castCircle3D, deathFx3D, healFx3D, hitFx3D, shieldFx3D, ultFx3D, type Fx3DCtx } from "./recipes3d";
 import { LiveSpriteStage, type PoseState } from "./live-sprite";
@@ -197,6 +198,8 @@ export async function runLab(): Promise<void> {
   };
 
   let autoLoop = q.get("loop") !== "0";
+  /** ?fx2d=1 plays the 2D recipe even where WebGL works: what a device without WebGL shows */
+  const force2d = q.get("fx2d") === "1";
   let curSkill = q.get("fx") ?? "s_wukong_a";
   let nextAt = 0;
 
@@ -215,7 +218,7 @@ export async function runLab(): Promise<void> {
     const from = ALLY_POS[meta.caster]!;
     const tgts = meta.who === "foes" ? FOE_POS : meta.who === "foe0" ? [FOE_POS[0]!] : meta.who === "mates" ? ALLY_POS : meta.who === "mate1" ? [ALLY_POS[1]!] : [from];
     const r3 = RECIPES_3D[id];
-    if (r3 && v3.ready) {
+    if (r3 && v3.ready && !force2d) {
       live.trigger(meta.caster + 1, "cast", 1.25);
       castCircle3D(v3, from, meta.fac);
       const ctx: Fx3DCtx = {
@@ -227,9 +230,9 @@ export async function runLab(): Promise<void> {
       };
       const dur = r3(ctx);
       nextAt = performance.now() + (dur + 0.9) * 1000;
-    } else if (RECIPES[id]) {
+    } else if (ALL_RECIPES[id]) {
       const ctx: FxCtx = { v: v2, from, tgts, foes: FOE_POS, mates: ALLY_POS, faction: meta.fac, dir: 1, W, H, land: () => {} };
-      const dur = RECIPES[id]!(ctx);
+      const dur = ALL_RECIPES[id]!(ctx);
       nextAt = performance.now() + (dur + 0.9) * 1000;
     }
   };

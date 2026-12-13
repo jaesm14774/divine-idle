@@ -115,3 +115,57 @@ describe("hidden arena", () => {
     expect(() => { v.update(0.1); v.draw(); }).not.toThrow();
   });
 });
+
+import { ALL_RECIPES, RECIPES_X } from "../src/ui/vfx/recipes-x";
+import heroesJson from "../src/data/heroes.json";
+import skillsJson from "../src/data/skills.json";
+
+describe("2D recipes for the cross-pantheon heroes (no-WebGL devices)", () => {
+  const skills = new Map((skillsJson as Array<{ id: string; effects: Array<{ target: string }> }>).map((s) => [s.id, s]));
+  /** the units the battle would report for a cast: enemies first, then allies, as the effect targets say */
+  const targetsOf = (id: string): Pt[] => {
+    const tg = new Set((skills.get(id)?.effects ?? []).map((e) => e.target));
+    const out: Pt[] = [];
+    if (tg.has("enemy_all")) out.push(...foe); else if (tg.has("enemy_one") || tg.has("enemy_back")) out.push(foe[0] as Pt);
+    if (tg.has("ally_all")) out.push(...ally); else if (tg.has("self") || tg.has("ally_lowhp")) out.push(ally[0] as Pt);
+    return out;
+  };
+
+  it("every hero's active skill has a 2D recipe", () => {
+    for (const h of heroesJson as Array<{ id: string; active: string }>) expect(ALL_RECIPES[h.active], `${h.id} ${h.active}`).toBeTypeOf("function");
+  });
+
+  for (const id of Object.keys(RECIPES_X)) {
+    it(`${id} lands every target and finishes`, () => {
+      const v = make();
+      const tgts = targetsOf(id);
+      expect(tgts.length).toBeGreaterThan(0);
+      const landed = new Set<number>();
+      const ctx: FxCtx = { v, from: ally[0] as Pt, tgts, foes: foe, mates: ally, faction: "tian", dir: 1, W: 400, H: 380, land: (i) => landed.add(i), dash: () => {} };
+      const dur = (RECIPES_X[id] as (c: FxCtx) => number)(ctx);
+      expect(dur).toBeGreaterThan(0.5);
+      expect(dur).toBeLessThan(3.5);
+      run(v, dur + 3);
+      expect([...landed].sort((a, b) => a - b)).toEqual(tgts.map((_, i) => i));
+      expect(v.busy).toBe(false);
+    });
+  }
+
+  it("a recipe also lands a lone ally or a lone foe it was not built around", () => {
+    for (const id of Object.keys(RECIPES_X)) for (const tgts of [[foe[2] as Pt], [ally[3] as Pt]]) {
+      const v = make(); const landed = new Set<number>();
+      (RECIPES_X[id] as (c: FxCtx) => number)({ v, from: ally[0] as Pt, tgts, foes: foe, mates: ally, faction: "you", dir: 1, W: 400, H: 380, land: (i) => landed.add(i) });
+      run(v, 6);
+      expect([...landed], id).toEqual([0]);
+      expect(v.busy).toBe(false);
+    }
+  });
+
+  it("stays under the particle cap with five targets", () => {
+    for (const id of Object.keys(RECIPES_X)) {
+      const v = make();
+      (RECIPES_X[id] as (c: FxCtx) => number)({ v, from: ally[0] as Pt, tgts: [...foe, ...ally], foes: foe, mates: ally, faction: "yao", dir: 1, W: 400, H: 380, land: () => {} });
+      for (let i = 0; i < 90; i++) { v.update(1 / 60); expect((v as unknown as { parts: unknown[] }).parts.length).toBeLessThanOrEqual(900); }
+    }
+  });
+});

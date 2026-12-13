@@ -405,8 +405,8 @@
 - **延遲載入**：所有用到 Three.js 的程式（`vfx3d.ts`、`recipes3d.ts`、`spectacles3d.ts`、`live-sprite.ts`）都經由 `src/ui/vfx/layer3d.ts` 動態載入，three.js 另成一個 chunk。遊戲先以 Canvas 2D 特效與 DOM 角色開始，3D 層載完後才接手，因此首次下載的 JS 約為原本的一半。
 - **2.5D 動態角色層**（`src/ui/vfx/live-sprite.ts`）：以 Three.js 自訂著色器渲染每個單位，做腳底錨定呼吸、頭部微點、衣帶飄動、受擊紅閃與抖動、蓄力與突進。若神明列在 `src/data/poses.json`，會切換 idle／attack／cast／hurt 多姿勢貼圖。
 - **雙層特效管線**，以 `mix-blend-mode: screen` 疊加：
-  - Canvas 2D（`engine.ts` + `recipes.ts`）：通用普攻、命中、狀態特效，以及原始 16 位神明的專屬技能配方。
-  - Three.js WebGL HDR Bloom（`vfx3d.ts` + `recipes3d.ts` + `spectacles3d.ts`）：原始 16 位神明的 3D 版本，以及 20 位跨界神明的 3D 奇觀（如悟空金箍棒、宙斯雷霆之矛、奧丁世界樹；觀音與地藏共用佛掌、閻羅與刑天共用黑洞）。跨界神明沒有 2D 專屬配方，無 WebGL 時只會看到通用特效。
+  - Canvas 2D（`engine.ts` + `recipes.ts` + `recipes-x.ts`）：通用普攻、命中、狀態特效，以及全部 36 位神明的專屬技能配方（`recipes-x.ts` 是 20 位跨界神明）。
+  - Three.js WebGL HDR Bloom（`vfx3d.ts` + `recipes3d.ts` + `spectacles3d.ts`）：原始 16 位神明的 3D 版本，以及 20 位跨界神明的 3D 奇觀（如悟空金箍棒、宙斯雷霆之矛、奧丁世界樹；觀音與地藏共用佛掌、閻羅與刑天共用黑洞）。無 WebGL 時改用 2D 配方；特效預覽頁加 `?fx2d=1` 可強制看 2D 版。
   - 無 WebGL 環境（例如 Vitest）時 3D 層為安全 no-op。
 - **特效實驗室**：`/?fxlab` 可檢視並測試所有技能與奧義特效，`/?fxlab&sheet=1` 為接觸表。
 
@@ -439,7 +439,7 @@ scripts/       素材完整性、SHA-256 與命名檢查、素材生成與處理
 
 ### 8.2 測試與平衡驗證
 
-- `npm test`：22 個測試檔、425 項測試，包含 `counterplay.test.ts`（同戰力下用對戰術勝率顯著提升）與 `pacing.test.ts`（卡關後輪迴的玩家第 2 天能反超不輪迴玩家）。
+- `npm test`：22 個測試檔、448 項測試，包含 `counterplay.test.ts`（同戰力下用對戰術勝率顯著提升）與 `pacing.test.ts`（卡關後輪迴的玩家第 2 天能反超不輪迴玩家）。
 - `npx tsx tests/balance_sim.ts 12`：機器人模擬 12 小時自動推關曲線；`tests/modes_sim.ts` 模擬各模式進度。
 
 ### 8.3 接手開發注意事項
