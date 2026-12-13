@@ -347,6 +347,14 @@ export function catchUpCost(s: GameState, id: string): { level: number; gold: nu
   }
   return lv > h.level ? { level: lv, gold, dew } : null;
 }
+/** how far 傳功 gets with the 靈石 and 仙露 in hand right now (the full price above can be out of reach: seventh playtest) */
+export function catchUpReach(s: GameState, id: string): { level: number; gold: number; dew: number; target: number } | null {
+  const h = s.heroes[id];
+  if (!h) return null;
+  const c = structuredClone(s);
+  if (!catchUpHero(c, id).ok) return null;
+  return { level: c.heroes[id]!.level, gold: s.gold - c.gold, dew: s.dew - c.dew, target: catchUpTarget(s, id) };
+}
 /** 傳功: raise one god toward the team's level at half price, as far as the stones and dew go */
 export function catchUpHero(s: GameState, id: string): BulkReport {
   const h = s.heroes[id];

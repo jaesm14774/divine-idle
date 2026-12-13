@@ -2,7 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { createState, refineCost } from "../src/core/game";
 import { idleRatePerHour } from "../src/core/formulas";
-import { oneClickGrow, refineTeam } from "../src/core/bulk";
+import { catchUpReach, oneClickGrow, refineTeam } from "../src/core/bulk";
+import { applyBestGodsIfStronger } from "../src/core/autoteam";
+import { heroById, HEROES } from "../src/core/data";
+import { teamPower } from "../src/core/formulas";
 import { growthAdvice, stageCounters } from "../src/core/advisor";
 import { subUnlocked } from "../src/core/unlocks";
 import { stageTraits } from "../src/core/encounters";
@@ -86,5 +89,32 @@ describe("playtest fixes, round 7", () => {
     s.tactic.focus = "front";
     const l2 = stageCounters(s, stage).find((c) => c.trait === line?.trait);
     if (l2 && !l2.have.length) expect(l2.byTactic).toBe(false);
+  });
+
+  it("傳功 shows the level the 靈石 in hand reach, and a fresh SSR only goes in when the team gets stronger", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = 60;
+    // a full line-up of five at Lv60, so a weak newcomer has to beat someone to get a seat
+    for (const d of HEROES.filter((x) => x.rarity !== "SSR" && !s.heroes[x.id]).slice(0, 5 - Object.keys(s.heroes).length)) s.heroes[d.id] = { level: 60, star: 0, rank: 3, shards: 0 };
+    for (const h of Object.values(s.heroes)) { h.level = 60; h.rank = 3; }
+    applyBestGodsIfStronger(s);
+    expect(s.team.filter(Boolean).length).toBe(5);
+    const ssr = HEROES.find((d) => d.rarity === "SSR" && !s.heroes[d.id])!.id;
+    s.heroes[ssr] = { level: 1, star: 0, rank: 0, shards: 0 };
+    s.gold = 3000; s.dew = 0;
+    const k = catchUpReach(s, ssr)!;
+    expect(k).not.toBeNull();
+    expect(k.level).toBeLessThan(k.target);
+    expect(k.gold).toBeLessThanOrEqual(3000);
+    expect(s.heroes[ssr]!.level).toBe(1); // only a preview
+    const team = [...s.team], p0 = teamPower(s);
+    const r = applyBestGodsIfStronger(s);
+    expect(r.changed).toBe(false);
+    expect(s.team).toEqual(team); expect(teamPower(s)).toBe(p0);
+    // once it is far ahead of the others it does go in
+    s.heroes[ssr]!.level = 200; s.heroes[ssr]!.rank = 9; s.heroes[ssr]!.star = 5;
+    const r2 = applyBestGodsIfStronger(s);
+    expect(r2.changed).toBe(true);
+    expect(s.team).toContain(ssr);
+    expect(heroById.get(ssr)!.rarity).toBe("SSR");
   });
 });
