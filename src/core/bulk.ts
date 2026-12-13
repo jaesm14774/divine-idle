@@ -344,7 +344,9 @@ export function oneClickDaily(s: GameState, now: number, rng: Rng, fights = true
 
 // ---------------------------------------------------------------- 傳功 (catch-up)
 /** 傳功 halves the price of raising a god up to the team: a fresh SSR at Lv1 should be usable today, not after a week of grinding */
-export const CATCHUP_DISCOUNT = 0.5;
+export const CATCHUP_DISCOUNT = 0.25;
+/** 境界 that 傳功 passes on cost no 仙露 (ninth playtest: one-click growth had spent the 仙露, so 傳功 stopped at Lv60 and new SSRs sat on the bench) */
+export const CATCHUP_DEW = 0;
 /** the level 傳功 aims for: the fifth-highest of the other gods (the level a line-up of five already reaches) */
 export function catchUpTarget(s: GameState, id: string): number {
   const lv = Object.entries(s.heroes).filter(([k]) => k !== id).map(([, h]) => h.level).sort((a, b) => b - a);
@@ -358,7 +360,7 @@ export function catchUpCost(s: GameState, id: string): { level: number; gold: nu
   if (h.level >= to) return null;
   let lv = h.level, rank = h.rank, gold = 0, dew = 0;
   while (lv < to) {
-    if (lv >= B.rankLevelCap(rank)) { if (rank >= B.maxRank) break; dew += Math.ceil(B.rankCostDew(rank) * CATCHUP_DISCOUNT); rank++; continue; }
+    if (lv >= B.rankLevelCap(rank)) { if (rank >= B.maxRank) break; dew += Math.ceil(B.rankCostDew(rank) * CATCHUP_DEW); rank++; continue; }
     gold += Math.ceil(B.levelCost(lv) * CATCHUP_DISCOUNT); lv++;
   }
   return lv > h.level ? { level: lv, gold, dew } : null;
@@ -381,7 +383,7 @@ export function trainBench(s: GameState, id: string): BulkReport {
   return lines.length ? rep(lines) : none("資源不足");
 }
 
-/** 傳功: raise one god toward the team's level at half price, as far as the stones and dew go */
+/** 傳功: raise one god toward the team's level at a quarter of the 靈石 and no 仙露, as far as the stones go */
 export function catchUpHero(s: GameState, id: string): BulkReport {
   const h = s.heroes[id];
   if (!h) return none("尚未獲得此神明");
@@ -391,7 +393,7 @@ export function catchUpHero(s: GameState, id: string): BulkReport {
   let gold = 0, dew = 0;
   while (h.level < to) {
     if (h.level >= B.rankLevelCap(h.rank)) {
-      const c = Math.ceil(B.rankCostDew(h.rank) * CATCHUP_DISCOUNT);
+      const c = Math.ceil(B.rankCostDew(h.rank) * CATCHUP_DEW);
       if (h.rank >= B.maxRank || s.dew < c) break;
       s.dew -= c; dew += c; h.rank++; continue;
     }
@@ -400,7 +402,7 @@ export function catchUpHero(s: GameState, id: string): BulkReport {
     s.gold -= c; gold += c; h.level++;
   }
   if (h.level === before.level) return none(h.level >= B.rankLevelCap(h.rank) ? "仙露不足，無法進階" : "靈石不足");
-  const lines = [`${heroById.get(id)?.name ?? id} 等級 ${before.level} → ${h.level}${h.rank > before.rank ? `，境界 ${before.rank} → ${h.rank}` : ""}`, `花費靈石 ${gold}${dew ? `、仙露 ${dew}` : ""}（半價）`];
+  const lines = [`${heroById.get(id)?.name ?? id} 等級 ${before.level} → ${h.level}${h.rank > before.rank ? `，境界 ${before.rank} → ${h.rank}` : ""}`, `花費靈石 ${fmtNum(gold)}（傳功只要四分之一，境界不花仙露）`];
   if (h.level < to) lines.push(`資源不夠，還差 ${to - h.level} 級才跟上隊伍`);
   return rep(lines);
 }

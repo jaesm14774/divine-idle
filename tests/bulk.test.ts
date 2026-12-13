@@ -196,7 +196,7 @@ describe("一鍵養成", () => {
 function GEAR_SLOT(): string { return "weapon"; }
 
 describe("傳功 (catch-up)", () => {
-  it("raises a fresh Lv1 god to the fifth-best level at half price, ranks included", async () => {
+  it("raises a fresh Lv1 god to the fifth-best level at a quarter price, ranks included and free of 仙露", async () => {
     const { catchUpCost, catchUpHero, catchUpTarget } = await import("../src/core/bulk");
     const { createState } = await import("../src/core/game");
     const { HEROES } = await import("../src/core/data");
@@ -208,8 +208,8 @@ describe("傳功 (catch-up)", () => {
     const c = catchUpCost(s, fresh)!;
     let full = 0; for (let lv = 1; lv < 60; lv++) full += B.levelCost(lv);
     expect(c.level).toBe(60);
-    expect(c.gold).toBeLessThan(full * 0.51);
-    expect(c.dew).toBeGreaterThan(0);
+    expect(c.gold).toBeLessThan(full * 0.26);
+    expect(c.dew).toBe(0);
     s.gold = c.gold; s.dew = c.dew;
     const r = catchUpHero(s, fresh);
     expect(r.ok).toBe(true);
