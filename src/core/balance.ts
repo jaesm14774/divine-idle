@@ -153,6 +153,9 @@ export const B = {
     /** unused tickets carry over to the next day, up to this many */
     carryMax: 3,
     foeStrength: [0.9, 1.15, 1.4, 1.7, 2.05], // calibrated with tests/arena_cal.ts: 50% win vs the 3rd foe for the 8h bot
+    /** foes grow with the rating: x ladderMult every ladderStep points above ladderAt (and shrink below it, not under ladderMin),
+     *  so the rating settles where the player's team wins about half its fights instead of climbing forever */
+    ladderAt: 1200, ladderStep: 400, ladderMult: 1.5, ladderMin: 0.6,
     tiers: [
       { at: 0, name: "凡胎", dew: 6, ticket: 1 }, { at: 1000, name: "靈徒", dew: 10, ticket: 2 },
       { at: 1150, name: "地仙", dew: 16, ticket: 2 }, { at: 1300, name: "天仙", dew: 24, ticket: 3 },

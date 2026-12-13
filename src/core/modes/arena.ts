@@ -19,6 +19,12 @@ const TITLE = ["道人", "散仙", "行者", "劍客", "法師", "護法"];
 
 export interface ArenaFoe { id: number; name: string; heroes: string[]; factor: number; power: number; stats: Record<string, ReturnType<typeof heroStats>> }
 
+/** how much stronger every foe gets at this rating (see B.arena.ladderAt) */
+export const arenaLadder = (rating: number) => {
+  const A = B.arena;
+  return Math.max(A.ladderMin, Math.pow(A.ladderMult, (rating - A.ladderAt) / A.ladderStep));
+};
+
 export const tierOf = (rating: number) => {
   let t = B.arena.tiers[0] as (typeof B.arena.tiers)[number];
   for (const x of B.arena.tiers) if (rating >= x.at) t = x;
@@ -35,6 +41,7 @@ export function arenaFoes(s: GameState): ArenaFoe[] {
   const teamIds = s.team.filter((x): x is string => !!x);
   const lv = Math.max(1, Math.round(teamIds.reduce((a, id) => a + (s.heroes[id]?.level ?? 1), 0) / Math.max(1, teamIds.length)));
   const rank = Math.round(teamIds.reduce((a, id) => a + (s.heroes[id]?.rank ?? 0), 0) / Math.max(1, teamIds.length));
+  const lad = arenaLadder(s.arena.rating);
   const out: ArenaFoe[] = [];
   for (let i = 0; i < 5; i++) {
     const pool = [...HEROES];
@@ -48,14 +55,14 @@ export function arenaFoes(s: GameState): ArenaFoe[] {
     syn.daily.day = Math.max(0, BLESS_FACTIONS.findIndex((f) => !used.has(f)));
     const factor = B.arena.foeStrength[i] as number;
     const base = teamPower(syn);
-    const k = (my * factor) / Math.max(1, base);
+    const k = (my * factor * lad) / Math.max(1, base);
     const stats: ArenaFoe["stats"] = {};
     for (const id of picks) {
       const st = heroStats(syn, id);
       stats[id] = { ...st, hp: Math.floor(st.hp * k), atk: Math.floor(st.atk * k), def: Math.floor(st.def * k) };
     }
     const name = `${rng.pick(SURNAME)}${rng.pick(GIVEN)}${rng.pick(TITLE)}`;
-    out.push({ id: i, name, heroes: picks, factor, power: Math.floor(my * factor), stats });
+    out.push({ id: i, name, heroes: picks, factor, power: Math.floor(my * factor * lad), stats });
   }
   return out;
 }

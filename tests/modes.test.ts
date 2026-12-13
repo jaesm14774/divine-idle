@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { B } from "../src/core/balance";
 import { Battle } from "../src/core/battle";
 import { createState, onKill } from "../src/core/game";
-import { arenaFoes, claimArenaChest, expectedWin, prepareArena, ticketsLeft, tierOf } from "../src/core/modes/arena";
+import { arenaFoes, arenaLadder, claimArenaChest, expectedWin, prepareArena, ticketsLeft, tierOf } from "../src/core/modes/arena";
 import type { Challenge } from "../src/core/modes/common";
 import { claimMilestone, claimSignin, claimTask, nextSignDay, points, rollDays, track } from "../src/core/modes/daily";
 import { dungeonReward, dungeonStageEq, entriesLeft, firstClearReward, idleDewPerMin, idleGoldPerMin, prepareDungeon, sweepDungeon, unlockedLevel } from "../src/core/modes/dungeon";
@@ -153,6 +153,16 @@ describe("Arena", () => {
   it("Rating system: stronger foes are expected to win more often, and tiers rise with rating", () => {
     expect(expectedWin(0.9)).toBeGreaterThan(expectedWin(2.05));
     expect(tierOf(2000).name).not.toBe(tierOf(500).name);
+  });
+  it("User who climbs the rating meets stronger foes, so the rating settles instead of rising forever", () => {
+    const s = strong();
+    s.arena.rating = 1000;
+    const low = arenaFoes(s)[2]!.power;
+    s.arena.rating = 1600;
+    const high = arenaFoes(s)[2]!.power;
+    expect(high / low).toBeCloseTo(arenaLadder(1600) / arenaLadder(1000), 3);
+    expect(arenaLadder(1600)).toBeGreaterThan(1.4);
+    expect(arenaLadder(0)).toBe(B.arena.ladderMin);
   });
 });
 
