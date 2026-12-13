@@ -164,9 +164,10 @@ export function planBeats(r: { score: number; wins: number }, now: { score: numb
 }
 
 /** 模擬找打法: the best line-up, formation and focus for the wall stage, tried in real fights, next to how today's set-up does.
- * The gods are picked for the save's own formation and focus, then every unlocked formation × focus is tried (4 fights each),
- * the gods are picked again for the best of those, and the top few go through 8 more fights against today's set-up.
- * Today's set-up stays unless something is clearly better (planBeats). About 0.5 s on a full roster; never called while drawing. */
+ * The gods are picked for the save's own formation and focus; those gods and today's gods each try every unlocked formation ×
+ * focus (4 fights each); the gods are picked again for the best of those; the two best get their seats swapped pairwise while it
+ * helps; and the top few go through 8 more fights against today's set-up. Today's set-up stays unless something is clearly better
+ * (planBeats). 0.1–0.6 s on late playtest saves; never called while drawing. */
 export function bestPlan(s: GameState): PlanAdvice {
   const stage = Math.max(1, s.cleared + 1);
   const forms = FORMATIONS.filter((f) => isUnlocked(s, f)).map((f) => f.id);
@@ -177,19 +178,39 @@ export function bestPlan(s: GameState): PlanAdvice {
   const now: Plan = { stage, team: [...nowTeam], formation: s.formation, focus: s.tactic.focus, wins: nowRun.wins, tries: CHECK_SEEDS.length };
   if (Object.keys(s.heroes).length === 0) return { now, best: now };
   const gods = bestTeam(s);
-  // every formation × focus with these gods
-  const grid: { set: Required<Setting>; sc: number }[] = [];
-  for (const formation of forms) for (const focus of FOCUS_POLICIES) {
-    grid.push({ set: { formation, focus }, sc: trialScore(s, seatIn(gods, formation), stage, PLAN_SEEDS, { formation, focus }) });
+  // every formation × focus, with the picked gods and with today's gods: a better formation for the team already fielded
+  // was never tried (playtest round 5: 2/48 → 20/48 on one save, and the answer was 「維持」)
+  const godSets: Team[] = [gods];
+  if (!sameGods(nowTeam, gods)) godSets.push([...nowTeam]);
+  const grid: { team: Team; set: Required<Setting>; sc: number }[] = [];
+  for (const g of godSets) for (const formation of forms) for (const focus of FOCUS_POLICIES) {
+    const team = seatIn(g, formation);
+    grid.push({ team, set: { formation, focus }, sc: trialScore(s, team, stage, PLAN_SEEDS, { formation, focus }) });
   }
   grid.sort((a, b) => b.sc - a.sc);
   const cands: { team: Team; set: Required<Setting> }[] = [{ team: [...nowTeam], set: cur as Required<Setting> }];
-  for (const g of grid.slice(0, 3)) cands.push({ team: seatIn(gods, g.set.formation), set: g.set });
+  for (const g of grid.slice(0, 4)) cands.push({ team: g.team, set: g.set });
   // the gods may change with the formation and focus: pick again for the best of the grid
   const top = grid[0]!.set;
   if (top.formation !== s.formation || top.focus !== s.tactic.focus) {
     const again = bestTeam(s, { set: top });
-    if (!sameGods(again, gods)) cands.push({ team: again, set: top });
+    if (!godSets.some((g) => sameGods(again, g))) cands.push({ team: seatIn(again, top.formation), set: top });
+  }
+  // who stands where: the role rule seats every formation the same way, and 自由陣 keeps the list order. Swap pairs of seats on
+  // the two best so far while it helps (one save went 0/48 → 15/48 with the same five gods, only reseated)
+  for (const g of grid.slice(0, 2)) {
+    let team = g.team, sc = g.sc;
+    for (let pass = 0; pass < 2; pass++) {
+      let moved = false;
+      for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+        if (!team[i] && !team[j]) continue;
+        const t2 = [...team]; [t2[i], t2[j]] = [t2[j]!, t2[i]!];
+        const sc2 = trialScore(s, t2, stage, PLAN_SEEDS, g.set);
+        if (sc2 > sc + 0.02) { team = t2; sc = sc2; moved = true; }
+      }
+      if (!moved) break;
+    }
+    if (team !== g.team) cands.push({ team, set: g.set });
   }
   // today's set-up stays unless a plan is clearly better (planBeats): a press that reshuffles a team for a few HP points,
   // or one that still loses every fight but a little later, only teaches the player that the button is random
