@@ -19,13 +19,19 @@ export const wbStageEq = (s: GameState) => s.worldBoss.eq > 0 ? s.worldBoss.eq :
 export const wbUnit = (s: GameState) => enemyStats("boss", wbStageEq(s)).hp;
 export const wbTarget = (s: GameState, i: number) => Math.floor(wbUnit(s) * (W.tiers[i] as { x: number }).x);
 
-/** a new day gives back the attempts and clears the claim list; the clock only ever moves forward (the same rule as the quick patrol) */
+/** a new day gives back the attempts and clears the claim list; the clock only ever moves forward (the same rule as the quick patrol).
+ *  Attempts left unused (and whole days missed) carry over, up to W.carryMax, so skipping a day does not throw them away. */
 export function wbRoll(s: GameState, now: number): void {
   const d = dayKey(now);
-  if (d > s.worldBoss.day) s.worldBoss = { day: d, used: 0, best: 0, claimed: [], top: s.worldBoss.top, eq: 0 };
+  if (d > s.worldBoss.day) {
+    const wb = s.worldBoss;
+    const left = Math.max(0, W.attempts + perks(s).wb + (wb.carry ?? 0) - wb.used);
+    const carry = wbUnlocked(s) ? Math.min(W.carryMax, left + Math.max(0, d - wb.day - 1) * W.attempts) : 0;
+    s.worldBoss = { day: d, used: 0, best: 0, claimed: [], top: wb.top, eq: 0, carry };
+  }
 }
-/** daily attempts: base + VIP perk + extra attempts bought with 仙玉 */
-export const wbAttemptsMax = (s: GameState, now: number) => W.attempts + perks(s).wb + extraBought(s, "wb", now);
+/** today's attempts: base + VIP perk + extra attempts bought with 仙玉 + attempts carried from earlier days */
+export const wbAttemptsMax = (s: GameState, now: number) => W.attempts + perks(s).wb + extraBought(s, "wb", now) + (s.worldBoss.carry ?? 0);
 export const wbAttemptsLeft = (s: GameState, now: number) => { wbRoll(s, now); return Math.max(0, wbAttemptsMax(s, now) - s.worldBoss.used); };
 export const wbReady = (s: GameState, now: number): number[] => {
   wbRoll(s, now);

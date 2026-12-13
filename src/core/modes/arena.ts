@@ -24,7 +24,9 @@ export const tierOf = (rating: number) => {
   for (const x of B.arena.tiers) if (rating >= x.at) t = x;
   return t;
 };
-export const ticketsLeft = (s: GameState) => Math.max(0, B.arena.ticketsPerDay - s.arena.used);
+/** today's tickets: the daily three plus any carried over from earlier days */
+export const ticketsMax = (s: GameState) => B.arena.ticketsPerDay + (s.arena.carry ?? 0);
+export const ticketsLeft = (s: GameState) => Math.max(0, ticketsMax(s) - s.arena.used);
 
 /** five opponents, deterministic for (day, refresh count, rating tier) */
 export function arenaFoes(s: GameState): ArenaFoe[] {

@@ -22,7 +22,12 @@ export function rollDays(s: GameState, now: number): boolean {
   let changed = false;
   if (today > s.daily.day) { s.daily.day = today; s.daily.progress = {}; s.daily.done = []; s.daily.milestones = []; changed = true; }
   if (today > s.dungeon.day) { s.dungeon.day = today; s.dungeon.used = {}; changed = true; }
-  if (today > s.arena.day) { s.arena.day = today; s.arena.used = 0; s.arena.refresh = 0; changed = true; }
+  if (today > s.arena.day) {
+    // unused tickets (and whole missed days) carry over, up to B.arena.carryMax
+    const left = Math.max(0, B.arena.ticketsPerDay + (s.arena.carry ?? 0) - s.arena.used);
+    s.arena.carry = Math.min(B.arena.carryMax, left + Math.max(0, today - s.arena.day - 1) * B.arena.ticketsPerDay);
+    s.arena.day = today; s.arena.used = 0; s.arena.refresh = 0; changed = true;
+  }
   if (s.rift && today > s.rift.day) { s.rift.day = today; s.rift.used = 0; changed = true; }
   if (s.premium) rollPremium(s, now);
   if (s.duel && today > s.duel.day) { s.duel.day = today; s.duel.used = 0; changed = true; }

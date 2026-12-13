@@ -107,9 +107,11 @@ export interface GameState {
   /** 世界王 (added in save v7): today's attempts, best score and claimed reward tiers; `top` is the all-time best score */
   /** 商店 (save v8): what was bought today, per item id */
   shop: { day: number; bought: Record<string, number> };
-  worldBoss: { day: number; used: number; best: number; claimed: number[]; top: number; eq: number };
+  /** carry: attempts saved from earlier days (capped by B.worldBoss.carryMax) */
+  worldBoss: { day: number; used: number; best: number; claimed: number[]; top: number; eq: number; carry: number };
   dungeon: { day: number; used: Record<string, number>; cleared: Record<string, number> };
-  arena: { rating: number; best: number; day: number; used: number; refresh: number; wins: number; losses: number; rewardDay: number };
+  /** carry: tickets saved from earlier days (capped by B.arena.carryMax) */
+  arena: { rating: number; best: number; day: number; used: number; refresh: number; wins: number; losses: number; rewardDay: number; carry: number };
   daily: { day: number; progress: Record<string, number>; done: string[]; milestones: number[]; signin: { streak: number; lastDay: number } };
   /** 秘境 (save v9): today's runs, the run in progress (kept in the save, so a reload never loses it) */
   rift: { day: number; used: number; extra: number; best: number; wins: number; run: RiftRun | null };
