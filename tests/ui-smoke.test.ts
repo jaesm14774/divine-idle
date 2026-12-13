@@ -104,11 +104,18 @@ describe("UI smoke run", () => {
     const pane = document.body.textContent ?? "";
     expect(pane).toContain("超過輪迴紀錄（第 120 關）");
     expect(pane).toContain("再推 10 關（第 160 關）");
+    expect(pane).toMatch(/輪迴後全隊攻擊、生命、靈石 \+\d+% → \+\d+%/);
     const pb = document.querySelector<HTMLButtonElement>('[data-act="prestige"]')!;
     expect(pb.disabled).toBe(false);
     se.state.cleared = 110; (document.querySelector('[data-act="archivesub"][data-id="prestige"]') as HTMLElement | null)?.click(); app.render();
     expect(document.body.textContent).toContain("通關第 121 關起輪迴才有道果");
     expect(document.querySelector<HTMLButtonElement>('[data-act="prestige"]')!.disabled).toBe(true);
+    // stuck at this life's wall with a big rebirth step: the stuck card suggests it, with a way to the panel
+    se.state.prestige.best = 0; se.state.dao = 0; se.state.prestige.daoSpent = 0; se.state.cleared = 150; se.state.autoPush = false;
+    se.lastReport = null; se.lastWall = { stage: 151, result: "lose", time: 30, wave: 1, waves: 3, heroes: [], notes: [] } as never;
+    (document.querySelector('[data-act="tab"][data-id="battle"]') as HTMLElement | null)?.click(); app.render();
+    expect(document.body.textContent).toContain("可以考慮輪迴");
+    expect(document.querySelector('[data-act="tab"][data-id="prestige"]')).not.toBeNull();
     console.error = origErr;
     console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);
     expect(errors).toEqual([]);

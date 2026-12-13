@@ -1,7 +1,7 @@
 import { B } from "./balance";
 import { GEAR, HEROES, MOUNTS, PETS, TALENTS, heroById, talentById } from "./data";
 import {
-  heroGear, idleRatePerHour, offlineCapHours, talentValue, goldPerKill,
+  daoCurve, heroGear, idleRatePerHour, offlineCapHours, talentValue, goldPerKill,
 } from "./formulas";
 import { track } from "./modes/daily";
 import { addPassXp, defaultPremium } from "./premium";
@@ -344,6 +344,13 @@ export function levelUpMount(s: GameState, id: string): Result<number> {
 export const canPrestige = (s: GameState) => s.cleared >= B.prestigeMinStage;
 /** 道果 a rebirth would pay now: only the part of this run beyond the best stage of every earlier rebirth */
 export const pendingDao = (s: GameState) => (canPrestige(s) ? Math.max(0, B.daoTotal(s.cleared) - B.daoTotal(s.prestige.best)) : 0);
+/** 道果之力 (attack, HP and gold %) now and right after a rebirth now; `big` when the step is worth suggesting
+ *  (attack and HP both ×B.rebirthHint or more). Playtest round 5: a new player stayed stuck at 194 for a day because nothing said
+ *  a rebirth at 120–140 would have made the team far stronger; a rebirth there came back past the old record in about 20 minutes. */
+export function rebirthBoost(s: GameState): { before: number; after: number; big: boolean } {
+  const t = s.dao + s.prestige.daoSpent, before = daoCurve(t), after = daoCurve(t + pendingDao(s));
+  return { before, after, big: after > before && (1 + after) / (1 + before) >= B.rebirthHint };
+}
 /** the first stage whose clear makes a rebirth pay at least one 道果 */
 export function daoNextStage(s: GameState): number {
   const want = B.daoTotal(s.prestige.best) + 1;
