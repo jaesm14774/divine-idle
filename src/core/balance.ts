@@ -109,6 +109,15 @@ export const B = {
     { id: "s_ticket", name: "天命符", desc: "天命符 +1", minutes: 25, limit: 3, ticket: 1 },
     { id: "s_gear", name: "法器箱", desc: "隨機法器 ×1（依你的進度）", minutes: 8, limit: 3, gear: 1 },
   ],
+  /** 周天試煉: one rule a week (see modes/weekly.ts), five waves at rising strength, free retries, score tiers paid once a week */
+  weekly: {
+    minStage: 12, waves: 5, limit: 120, historyMax: 8,
+    strength: [0.75, 0.85, 0.95, 1.05, 1.15],
+    tiers: [
+      { score: 1000, dew: 30, ticket: 0, goldK: 40 }, { score: 2500, dew: 60, ticket: 1, goldK: 80 }, { score: 4000, dew: 100, ticket: 2, goldK: 150 },
+      { score: 5000, dew: 150, ticket: 3, goldK: 250 }, { score: 5600, dew: 220, ticket: 5, goldK: 400 },
+    ],
+  },
   tower: { baseStage: 6, stagePerFloor: 2.2, strength: 1.1, limit: 45, bossLimit: 60, bossEvery: 10 },
   dungeons: [
     { id: "d_gold", name: "金蟾洞府", sub: "靈石秘境", art: "a hidden cave full of golden coins and a smiling golden toad statue" },

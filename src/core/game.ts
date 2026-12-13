@@ -43,6 +43,7 @@ export function createState(seed: number, now: number): GameState {
     tower: { best: 0 },
     shop: { day: dayKey(now), bought: {} },
     worldBoss: { day: dayKey(now), used: 0, best: 0, claimed: [], top: 0, eq: 0, carry: 0 },
+    weekly: { week: Math.floor((dayKey(now) + 3) / 7), eq: 0, best: 0, tries: 0, claimed: [], top: 0, history: [] },
     dungeon: { day: dayKey(now), used: {}, cleared: {} },
     arena: { rating: 1000, best: 1000, day: dayKey(now), used: 0, refresh: 0, wins: 0, losses: 0, rewardDay: -1, carry: 0 },
     daily: { day: dayKey(now), progress: {}, done: [], milestones: [], signin: { streak: 0, lastDay: -1 } },
