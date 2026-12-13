@@ -5,7 +5,7 @@ import { GEAR } from "../src/core/data";
 const B_SET = GEAR.sets[0]!.id;
 import { Rng } from "../src/core/rng";
 import { deserialize, normalize, serialize } from "../src/core/save";
-import { SHOP, buy, buyAll, extraPrice, itemPrice, leftToday, shopById, shopUnlocked } from "../src/core/modes/shop";
+import { SHOP, buy, buyAll, extraPrice, itemDew, itemPrice, leftToday, shopById, shopUnlocked } from "../src/core/modes/shop";
 
 const DAY = 86_400_000;
 const rich = () => { const s = createState(1, 10 * DAY); s.maxCleared = 40; s.cleared = 40; s.gold = 1e9; return s; };
@@ -21,7 +21,7 @@ describe("商店", () => {
     const s = rich(); const dew = s.dew, tk = s.ticket, gear = s.gear.length, gold = s.gold;
     const it = SHOP[0]!;
     expect(buy(s, 10 * DAY, "s_dew", new Rng(1), 99).ok).toBe(true); // clamped to the limit
-    expect(s.dew).toBe(dew + (it.dew ?? 0) * it.limit);
+    expect(s.dew).toBe(dew + itemDew(s, it) * it.limit);
     expect(leftToday(s, 10 * DAY, it)).toBe(0);
     expect(buy(s, 10 * DAY, "s_dew", new Rng(1)).ok).toBe(false);
     expect(buy(s, 10 * DAY, "s_ticket", new Rng(1)).ok).toBe(true);

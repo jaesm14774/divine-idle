@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createState, rebirthBoost, rebirthWorth, refineCost } from "../src/core/game";
 import { ENDLESS_FROM, endlessToughOf } from "../src/core/data";
 import { idleRatePerHour } from "../src/core/formulas";
-import { catchUpReach, oneClickGrow, refineTeam } from "../src/core/bulk";
+import { catchUpReach, dewReserve, oneClickGrow, refineTeam } from "../src/core/bulk";
 import { applyBestGodsIfStronger } from "../src/core/autoteam";
 import { heroById, HEROES } from "../src/core/data";
 import { teamPower } from "../src/core/formulas";
@@ -31,13 +31,14 @@ describe("playtest fixes, round 7", () => {
     for (const id of ids) { const c = refineCost(s, id); if (c) expect(c.dew).toBeGreaterThan(s.dew); }
   });
 
-  it("一鍵養成 spends spare 仙露 on stars once levels and ranks are done, and not before", () => {
+  it("一鍵養成 spends spare 仙露 on stars, keeping what the next 境界 needs (round 8: no longer waits for a topped line-up)", () => {
     const s = createState(3, 0); s.dew = 50_000; s.gold = 0; s.maxCleared = s.cleared = B.refineOpenStage;
     oneClickGrow(s, "team");
     const ids = s.team.filter((x): x is string => !!x);
     const early = s.dew;
-    expect(early).toBe(50_000);
-    topTeam(s);
+    expect(early).toBeLessThan(50_000);
+    expect(early).toBeGreaterThanOrEqual(dewReserve(s, ids));
+    topTeam(s); s.dew = 50_000;
     const r = oneClickGrow(s, "team");
     expect(s.dew).toBeLessThan(early);
     expect(r.lines.join()).toContain("仙露煉魂");

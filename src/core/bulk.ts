@@ -9,6 +9,7 @@ import { claimWbAll, quickWorldBoss, wbAttemptsLeft, wbQuickOpen } from "./modes
 import { claimWeeklyAll } from "./modes/weekly";
 import { claimArenaChest } from "./modes/arena";
 import { B } from "./balance";
+import { fmtNum } from "./fmt";
 import { TALENTS, heroById } from "./data";
 import { GEAR } from "./data";
 import {
@@ -192,17 +193,25 @@ export function buyTalents(s: GameState): BulkReport {
 
 /** 仙露煉魂 for these gods: the cheapest next batch of shards first, until the 仙露 runs out. Late saves sat on 20k–3.7M 仙露
  *  with ★0 SSRs in the team because nothing pointed here (seventh playtest: 40k 仙露 put 4 SSRs up a star, wall 1/12 → 12/12). */
-export function refineTeam(s: GameState, ids: string[]): BulkReport {
+export function refineTeam(s: GameState, ids: string[], reserve = 0): BulkReport {
   let n = 0;
   const star0 = Object.fromEntries(ids.map((id) => [id, s.heroes[id]?.star ?? 0]));
   for (let guard = 0; guard < 2000; guard++) {
     let best: { id: string; dew: number } | null = null;
-    for (const id of ids) { const c = refineCost(s, id); if (c && c.dew <= s.dew && (!best || c.dew < best.dew)) best = { id, dew: c.dew }; }
+    for (const id of ids) { const c = refineCost(s, id); if (c && c.dew <= s.dew - reserve && (!best || c.dew < best.dew)) best = { id, dew: c.dew }; }
     if (!best || !refineShards(s, best.id).ok) break;
     n++;
   }
   const stars = ids.reduce((a, id) => a + (s.heroes[id]?.star ?? 0) - (star0[id] ?? 0), 0);
   return n ? rep([`仙露煉魂 ${n} 次${stars ? `，升星 ${stars} 次` : ""}`]) : none("仙露不足或已滿星");
+}
+
+/** 仙露 the line-up still needs for its next 境界 (one rank-up per god not at the top rank): 煉魂 keeps this much back.
+ *  Levels usually hit the 靈石 wall long before the rank cap, so waiting for a topped line-up left 13k–87k 仙露 idle (eighth playtest). */
+export function dewReserve(s: GameState, ids: string[]): number {
+  let n = 0;
+  for (const id of ids) { const h = s.heroes[id]; if (h && h.rank < B.maxRank) n += B.rankCostDew(h.rank); }
+  return n;
 }
 
 /** the line-up is at the top level and rank: the only things left to buy are stars and 香火 */
@@ -251,17 +260,20 @@ export function claimDailyAll(s: GameState, now: number): BulkReport {
 
 /** use every remaining sweep of every dungeon you can already sweep (new floors are free to push, so no try needs keeping) */
 export function sweepAll(s: GameState, rng: Rng): BulkReport {
-  let runs = 0; const total: Record<string, number> = {};
+  let runs = 0, gear = 0;
+  const g0 = s.gold, d0 = s.dew, t0 = s.ticket;
   for (const d of B.dungeons) {
     while (entriesLeft(s, d.id) > 0) {
       const r = sweepDungeon(s, d.id, rng);
       if (!r.ok) break;
       runs++;
-      for (const line of r.value) { const m = /^(.*?) ([+×])(\d+)$/.exec(line); if (m) total[m[1] as string] = (total[m[1] as string] ?? 0) + Number(m[3]); }
+      for (const line of r.value) { const m = /^法器 ×(\d+)$/.exec(line); if (m) gear += Number(m[1]); }
     }
   }
   if (!runs) return none("沒有可掃蕩的副本（需先通關、且今日還有次數）");
-  return rep([`掃蕩 ${runs} 次`, ...Object.entries(total).map(([k, v]) => `${k} +${v}`)]);
+  // totals from the purse itself (a full bag smelts gear into 靈石, which counts here too)
+  const got = [s.gold > g0 ? `靈石 +${fmtNum(s.gold - g0)}` : "", s.dew > d0 ? `仙露 +${fmtNum(s.dew - d0)}` : "", s.ticket > t0 ? `天命符 +${s.ticket - t0}` : "", gear ? `法器 ×${gear}` : ""];
+  return rep([`掃蕩 ${runs} 次`, ...got.filter(Boolean)]);
 }
 
 /** all of today's 快速巡遊 claims, ignoring the 10 s button cooldown */
@@ -273,7 +285,7 @@ export function quickAll(s: GameState, now: number, rng: Rng): BulkReport {
     if (!r.ok) break;
     n++; gold += (r.value as { gold?: number }).gold ?? 0;
   }
-  return n ? rep([`巡遊 ${n} 次${gold ? `，靈石 +${Math.floor(gold)}` : ""}`]) : none("今日巡遊次數已用完");
+  return n ? rep([`巡遊 ${n} 次${gold ? `，靈石 +${fmtNum(gold)}` : ""}`]) : none("今日巡遊次數已用完");
 }
 
 // ---------------------------------------------------------------- the two big buttons
@@ -295,13 +307,10 @@ export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkRep
   if (bench) lines.push(`候補神明升星 ${bench} 次`);
   if (r.gear) lines.push(`穿戴法器共升 ${r.gear} 級`);
   for (const x of [growPets(s), growMounts(s), s.dao > 0 ? buyTalents(s) : none("")]) if (x.ok) lines.push(...x.lines);
-  // 香火 only once the whole line-up is at the top level and rank, so it never takes the 靈石 that levels would use
-  // leftover 仙露 goes to stars and leftover 靈石 to 香火 only once the line-up is at the top level and rank,
+  // 仙露 above what the next 境界 needs goes to stars; 靈石 goes to 香火 only once the line-up is at the top level and rank,
   // so neither takes what the next level or rank-up needs
-  if (lineupTopped(s, ids)) {
-    const rf = refineTeam(s, ids); if (rf.ok) lines.push(...rf.lines);
-    if (incenseUnlocked(s)) { const x = offerIncenseAll(s); if (x.ok) lines.push(...x.lines); }
-  }
+  const rf = refineTeam(s, ids, dewReserve(s, ids)); if (rf.ok) lines.push(...rf.lines);
+  if (lineupTopped(s, ids) && incenseUnlocked(s)) { const x = offerIncenseAll(s); if (x.ok) lines.push(...x.lines); }
   return lines.length ? rep(lines) : none("資源不足，沒有可養成的項目");
 }
 

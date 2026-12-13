@@ -15,6 +15,10 @@ export type ShopResult = { ok: true; lines: string[] } | { ok: false; msg: strin
 export const shopEq = (s: GameState) => Math.max(1, s.cleared);
 export const shopUnlocked = (s: GameState) => s.maxCleared >= 5;
 export const itemPrice = (s: GameState, it: ShopItem): number => Math.max(50, Math.floor(idleRatePerHour(s, shopEq(s)).gold / 60 * it.minutes));
+/** 仙露包 gives as many minutes of idle 仙露 as it costs minutes of 靈石 (never less than its base): a fixed 12 cost 1.13M on day 3 (eighth playtest) */
+export const itemDew = (s: GameState, it: ShopItem): number => (it.dew ? Math.max(it.dew, Math.floor(idleRatePerHour(s, shopEq(s)).dew / 60 * it.minutes)) : 0);
+/** a full gear bag smelts what the box gives at once, so 一鍵購買 skips the box then */
+const bagFull = (s: GameState) => s.gear.length >= B.gearCap;
 
 /** a new day clears the counters; within one session the clock only moves forward (after a reload the day is clamped like every other daily system) */
 export function shopRoll(s: GameState, now: number): void {
@@ -42,12 +46,12 @@ export function buy(s: GameState, now: number, id: string, rng: Rng, times = 1):
   for (let i = 0; i < n; i++) {
     if (s.gold < price) break;
     s.gold -= price; done++;
-    s.dew += it.dew ?? 0; s.ticket += it.ticket ?? 0;
+    s.dew += itemDew(s, it); s.ticket += it.ticket ?? 0;
     for (let g = 0; g < (it.gear ?? 0); g++) { smelted += addGear(s, rollGear(s, shopEq(s), rng)); gearGot++; }
   }
   if (!done) return { ok: false, msg: `靈石不足（需要 ${price}）` };
   s.shop.bought[id] = (s.shop.bought[id] ?? 0) + done;
-  const gain = [it.dew ? `仙露 +${it.dew * done}` : "", it.ticket ? `天命符 +${it.ticket * done}` : "", gearGot ? `法器 ×${gearGot}` : "", smelted ? `法器已滿，自動分解最弱的 → 靈石 +${smelted}` : ""].filter(Boolean).join("　");
+  const gain = [it.dew ? `仙露 +${itemDew(s, it) * done}` : "", it.ticket ? `天命符 +${it.ticket * done}` : "", gearGot ? `法器 ×${gearGot}` : "", smelted ? `法器已滿，自動分解最弱的 → 靈石 +${smelted}` : ""].filter(Boolean).join("　");
   return { ok: true, lines: [`購買${it.name} ×${done}（靈石 −${price * done}）`, gain] };
 }
 
@@ -57,9 +61,10 @@ function buyExtra(s: GameState, now: number, it: ShopItem): ShopResult {
   if (price === null) return { ok: false, msg: `${it.name}今日已售完` };
   if (s.gold < price) return { ok: false, msg: `靈石不足（加購需要 ${price}）` };
   s.gold -= price;
-  s.dew += it.dew ?? 0; s.ticket += it.ticket ?? 0;
+  const dew = itemDew(s, it);
+  s.dew += dew; s.ticket += it.ticket ?? 0;
   s.shop.bought[it.id] = (s.shop.bought[it.id] ?? 0) + 1;
-  const gain = [it.dew ? `仙露 +${it.dew}` : "", it.ticket ? `天命符 +${it.ticket}` : ""].filter(Boolean).join("　");
+  const gain = [dew ? `仙露 +${dew}` : "", it.ticket ? `天命符 +${it.ticket}` : ""].filter(Boolean).join("　");
   return { ok: true, lines: [`加購${it.name}（靈石 −${price}）`, gain] };
 }
 
@@ -68,7 +73,7 @@ export function buyAll(s: GameState, now: number, rng: Rng): ShopResult {
   const lines: string[] = [];
   for (const it of SHOP) {
     const left = leftToday(s, now, it);
-    if (!left) continue;
+    if (!left || (it.gear && bagFull(s))) continue;
     const r = buy(s, now, it.id, rng, left);
     if (r.ok) lines.push(...r.lines);
   }
