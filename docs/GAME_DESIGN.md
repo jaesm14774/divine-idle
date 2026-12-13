@@ -414,6 +414,7 @@
 
 - 素材放在 `public/assets/`（bg / currency / enemies / gear / heroes / mounts / pets / skills / ui），由 `public/assets/manifest.json` 記錄路徑與 SHA-256，`npm run check:assets` 驗證（目前 266 項、無缺漏）。
 - **建置時轉 WebP**：素材一律以 PNG 放在 `public/assets/`；`npm run build` 時 `scripts/webp-plugin.mjs` 把 `dist/assets` 裡的 PNG 全部轉成 WebP（約 37 MB → 6 MB），程式碼一律用 `src/ui/art.ts` 的 `art()` 組圖片網址，正式版自動改用 `.webp`。換新立繪只要覆蓋 PNG 再 build，不用另外轉檔。
+- **離線快取**：`npm run build` 時 `scripts/sw-plugin.mjs` 產生 `dist/sw.js`。第一次開遊戲先存好頁面與程式；立繪、背景看過一次就留著，之後沒網路也能開。程式或任何一張圖換了，快取名稱會跟著換，舊的自動清掉，不會卡在舊圖。開發模式（`npm run dev`）不註冊。
 - **原始 16 位神明**：高畫質去背全身立繪。
 - **20 位跨界神明**（孫悟空、宙斯、天照大神、奧丁等）：目前為 512×512 圓形徽章暫代圖，待替換。
 - **多姿勢**：`poses.json` 目前只實裝 `h_yunjie`、`h_puti`（素材在 `public/assets/heroes/poses/`）。
@@ -440,7 +441,7 @@ scripts/       素材完整性、SHA-256 與命名檢查、素材生成與處理
 
 ### 8.2 測試與平衡驗證
 
-- `npm test`：23 個測試檔、450 項測試，包含 `counterplay.test.ts`（同戰力下用對戰術勝率顯著提升）與 `pacing.test.ts`（卡關後輪迴的玩家第 2 天能反超不輪迴玩家）。
+- `npm test`：24 個測試檔、453 項測試，包含 `counterplay.test.ts`（同戰力下用對戰術勝率顯著提升）與 `pacing.test.ts`（卡關後輪迴的玩家第 2 天能反超不輪迴玩家）。
 - `npx tsx tests/balance_sim.ts 12`：機器人模擬 12 小時自動推關曲線；`tests/modes_sim.ts` 模擬各模式進度。
 
 ### 8.3 接手開發注意事項
