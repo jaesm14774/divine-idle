@@ -16,7 +16,7 @@ import {
   mountById, petById, setById, skillById, STAGES_PER_CHAPTER,
 } from "../core/data";
 import {
-  autoEquip, buyTalent, canPrestige, challengeNext, claimQuick, equipGear, levelCap, levelUpHero,
+  autoEquip, buyTalent, canPrestige, incenseUnlocked, offerIncense, challengeNext, claimQuick, equipGear, levelCap, levelUpHero,
   levelUpMount, levelUpPet, mergeGear, pendingDao, daoNextStage, prestige, rebirthBoost, wallRetryLeft, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
   quickMax, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
   type IdleReward, type PullResult,
@@ -36,7 +36,7 @@ import { TAB_UNLOCK, lockReason, nextUnlock, tabUnlocked } from "../core/unlocks
 import { warUnlocked } from "../core/modes/war";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
-  GROW_POLICY_NAME, buyTalents, catchUpCost, catchUpHero, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
+  GROW_POLICY_NAME, buyTalents, offerIncenseAll, catchUpCost, catchUpHero, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
   smeltBulk, smeltPreview, summonAll, upgradeGearMax, upgradeWornGear, type BulkReport, type GrowPolicy,
 } from "../core/bulk";
 import { advById, adventureBuff, choiceBlocked, resolveAdventure } from "../core/modes/adventure";
@@ -859,6 +859,17 @@ export class App {
       <div class="sechead">神明圖鑑</div>${sections("codex")}<div class="sechead">妖物圖鑑</div>${sections("bestiary")}<div class="sechead">成就</div>${sections("achieve")}`;
   }
 
+  /** 香火: the uncapped 靈石 sink after the story */
+  private incenseCard(): string {
+    const s = this.se.state;
+    if (!incenseUnlocked(s)) return "";
+    const lv = s.prestige.incense ?? 0, cost = B.incenseCost(lv);
+    const now = ((Math.pow(B.incenseStep, lv) - 1) * 100).toFixed(1);
+    return `<div class="card"><h3>香火（Lv${lv}）</h3>
+      <div class="meta">用靈石供香火，沒有上限：每級全體神明攻擊、生命再 ×${B.incenseStep}（目前 +${now}%），下一級 ${fmt(cost)} 靈石，每級貴 ${Math.round((B.incenseGrowth - 1) * 100)}%。輪迴不會歸零，所以輪迴前把靈石花在這裡最划算。隊伍全部滿級滿階後，「一鍵養成」也會把剩下的靈石供香火。</div>
+      <div class="bar"><button class="small" data-act="incense" ${s.gold < cost ? "disabled" : ""}>上香一次（${fmt(cost)}）</button><button class="gold grow" data-act="incenseall" ${s.gold < cost ? "disabled" : ""}>⚡ 用光靈石上香</button></div></div>`;
+  }
+
   private pPrestige(): string {
     const s = this.se.state;
     const talents = TALENTS.map((t) => {
@@ -875,6 +886,7 @@ export class App {
       <div class="meta">${this.daoLine(s)}</div>
       <div class="bar"><button class="primary grow" data-act="prestige" ${canPrestige(s) && pendingDao(s) > 0 ? "" : "disabled"}>輪迴重修${pendingDao(s) > 0 ? `（+${pendingDao(s)} 道果）` : ""}</button></div></div></div>
       <div class="card"><h3>天命（持有道果 ${s.dao}）</h3><div class="bar"><button class="primary grow" data-act="talentall" ${s.dao < 1 ? "disabled" : ""}>⚡ 一鍵購買天命（輪流升級）</button></div>${talents}</div>
+      ${this.incenseCard()}
       <div class="card"><h3>離線收益</h3><div class="meta">離線上限 ${offlineCapHours(s)} 小時，效率 ${B.offlineEfficiency * 100}%。每小時約：靈石 ${fmt(rate.gold)}、仙露 ${rate.dew}、天命符 ${rate.ticket.toFixed(1)}、法器 ${rate.gear} 件。快速巡遊一次 = ${B.quickClaimHours} 小時（以 100% 效率結算，不受離線效率影響；每日 ${quickMax(s, this.clock())} 次）。</div></div>`;
   }
 
@@ -1038,6 +1050,7 @@ export class App {
       case "petuse": res(setActivePet(s, id), "神獸出戰"); this.se.restartBattle(); break;
       case "mountup": res(levelUpMount(s, id)); break;
       case "talent": res(buyTalent(s, id)); break;
+      case "incense": res(offerIncense(s)); break;
       case "tacfocus": { const r = setTactic(s, { focus: id as FocusPolicy }); if (r.ok) { this.se.battle.tactic = { ...s.tactic }; this.afterAct(); } else this.toast(r.msg); break; }
       case "goalclaim": { const r = claimGoal(s, id); if (r.ok) this.toast(`<b>領取成功</b>${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}`, 2600, true); else this.toast(r.msg); this.afterAct(); break; }
       case "goalall": { const r = claimAllGoals(s); this.bulk("一鍵領取", r.ok ? { ok: true, lines: r.lines } as BulkReport : { ok: false, lines: [r.msg] } as BulkReport); break; }
@@ -1087,6 +1100,7 @@ export class App {
       case "growpets": this.bulk("神獸一鍵升級", growPets(s)); break;
       case "growmounts": this.bulk("坐騎一鍵升級", growMounts(s)); break;
       case "talentall": this.bulk("一鍵購買天命", buyTalents(s)); break;
+      case "incenseall": this.bulk("香火", offerIncenseAll(s)); break;
       case "quickall": this.bulk("一鍵巡遊", quickAll(s, this.clock(), this.se.rng)); break;
       case "prestige":
         if (confirm(`輪迴後關卡、神明等級與境界、靈石會重置（神明、星級、法器、神獸坐騎、仙露保留），可得 ${pendingDao(s)} 道果。確定？`)) {

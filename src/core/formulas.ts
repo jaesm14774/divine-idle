@@ -86,6 +86,9 @@ export function heroGear(state: GameState, heroId: string): GearItem[] {
   return out;
 }
 
+/** 香火: multiplies attack and HP after every other bonus, so it keeps the same worth however geared the team is */
+export const incenseMult = (state: GameState): number => Math.pow(B.incenseStep, state.prestige?.incense ?? 0);
+
 export function heroStats(state: GameState, heroId: string): UnitStats {
   const def = heroById.get(heroId);
   const hs = state.heroes[heroId];
@@ -118,9 +121,10 @@ export function heroStats(state: GameState, heroId: string): UnitStats {
   if (cb) { add(b, "atk_pct", cb); add(b, "hp_pct", cb); }
   const bl = blessingFor(state, heroId);
   if (bl) { add(b, "atk_pct", bl); add(b, "hp_pct", bl); }
+  const inc = incenseMult(state);
   return {
-    hp: Math.floor(base.hp * (1 + (b.hp_pct ?? 0))),
-    atk: Math.floor(base.atk * (1 + (b.atk_pct ?? 0))),
+    hp: Math.floor(base.hp * (1 + (b.hp_pct ?? 0)) * inc),
+    atk: Math.floor(base.atk * (1 + (b.atk_pct ?? 0)) * inc),
     def: Math.floor(base.def * (1 + (b.def_pct ?? 0))),
     spd: Math.floor(base.spd * (1 + (b.spd_pct ?? 0))),
     crit: Math.min(1, B.baseCrit + (b.crit ?? 0)),

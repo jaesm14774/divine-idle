@@ -104,7 +104,7 @@ export interface GameState {
   mounts: Record<string, { level: number }>;
   gacha: { sinceSSR: number; sinceSR: number; total: number };
   /** best: the highest stage cleared at the moment of any rebirth (the record a new rebirth must beat to pay 道果) */
-  prestige: { count: number; talents: Record<string, number>; daoSpent: number; best: number };
+  prestige: { count: number; talents: Record<string, number>; daoSpent: number; best: number; /** 香火 level (uncapped gold sink, kept through 輪迴). Added after save v11; missing means 0. */ incense?: number };
   quick: { day: number; used: number; lastAt: number };
   stats: { kills: number; bossKills: number };
   tower: { best: number };

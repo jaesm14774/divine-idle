@@ -1,8 +1,11 @@
 // Bugs from the sixth playtest round (2026-12-13); each test pins one fix.
 import { describe, expect, it } from "vitest";
-import { createState, starUpHero, syncUnlocks } from "../src/core/game";
-import { oneClickGrow } from "../src/core/bulk";
+import { createState, offerIncense, prestige, starUpHero, syncUnlocks } from "../src/core/game";
+import { heroStats } from "../src/core/formulas";
+import { deserialize, serialize } from "../src/core/save";
+import { offerIncenseAll, oneClickGrow } from "../src/core/bulk";
 import { advById, choiceBlocked, maybeTriggerAdventure, resolveAdventure } from "../src/core/modes/adventure";
+import { claimMilestone, scaledReward } from "../src/core/modes/daily";
 import { WAR, advanceWar, ensureWar, warSeasonNo, warSeasonOf } from "../src/core/modes/war";
 import { Rng } from "../src/core/rng";
 import { B } from "../src/core/balance";
@@ -63,5 +66,50 @@ describe("playtest fixes, round 6", () => {
     const got = syncUnlocks(s);
     expect(got.some((x) => x.startsWith("神獸・"))).toBe(true);
     expect(got.some((x) => x.startsWith("坐騎・"))).toBe(true);
+  });
+
+  it("香火: opens after the story, multiplies attack and HP, has no cap and survives 輪迴 and a save round trip", () => {
+    const s = createState(3, 0); s.gold = 1e12;
+    expect(offerIncense(s).ok).toBe(false);
+    s.maxCleared = s.cleared = B.incenseUnlock;
+    const id = s.team.find(Boolean)!;
+    const before = heroStats(s, id);
+    const gold = s.gold;
+    expect(offerIncense(s).ok).toBe(true);
+    expect(gold - s.gold).toBe(B.incenseCost(0));
+    const after = heroStats(s, id);
+    expect(after.atk / before.atk).toBeCloseTo(B.incenseStep, 2);
+    expect(after.hp / before.hp).toBeCloseTo(B.incenseStep, 2);
+    const r = offerIncenseAll(s);
+    expect(r.ok).toBe(true);
+    const lv = s.prestige.incense!;
+    expect(lv).toBeGreaterThan(30);
+    expect(B.incenseCost(lv)).toBeGreaterThan(s.gold);
+    expect(prestige(s).ok).toBe(true);
+    expect(s.prestige.incense).toBe(lv);
+    expect(deserialize(serialize(s), 0)!.prestige.incense).toBe(lv);
+  });
+
+  it("一鍵養成 offers 香火 only once the line-up is at top level and rank", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = B.incenseUnlock; s.gold = 1e10;
+    oneClickGrow(s, "team");
+    expect(s.prestige.incense ?? 0).toBe(0);
+    for (const id of s.team) if (id) { const h = s.heroes[id]!; h.rank = B.maxRank; h.level = B.rankLevelCap(B.maxRank); }
+    s.gold = 1e10;
+    const r = oneClickGrow(s, "team");
+    expect(s.prestige.incense ?? 0).toBeGreaterThan(0);
+    expect(r.lines.join()).toContain("香火");
+  });
+
+  it("活躍度 chests grow with progress: worth minutes of idle income, never less than the old flat amount", () => {
+    const early = createState(3, 0), late = createState(3, 0);
+    late.maxCleared = 300;
+    const m = B.daily.milestones.find((x) => x.gold > 0)!;
+    expect(scaledReward(early, m).gold).toBeGreaterThanOrEqual(m.gold);
+    expect(scaledReward(late, m).gold).toBeGreaterThan(m.gold * 100);
+    late.daily.done = B.daily.tasks.map((t) => t.id);
+    const g = late.gold;
+    expect(claimMilestone(late, m.pts).ok).toBe(true);
+    expect(late.gold - g).toBe(scaledReward(late, m).gold);
   });
 });

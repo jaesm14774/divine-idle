@@ -110,6 +110,15 @@ describe("UI smoke run", () => {
     se.state.cleared = 110; (document.querySelector('[data-act="archivesub"][data-id="prestige"]') as HTMLElement | null)?.click(); app.render();
     expect(document.body.textContent).toContain("通關第 121 關起輪迴才有道果");
     expect(document.querySelector<HTMLButtonElement>('[data-act="prestige"]')!.disabled).toBe(true);
+    // 香火: hidden before the story ends; after it, the button spends 靈石 for a level
+    expect(document.querySelector('[data-act="incenseall"]')).toBeNull();
+    const mc = se.state.maxCleared, g0 = se.state.gold;
+    se.state.maxCleared = 240; se.state.gold = 1e10;
+    (document.querySelector('[data-act="archivesub"][data-id="prestige"]') as HTMLElement | null)?.click(); app.render();
+    expect(document.body.textContent).toContain("香火（Lv0）");
+    document.querySelector<HTMLButtonElement>('[data-act="incenseall"]')!.click(); vi.advanceTimersByTime(50); app.render();
+    expect(se.state.prestige.incense).toBeGreaterThan(5);
+    se.state.maxCleared = mc; se.state.gold = g0; se.state.prestige.incense = 0;
     // stuck at this life's wall with a big rebirth step: the stuck card suggests it, with a way to the panel
     se.state.prestige.best = 0; se.state.dao = 0; se.state.prestige.daoSpent = 0; se.state.cleared = 150; se.state.autoPush = false;
     se.lastReport = null; se.lastWall = { stage: 151, result: "lose", time: 30, wave: 1, waves: 3, heroes: [], notes: [] } as never;

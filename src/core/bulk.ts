@@ -12,7 +12,7 @@ import { B } from "./balance";
 import { TALENTS, heroById } from "./data";
 import { GEAR } from "./data";
 import {
-  autoEquip, buyTalent, claimQuick, levelCap, levelUpHero, levelUpMount, levelUpPet, mergeGear,
+  autoEquip, buyTalent, claimQuick, incenseUnlocked, levelCap, offerIncense, levelUpHero, levelUpMount, levelUpPet, mergeGear,
   quickClaimsLeft, quickUnlocked, rankUpHero, smeltGear, starUpHero, summon, upgradeGear,
 } from "./game";
 import { claimMilestone, claimSignin, claimTask, signedToday } from "./modes/daily";
@@ -190,6 +190,15 @@ export function buyTalents(s: GameState): BulkReport {
   return n ? rep([`天命共升 ${n} 級`]) : none("道果不足或已全部滿級");
 }
 
+/** 香火: offer as many levels as the 靈石 buys */
+export function offerIncenseAll(s: GameState): BulkReport {
+  if (!incenseUnlocked(s)) return none(`通關第 ${B.incenseUnlock} 關後開放香火`);
+  const from = s.prestige.incense ?? 0;
+  for (let guard = 0; guard < 500; guard++) if (!offerIncense(s).ok) break;
+  const to = s.prestige.incense ?? 0;
+  return to > from ? rep([`香火 Lv${from} → Lv${to}`]) : none("靈石不足");
+}
+
 // ---------------------------------------------------------------- gacha
 /** pull with every 天命符 (at most `cap` pulls per tap) */
 export function summonAll(s: GameState, rng: Rng, cap = 100): { report: BulkReport; results: PullResult[] } {
@@ -267,6 +276,9 @@ export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkRep
   if (bench) lines.push(`候補神明升星 ${bench} 次`);
   if (r.gear) lines.push(`穿戴法器共升 ${r.gear} 級`);
   for (const x of [growPets(s), growMounts(s), s.dao > 0 ? buyTalents(s) : none("")]) if (x.ok) lines.push(...x.lines);
+  // 香火 only once the whole line-up is at the top level and rank, so it never takes the 靈石 that levels would use
+  const topped = ids.length > 0 && ids.every((id) => { const h = s.heroes[id]; return !!h && h.rank >= B.maxRank && h.level >= levelCap(h); });
+  if (topped && incenseUnlocked(s)) { const x = offerIncenseAll(s); if (x.ok) lines.push(...x.lines); }
   return lines.length ? rep(lines) : none("資源不足，沒有可養成的項目");
 }
 
