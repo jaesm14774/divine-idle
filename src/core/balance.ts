@@ -78,6 +78,9 @@ export const B = {
   offlineGearPerHour: 40,
   quickMinStage: 20, // quick patrol unlocks after stage 20: two hours of income per tap skipped the first chapter's pacing (seventh playtest)
   quickClaimHours: 2, quickClaimMax: 3, quickClaimCooldownMs: 10_000,
+  /** below this stage a patrol pays this many hours instead (ninth playtest: three patrols at stage 21, minute 3, paid 6.3 hours of
+   *  income, 35× everything earned so far, and the run went from stage 21 to 60 in four minutes) */
+  quickEarlyStage: 60, quickEarlyHours: 0.5,
   // ---- gacha (soft pity from 45, hard pity at 60, SR every 10) ----
   gacha: { SSR: 0.03, SR: 0.25, softStart: 45, softStep: 0.06, hardPity: 60, srGuaranteeEvery: 10 },
   // ---- gear ----
@@ -158,7 +161,7 @@ export const B = {
   ],
   /** 周天試煉: one rule a week (see modes/weekly.ts), five waves at rising strength, free retries, score tiers paid once a week */
   weekly: {
-    minStage: 12, waves: 5, limit: 120, historyMax: 8,
+    minStage: 60, waves: 5, limit: 120, historyMax: 8, // was 12: the first run at minute 12 paid 4.5 hours of income and maxed the week (ninth playtest)
     strength: [0.75, 0.85, 0.95, 1.05, 1.15],
     tiers: [
       { score: 1000, dew: 30, ticket: 0, goldK: 240 }, { score: 2500, dew: 60, ticket: 1, goldK: 480 }, { score: 4000, dew: 100, ticket: 2, goldK: 900 },

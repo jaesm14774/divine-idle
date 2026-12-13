@@ -8,7 +8,7 @@ import { Session } from "../src/core/session";
 
 const DAY = 86_400_000;
 const MON = 4 * DAY; // 1970-01-05 was a Monday
-const strong = (now = MON + 70 * DAY) => { const s = createState(1, now); s.maxCleared = 20; s.cleared = 20; return s; };
+const strong = (now = MON + 70 * DAY) => { const s = createState(1, now); s.maxCleared = B.weekly.minStage; s.cleared = B.weekly.minStage; return s; };
 
 describe("周天試煉", () => {
   it("opens at its stage and says so before that", () => {
@@ -40,7 +40,7 @@ describe("周天試煉", () => {
   it("a fight plays the week's rule over five waves and keeps the best score; retries are free", () => {
     const now = MON + 70 * DAY;
     const se = new Session(new MemorySaveStore(), () => now, 1);
-    se.state.maxCleared = 20; se.state.cleared = 20;
+    se.state.maxCleared = B.weekly.minStage; se.state.cleared = B.weekly.minStage;
     const ends: { title: string; lines: string[] }[] = [];
     se.ev.onChallengeEnd = (r) => ends.push(r);
     const r = prepareWeekly(se.state, now);
@@ -49,7 +49,7 @@ describe("周天試煉", () => {
     expect(r.value.setup.waves).toHaveLength(B.weekly.waves);
     const rule = weeklyRule(weekKey(now));
     expect(r.value.setup.rules).toEqual(rule.rules);
-    expect(se.state.weekly.eq).toBe(20);
+    expect(se.state.weekly.eq).toBe(B.weekly.minStage);
     se.startChallenge(r.value);
     for (let i = 0; i < 3000 && se.challenge; i++) se.update(0.1, 1);
     expect(se.challenge).toBeNull();
