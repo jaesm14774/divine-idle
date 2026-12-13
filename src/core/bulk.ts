@@ -220,18 +220,23 @@ export function claimDailyAll(s: GameState, now: number): BulkReport {
 }
 
 /** use every remaining sweep of every dungeon you can already sweep */
-export function sweepAll(s: GameState, rng: Rng): BulkReport {
-  let runs = 0; const total: Record<string, number> = {};
+export function sweepAll(s: GameState, rng: Rng, keepForPush = false): BulkReport {
+  let runs = 0; let kept = 0; const total: Record<string, number> = {};
   for (const d of B.dungeons) {
-    while (entriesLeft(s, d.id) > 0) {
+    // 一鍵日常 leaves one entry where a new floor is open, so the sweep never eats the try for pushing deeper
+    const lv = s.dungeon.cleared[d.id] ?? 0;
+    const keep = keepForPush && lv >= 1 && lv < B.dungeonLevels ? 1 : 0;
+    if (keep && entriesLeft(s, d.id) > 0) kept++;
+    while (entriesLeft(s, d.id) > keep) {
       const r = sweepDungeon(s, d.id, rng);
       if (!r.ok) break;
       runs++;
       for (const line of r.value) { const m = /^(.*?) ([+×])(\d+)$/.exec(line); if (m) total[m[1] as string] = (total[m[1] as string] ?? 0) + Number(m[3]); }
     }
   }
-  if (!runs) return none("沒有可掃蕩的副本（需先通關、且今日還有次數）");
-  return rep([`掃蕩 ${runs} 次`, ...Object.entries(total).map(([k, v]) => `${k} +${v}`)]);
+  const keptLine = kept ? [`${kept} 個副本各留 1 次挑戰新層`] : [];
+  if (!runs) return keptLine.length ? rep(keptLine) : none("沒有可掃蕩的副本（需先通關、且今日還有次數）");
+  return rep([`掃蕩 ${runs} 次`, ...Object.entries(total).map(([k, v]) => `${k} +${v}`), ...keptLine]);
 }
 
 /** all of today's 快速巡遊 claims, ignoring the 10 s button cooldown */
@@ -268,7 +273,7 @@ export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkRep
 export function oneClickDaily(s: GameState, now: number, rng: Rng): BulkReport {
   const lines: string[] = [];
   const push = (r: BulkReport) => { if (r.ok) lines.push(...r.lines); };
-  push(quickAll(s, now, rng)); push(sweepAll(s, rng)); push(claimDailyAll(s, now));
+  push(quickAll(s, now, rng)); push(sweepAll(s, rng, true)); push(claimDailyAll(s, now));
   { const w = claimWbAll(s, now); if (w.ok) lines.push(...w.lines); }
   { const g = claimAllGoals(s); if (g.ok) lines.push(...g.lines); }
   lines.push(...claimAllPremium(s, now)); // 月卡／終身卡仙玉、VIP 禮包、天命令、首儲禮 (claims only, nothing is bought)

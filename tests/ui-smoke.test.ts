@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+// Runs the real UI (App + ArenaView) in a simulated page for several minutes of game time and fails on any
+// error the page logs. jsdom has no canvas or WebGL, so drawing calls go to a do-nothing stand-in and the
+// 3D layer stays off: this checks the game's logic and DOM wiring end to end, not how it looks.
+import { afterAll, describe, expect, it, vi } from "vitest";
+
+const errors: string[] = [];
+function stubCanvas(): void {
+  const noop = new Proxy(function () {}, {
+    get: (_t, k) => (k === "canvas" ? document.createElement("canvas") : k === "measureText" ? () => ({ width: 10 }) : k === "getImageData" ? () => ({ data: new Uint8ClampedArray(4) }) : k === "createLinearGradient" || k === "createRadialGradient" || k === "createPattern" ? () => ({ addColorStop() {} }) : noop),
+    apply: () => undefined, set: () => true,
+  });
+  HTMLCanvasElement.prototype.getContext = function (kind: string) { return kind === "2d" ? (noop as unknown as CanvasRenderingContext2D) : null; } as never;
+  HTMLCanvasElement.prototype.toDataURL = () => "data:,";
+  (Element.prototype as unknown as { animate: unknown }).animate = function () { return { cancel() {}, finish() {}, addEventListener() {}, onfinish: null }; };
+  window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as never;
+  (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
+  (globalThis as unknown as { Image: unknown }).Image = class { onload: null | (() => void) = null; onerror = null; src = ""; decode() { return Promise.resolve(); } };
+}
+
+describe("UI smoke run", () => {
+  afterAll(() => vi.useRealTimers());
+  it("plays several minutes of battles, catches a 天降祥瑞 and never logs an error", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance", "Date", "requestAnimationFrame", "cancelAnimationFrame"] });
+    stubCanvas();
+    const origErr = console.error;
+    console.error = (...a: unknown[]) => { errors.push(a.map(String).join(" ").slice(0, 400)); };
+    window.addEventListener("error", (e) => errors.push("uncaught " + e.message));
+    document.body.innerHTML = '<div id="app"></div>';
+    const { createState } = await import("../src/core/game");
+    const { MemorySaveStore, serialize } = await import("../src/core/save");
+    const { Session } = await import("../src/core/session");
+    const { App } = await import("../src/ui/app");
+    const s = createState(11, Date.now());
+    s.maxCleared = 6; s.cleared = 6; s.stage = 7;
+    for (const h of Object.values(s.heroes ?? {})) (h as { level: number }).level = 60;
+    const store = new MemorySaveStore(); store.data = serialize(s);
+    const se = new Session(store, () => Date.now(), 11);
+    const app = new App(se, document.getElementById("app") as HTMLElement, () => Date.now());
+    let omenSeen = 0, omenCaught = 0, kinds = new Set<string>();
+    const evKinds = new Set<string>();
+    const prev = se.ev.onBattleEvents;
+    se.ev.onBattleEvents = (ev, b) => { for (const e of ev) evKinds.add(e.kind); prev?.(ev, b); };
+    // 6 minutes of play at 1x: sim on 100 ms ticks, a frame every ~33 ms
+    for (let t = 0; t < 360_000; t += 100) {
+      vi.advanceTimersByTime(33); app.render(); vi.advanceTimersByTime(33); app.render(); vi.advanceTimersByTime(34);
+      app.tick(0.1); app.render();
+      const orb = document.querySelector<HTMLButtonElement>(".omen:not(.caught):not(.leave)");
+      if (orb) { omenSeen++; kinds.add(orb.className); orb.click(); if (orb.classList.contains("caught")) omenCaught++; }
+    }
+    console.error = origErr;
+    console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);
+    expect(errors).toEqual([]);
+    expect(evKinds.has("death")).toBe(true);
+    expect(omenCaught).toBeGreaterThan(0);
+  }, 120_000);
+});

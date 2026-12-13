@@ -1,6 +1,7 @@
 // Battle presentation: DOM units + the Vfx canvas engine (src/ui/vfx). It only READS the Battle (units + events)
 // so the simulation stays deterministic. Each skill cast plays a bespoke recipe; the recipe says when each target is
 // struck, and only then do that target's damage number, HP drop and hit reaction appear (pending-HP bookkeeping).
+import { shortName } from "./names";
 import { TRAITS } from "../core/traits";
 import type { Battle, BEvent, Unit } from "../core/battle";
 import { chapterOf, heroById } from "../core/data";
@@ -433,7 +434,7 @@ export class ArenaView {
       btn.dataset.uid = String(u.uid);
       btn.className = `sk row${u.depth}${d ? ` rar-${d.rarity}` : ""}`;
       btn.style.setProperty("--fc", this.color(u));
-      btn.innerHTML = `<span class="pt"><img src="${art("heroes", u.defId)}" alt="${esc(u.name)}"></span><span class="ring"></span><span class="hpb"><i></i></span><span class="spb"><i></i></span><em>${esc((u.skill.def.name ?? "").slice(0, 5))}</em>`;
+      btn.innerHTML = `<span class="pt"><img src="${art("heroes", u.defId)}" alt="${esc(u.name)}"></span><span class="ring"></span><span class="hpb"><i></i></span><span class="spb"><i></i></span><em>${esc(shortName(u.skill.def.name ?? ""))}</em>`;
       btn.title = `${d?.name ?? u.name}：${u.skill.def.name}`;
       this.skillbar.appendChild(btn); this.btns.set(u.uid, btn);
     }

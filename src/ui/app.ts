@@ -1,3 +1,4 @@
+import { shortName } from "./names";
 import { B } from "../core/balance";
 import { BLESS_BONUS, blessedFaction, blessedOn } from "../core/blessing";
 import { SHOP, buy, buyAll, itemPrice, leftToday, shopUnlocked } from "../core/modes/shop";
@@ -423,7 +424,7 @@ export class App {
     const top = Math.max(1, ...r.heroes.map((h) => Math.max(h.dealt, h.taken, h.heal + h.shield)));
     const bar = (v: number, cls: string) => `<i class="${cls}" style="width:${Math.max(v > 0 ? 2 : 0, (v / top) * 100).toFixed(1)}%"></i>`;
     const rows = r.heroes.map((h) => `<div class="rp-row ${h.alive ? "" : "down"}">
-        <span class="rp-nm">${esc(h.name.slice(0, 5))}${h.alive ? "" : "<small>倒下</small>"}</span>
+        <span class="rp-nm">${esc(shortName(h.name, 6))}${h.alive ? "" : "<small>倒下</small>"}</span>
         <span class="rp-bars">${bar(h.dealt, "d")}${bar(h.taken, "t")}${bar(h.heal + h.shield, "h")}</span>
         <span class="rp-v"><b>${fmt(h.dealt)}</b><small>${Math.round(h.share * 100)}%</small></span></div>`).join("");
     const head = lost
@@ -519,7 +520,7 @@ export class App {
       const h = s.team.map((id, i) => {
         if (!id) return `<div class="slot empty" data-act="slotpick" data-id="${i}"><div class="ph" style="--c:#444">＋</div><span>空位</span></div>`;
         const d = heroById.get(id)!; const hh = s.heroes[id]!;
-        return `<div class="slot rar-${d.rarity}" style="--fc:${FACTION_COLOR[d.faction]}" data-act="slotpick" data-id="${i}"><span class="slv">Lv${hh.level}</span><div class="spic">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}</div><span class="snm">${d.name.slice(0, 5)}</span></div>`;
+        return `<div class="slot rar-${d.rarity}" style="--fc:${FACTION_COLOR[d.faction]}" data-act="slotpick" data-id="${i}"><span class="slv">Lv${hh.level}</span><div class="spic">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}</div><span class="snm">${shortName(d.name, 6)}</span></div>`;
       }).join("");
       if (slots.dataset.h !== h) { slots.dataset.h = h; slots.innerHTML = h; }
     }
@@ -1097,7 +1098,7 @@ export class App {
   private showPulls(list: PullResult[], summary: string[] = []): void {
     this.modal(`<h2 style="text-align:center">✦ 天命祈願・諸神降臨 ✦</h2>${summary.length ? `<div class="kv" style="margin:6px 0">${summary.map((l) => `<span>${esc(l)}</span>`).join("")}</div>` : ""}<div class="pulls ${list.length === 1 ? "single" : ""}">${list.map((p, i) => {
       const d = heroById.get(p.heroId)!;
-      return `<div class="pull ${p.rarity}" style="--fc:${FACTION_COLOR[d.faction]};animation-delay:${i * 75}ms"><span class="pr-rar">${p.rarity}</span><div class="pr-art">${pic("heroes", d.id, d.name, FACTION_COLOR[d.faction])}</div><b>${d.name.slice(0, 5)}</b><small>${p.isNew ? "✦ 新神明" : `碎片 +${p.shards}`}</small></div>`;
+      return `<div class="pull ${p.rarity}" style="--fc:${FACTION_COLOR[d.faction]};animation-delay:${i * 75}ms"><span class="pr-rar">${p.rarity}</span><div class="pr-art">${pic("heroes", d.id, d.name, FACTION_COLOR[d.faction])}</div><b>${shortName(d.name, 6)}</b><small>${p.isNew ? "✦ 新神明" : `碎片 +${p.shards}`}</small></div>`;
     }).join("")}</div>`);
   }
 
@@ -1130,7 +1131,7 @@ export class App {
       <div class="pickrow"><button class="small" data-act="slotset" data-id="${slot}:-">空位</button></div>
       <div class="grid" style="padding:8px 0">${owned.map((id) => {
         const d = heroById.get(id)!;
-        return `<div class="item" data-act="slotset" data-id="${slot}:${id}">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}${d.name.slice(0, 5)}<br>${ROLE_NAME[d.role]}${gain(id)}</div>`;
+        return `<div class="item" data-act="slotset" data-id="${slot}:${id}">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}${shortName(d.name, 6)}<br>${ROLE_NAME[d.role]}${gain(id)}</div>`;
       }).join("")}</div>`);
   }
 
