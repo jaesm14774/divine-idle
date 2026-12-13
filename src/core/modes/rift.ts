@@ -11,6 +11,8 @@ import { TOWER_THEMES } from "./tower";
 import { addPassXp } from "../premium";
 import { extraBought, perks } from "../vip";
 import { heroById } from "../data";
+import { incomeMult } from "../formulas";
+import { fmtNum } from "../fmt";
 
 const dayOf = (now: number) => Math.floor(now / 86_400_000);
 
@@ -324,9 +326,10 @@ export function spring(s: GameState, choice: "heal" | "bless"): MResult<string> 
 // ---------------------------------------------------------------- end of run
 export function runReward(s: GameState, cleared: number, won: boolean): { dew: number; gold: number; ticket: number; jade: number } {
   const eq = s.rift.run?.stageEq ?? riftStageEq(s);
+  const m = incomeMult(s);
   return {
-    dew: Math.floor((8 + eq * 0.6) * cleared * (won ? 1.5 : 1)),
-    gold: Math.floor(B.goldPerKill(eq) * 20 * cleared),
+    dew: Math.floor((8 + eq * 0.6) * cleared * (won ? 1.5 : 1) * m.dew),
+    gold: Math.floor(B.goldPerKill(eq) * 20 * cleared * m.gold),
     ticket: Math.floor(cleared / 3) + (won ? 3 : 0),
     jade: cleared * 5 + (won ? 60 : 0),
   };
@@ -339,7 +342,7 @@ function finish(s: GameState, won: boolean, title: string) {
   s.rift.best = Math.max(s.rift.best, run.cleared + (won ? 1 : 0));
   if (won) s.rift.wins++;
   s.rift.run = null;
-  const lines = [`通過 ${run.cleared} 個戰鬥節點，祝福 ${run.blessings.length} 個`, `仙露 +${r.dew}`, `靈石 +${r.gold}`];
+  const lines = [`通過 ${run.cleared} 個戰鬥節點，祝福 ${run.blessings.length} 個`, `仙露 +${fmtNum(r.dew)}`, `靈石 +${fmtNum(r.gold)}`];
   if (r.ticket) lines.push(`天命符 +${r.ticket}`);
   if (r.jade) lines.push(`仙玉 +${r.jade}`);
   return { won, title, lines };

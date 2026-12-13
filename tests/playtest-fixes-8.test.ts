@@ -6,7 +6,12 @@ import { dewReserve, oneClickGrow, refineTeam, sweepAll } from "../src/core/bulk
 import { growthAdvice } from "../src/core/advisor";
 import { catchUpFields } from "../src/core/autoteam";
 import { buyAll, itemDew, shopById } from "../src/core/modes/shop";
-import { idleRatePerHour } from "../src/core/formulas";
+import { idleRatePerHour, incomeMult } from "../src/core/formulas";
+import { dungeonReward } from "../src/core/modes/dungeon";
+import { towerReward } from "../src/core/modes/tower";
+import { runReward } from "../src/core/modes/rift";
+import { wbTierReward } from "../src/core/modes/worldboss";
+import { weeklyTierReward } from "../src/core/modes/weekly";
 import { fmtNum } from "../src/core/fmt";
 import { HEROES } from "../src/core/data";
 import { Rng } from "../src/core/rng";
@@ -144,6 +149,22 @@ describe("late 仙露, round 8", () => {
     const r = oneClickGrow(s, "team");
     expect(s.heroes[bench.id]!.star).toBeGreaterThan(0);
     expect(r.lines.join()).toContain("候補");
+  });
+
+  it("side-mode rewards count the player's gold and dew talents, and a maxed dungeon keeps up with the best stage", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = 450; s.dungeon.cleared.d_gold = B.dungeonLevels; s.dungeon.cleared.d_dew = B.dungeonLevels;
+    const plain = { d: dungeonReward("d_gold", B.dungeonLevels, s).gold, t: towerReward(30, s).gold, r: runReward(s, 10, true).gold, wb: wbTierReward(s, 4).gold, wk: weeklyTierReward(s, 4).gold };
+    s.dao = 5000;
+    const m = incomeMult(s).gold;
+    expect(m).toBeGreaterThan(2);
+    const rich = { d: dungeonReward("d_gold", B.dungeonLevels, s).gold, t: towerReward(30, s).gold, r: runReward(s, 10, true).gold, wb: wbTierReward(s, 4).gold, wk: weeklyTierReward(s, 4).gold };
+    for (const k of Object.keys(plain) as (keyof typeof plain)[]) expect(rich[k] / plain[k]).toBeCloseTo(m, 1);
+    // the last dungeon floor is priced near the best stage, so a sweep stays worth ~20 minutes of idle gold
+    const perMin = idleRatePerHour(s, s.maxCleared).gold / 60;
+    expect(rich.d / perMin).toBeGreaterThan(15);
+    expect(dungeonReward("d_dew", B.dungeonLevels, s).dew / (idleRatePerHour(s, s.maxCleared).dew / 60)).toBeGreaterThan(15);
+    // a lower floor still pays its own stage, so pushing floors early keeps its meaning
+    expect(dungeonReward("d_gold", 10, s).gold).toBeLessThan(dungeonReward("d_gold", 11, s).gold);
   });
 
 });
