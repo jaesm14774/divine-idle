@@ -7,7 +7,7 @@ import { themeTraitIds, type Challenge, type MResult, type Theme } from "../core
 import { TRAITS, TRAIT_OF } from "../core/traits";
 import { arenaFoes, claimArenaChest, expectedWin, prepareArena, refreshFoes, ticketsLeft, ticketsMax, tierOf } from "../core/modes/arena";
 import { claimMilestone, claimSignin, claimTask, nextSignDay, points, signedToday } from "../core/modes/daily";
-import { dungeonReward, dungeonStageEq, dungeonTheme, entriesLeft, prepareDungeon, sweepDungeon, unlockedLevel } from "../core/modes/dungeon";
+import { dungeonReward, dungeonStageEq, dungeonTheme, entriesLeft, firstClearReward, isNewFloor, prepareDungeon, sweepDungeon, unlockedLevel } from "../core/modes/dungeon";
 import { isTowerBoss, prepareTower, towerReward, towerTheme } from "../core/modes/tower";
 import { towerStageEq } from "../core/modes/common";
 import { claimDailyAll, sweepAll } from "../core/bulk";
@@ -161,14 +161,15 @@ function dungeons(se: Session, ps: PanelState): string {
     const left = entriesLeft(s, d.id);
     const cleared = s.dungeon.cleared[d.id] ?? 0;
     const r = dungeonReward(d.id, sel);
+    const fresh = isNewFloor(s, d.id, sel);
     return `<div class="card"><h3>${esc(d.name)} <span class="meta">${esc(d.sub)}</span></h3>
       <div class="meta">今日次數 ${left}/${B.dungeonEntriesPerDay}　最高通關 ${cleared}/${B.dungeonLevels} 層</div>
       <div class="row2"><button class="small" data-act="dgstep" data-id="${d.id}:-1">◀</button><b>第 ${sel} 層${sel % 5 === 0 ? "（Boss）" : ""}</b><button class="small" data-act="dgstep" data-id="${d.id}:1">▶</button></div>
-      <div class="meta">獎勵：${rewardText(r)}</div>
+      <div class="meta">${fresh ? `首通獎勵：${rewardText(firstClearReward(d.id, sel))}（之後每次 ${rewardText(r)}）` : `獎勵：${rewardText(r)}`}</div>
       <details><summary>本層怪物與破解法</summary>${themeBox(dungeonTheme(d.id), dungeonStageEq(sel))}</details>
-      <div class="bar"><button class="primary grow" data-act="dggo" data-id="${d.id}:${sel}" ${left <= 0 ? "disabled" : ""}>挑戰</button>
+      <div class="bar"><button class="primary grow" data-act="dggo" data-id="${d.id}:${sel}" ${!fresh && left <= 0 ? "disabled" : ""}>${fresh ? "挑戰新層（不扣次數）" : "挑戰（扣 1 次）"}</button>
         <button class="gold" data-act="dgsweep" data-id="${d.id}" ${left <= 0 || cleared < 1 ? "disabled" : ""}>${cleared >= 1 ? `掃蕩第 ${cleared} 層` : "通關後可掃蕩"}</button></div></div>`;
-  }).join("") + `<div class="card meta">每日 UTC 00:00（台北 08:00）重置次數。通關過的層可以「掃蕩」直接領獎勵（同樣扣 1 次）。</div>`;
+  }).join("") + `<div class="card meta">挑戰沒打過的新層不扣次數，輸了也能馬上再試，首通給三分之一的獎勵。每天 3 次是給已通關的層刷獎勵用的：重打或「掃蕩」各扣 1 次，UTC 00:00（台北 08:00）重置。</div>`;
 }
 
 function arena(se: Session): string {

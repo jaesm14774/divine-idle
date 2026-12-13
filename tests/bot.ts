@@ -8,6 +8,10 @@ import {
 import { FORMATIONS, isUnlocked } from "../src/core/formation";
 import { SHOP, buyAll, leftToday } from "../src/core/modes/shop";
 import type { Session } from "../src/core/session";
+import { Battle } from "../src/core/battle";
+import { isNewFloor, prepareDungeon, unlockedLevel } from "../src/core/modes/dungeon";
+import { sweepAll } from "../src/core/bulk";
+import { rollDays } from "../src/core/modes/daily";
 
 /** A reasonable player: spends everything every few minutes. */
 /** the sim's own clock (the Session clock is frozen at 0): runHours advances it so daily limits reset like real days */
@@ -53,6 +57,17 @@ export function playerTurn(se: Session): void {
   for (const g of [...s.gear]) if (Object.values(s.equipped).some((m) => Object.values(m).includes(g.uid))) while (upgradeGear(s, g.uid).ok) {/* upgrade */}
   for (const id of Object.keys(s.pets)) { while (levelUpPet(s, id).ok) {/* */} }
   for (const id of Object.keys(s.mounts)) { while (levelUpMount(s, id).ok) {/* */} }
+  // BOT_DUNGEON=1: push every open dungeon floor once a turn (free) and sweep the daily tries — measures what dungeons add to pacing
+  if (process.env.BOT_DUNGEON) {
+    rollDays(s, botNow);
+    for (const d of B.dungeons) {
+      const lv = unlockedLevel(s, d.id);
+      if (!isNewFloor(s, d.id, lv)) continue;
+      const c = prepareDungeon(s, d.id, lv, se.rng);
+      if (c.ok) { const b = new Battle(s, 1, se.rng, c.value.setup); c.value.onEnd(b.runToEnd() === "win"); }
+    }
+    sweepAll(s, se.rng);
+  }
   claimAllGoals(s);
   if (!s.autoPush && se.battle.stage <= s.cleared) challengeNext(s);
   se.restartBattle();

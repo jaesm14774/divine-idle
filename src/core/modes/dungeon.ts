@@ -1,4 +1,4 @@
-// 副本 — four resource dungeons (gold, dew, gear, tickets) with daily entry limits, sequential levels, and sweep after clear.
+// 副本 — four resource dungeons (gold, dew, gear, tickets): pushing a new floor is free, farming a cleared floor (fight or sweep) uses one of the daily entries.
 import { B } from "../balance";
 import { addGear, rollGear } from "../game";
 import type { Rng } from "../rng";
@@ -20,21 +20,36 @@ export const isDungeonBoss = (level: number) => level % 5 === 0;
 export const entriesLeft = (s: GameState, id: string) => Math.max(0, B.dungeonEntriesPerDay - (s.dungeon.used[id] ?? 0));
 export const unlockedLevel = (s: GameState, id: string) => Math.min(B.dungeonLevels, (s.dungeon.cleared[id] ?? 0) + 1);
 
+/** idle income per minute at stage `eq`: the yardstick dungeon rewards are priced in, so a run stays worth the same share of your income at every stage */
+export const idleGoldPerMin = (eq: number) => B.goldPerKill(eq) * B.killsPerSec * 60;
+export const idleDewPerMin = (eq: number) => B.offlineDewPerHour(eq) / 60;
+
 /** what level `level` of dungeon `id` pays */
 export function dungeonReward(id: string, level: number): { gold: number; dew: number; ticket: number; gear: number } {
   const eq = dungeonStageEq(level);
   const z = { gold: 0, dew: 0, ticket: 0, gear: 0 };
+  const side = Math.floor(idleGoldPerMin(eq) * B.dungeonSideMinutes);
   switch (id) {
-    case "d_gold": z.gold = Math.floor(B.goldPerKill(eq) * 90); break;
-    case "d_dew": z.dew = Math.floor(B.dewPerWin(eq) * 14 + level * 2); break;
-    case "d_gear": z.gear = 2 + Math.floor(level / 8); z.gold = Math.floor(B.goldPerKill(eq) * 10); break;
-    case "d_ticket": z.ticket = 1 + Math.floor(level / 6); z.gold = Math.floor(B.goldPerKill(eq) * 10); break;
+    case "d_gold": z.gold = Math.floor(idleGoldPerMin(eq) * B.dungeonMainMinutes); break;
+    case "d_dew": z.dew = Math.floor(idleDewPerMin(eq) * B.dungeonMainMinutes); break;
+    case "d_gear": z.gear = 2 + Math.floor(level / 8); z.gold = side; break;
+    case "d_ticket": z.ticket = 1 + Math.floor(level / 6); z.gold = side; break;
   }
   return z;
 }
 
-function pay(s: GameState, id: string, level: number, rng: Rng): string[] {
+/** what the free first clear of a new floor pays: a share of a run, never less than one of each item the run gives */
+export function firstClearReward(id: string, level: number): ReturnType<typeof dungeonReward> {
   const r = dungeonReward(id, level);
+  const cut = (n: number) => (n > 0 ? Math.max(1, Math.floor(n * B.dungeonFirstClearShare)) : 0);
+  return { gold: cut(r.gold), dew: cut(r.dew), ticket: cut(r.ticket), gear: cut(r.gear) };
+}
+
+/** a floor you have never cleared: pushing it is free and a loss costs nothing, so the daily tries only go to farming */
+export const isNewFloor = (s: GameState, id: string, level: number) => level > (s.dungeon.cleared[id] ?? 0);
+
+function pay(s: GameState, id: string, level: number, rng: Rng, first = false): string[] {
+  const r = first ? firstClearReward(id, level) : dungeonReward(id, level);
   s.gold += r.gold; s.dew += r.dew; s.ticket += r.ticket;
   const lines: string[] = [];
   if (r.gold) lines.push(`靈石 +${r.gold}`);
@@ -45,13 +60,14 @@ function pay(s: GameState, id: string, level: number, rng: Rng): string[] {
   return lines;
 }
 
-/** the entry is spent when the fight starts (a reload mid-fight does not refund it) */
+/** an entry is spent when a fight on a cleared floor starts (a reload mid-fight does not refund it); new floors are free */
 export function prepareDungeon(s: GameState, id: string, level: number, rng: Rng): MResult<Challenge> {
   const d = B.dungeons.find((x) => x.id === id);
   if (!d) return mfail("沒有這個副本");
   if (!Number.isInteger(level) || level < 1 || level > unlockedLevel(s, id)) return mfail("尚未解鎖這一層");
-  if (entriesLeft(s, id) <= 0) return mfail("今日次數已用完（每日重置）");
-  s.dungeon.used[id] = (s.dungeon.used[id] ?? 0) + 1;
+  const fresh = isNewFloor(s, id, level);
+  if (!fresh && entriesLeft(s, id) <= 0) return mfail("今日次數已用完（每日重置）；挑戰新層不需要次數");
+  if (!fresh) s.dungeon.used[id] = (s.dungeon.used[id] ?? 0) + 1;
   track(s, "dungeon");
   const boss = isDungeonBoss(level);
   const title = `${d.name} 第 ${level} 層`;
@@ -59,9 +75,9 @@ export function prepareDungeon(s: GameState, id: string, level: number, rng: Rng
     setup: { waves: themedWaves(dungeonStageEq(level), 1.0, boss, dungeonTheme(id)), limit: B.dungeonLimit, bgId: id, label: title, bossPhases: boss },
     title,
     onEnd: (won) => {
-      if (!won) return { won, title: `${title} 失敗`, lines: ["今日次數已扣除。強化隊伍後再來。"] };
+      if (!won) return { won, title: `${title} 失敗`, lines: [fresh ? "新層挑戰不扣次數，強化隊伍後隨時再來。" : "今日次數已扣除。強化隊伍後再來。"] };
       if (level > (s.dungeon.cleared[id] ?? 0)) s.dungeon.cleared[id] = level;
-      return { won, title: `${title} 通關`, lines: pay(s, id, level, rng) };
+      return { won, title: `${title} 通關`, lines: [...pay(s, id, level, rng, fresh), ...(fresh ? ["首次通關（不扣次數）：之後重打或掃蕩這層領完整獎勵"] : [])] };
     },
   });
 }
