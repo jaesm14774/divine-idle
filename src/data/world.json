@@ -319,7 +319,8 @@
    "enemies": [
     "e_medusa",
     "e_cerberus",
-    "e_frostgiant"
+    "e_frostgiant",
+    "e_valkyrie_shadow"
    ],
    "boss": "b_fenrir",
    "bg": "split realm of sunlit Olympus marble temple and aurora Asgard Bifrost"
@@ -334,7 +335,8 @@
     "e_xiangliu"
    ],
    "boss": "b_yamata",
-   "bg": "grand cosmic convergence of golden Egyptian pyramids and floating vermilion Takamagahara torii"
+   "bg": "grand cosmic convergence of golden Egyptian pyramids and floating vermilion Takamagahara torii",
+   "finalBoss": "b_luohou"
   }
  ],
  "pets": [

@@ -10,7 +10,7 @@ import { renderStrategy, strategyAct, stratDot, stratSig, stratTick, type StratS
 import { NEIGHBORS } from "../core/modes/domain";
 import { OFFERS, checkOffers, perks } from "../core/premium";
 import {
-  CHAPTERS, CURRENCIES, GEAR, HEROES, MOUNTS, PETS, TALENTS, chapterOf, enemyById, heroById,
+  CHAPTERS, CURRENCIES, GEAR, HEROES, MOUNTS, PETS, TALENTS, bossOf, chapterOf, enemyById, heroById,
   mountById, petById, setById, skillById, STAGES_PER_CHAPTER,
 } from "../core/data";
 import {
@@ -293,8 +293,8 @@ export class App {
     const blessTip = `今日祝福：${FACTION_NAME[f]}神明攻血 +${Math.round(BLESS_BONUS * 100)}%（上場 ${inTeamBlessed} 位）｜明天 ${FACTION_NAME[blessedOn(s, 1)]}・後天 ${FACTION_NAME[blessedOn(s, 2)]}`;
     const nextBoss = Math.ceil(s.stage / 10) * 10;
     const showBoss = nextBoss - s.stage <= 3;
-    const bossDef = enemyById.get(chapterOf(nextBoss).boss);
-    const kit = kitOf(chapterOf(nextBoss).boss);
+    const bossDef = enemyById.get(bossOf(nextBoss));
+    const kit = kitOf(bossOf(nextBoss));
     const bossHtml = showBoss ? `<div class="card boss"><h3>魔王預警・第 ${nextBoss} 關</h3><div class="bossprev"><img src="${art("enemies", bossDef?.id ?? "")}" alt=""><div><b>${bossDef?.name ?? ""}</b>　<span class="meta">${kit.title}</span>
         <div class="meta"><b style="color:#ff9a7a">${kit.skill.name}</b>（蓄力 2s／每 ${kit.skill.cd}s）${kit.skill.desc}</div></div></div>
         <details class="compact-det"><summary>三階段機制</summary><div class="phases">${BOSS_PHASES.map((p) => `<div><b>${Math.round(p.at * 100)}%</b><span><u>${p.name}</u>　${p.desc}</span></div>`).join("")}</div></details></div>` : "";
