@@ -154,10 +154,19 @@ export interface PlanAdvice { now: Plan; best: Plan }
 const PLAN_SEEDS = [11, 23, 37, 41];
 const sameGods = (a: Team, b: Team) => [...a.filter(Boolean)].sort().join("|") === [...b.filter(Boolean)].sort().join("|");
 
+/** is a new plan worth the change? Two more wins of 8; or one more and a better score; or, while today's set-up loses some,
+ * the same wins but getting clearly further (+0.25 score, about a sixth of a wave more on every try). Never when today's wins all 8. */
+export function planBeats(r: { score: number; wins: number }, now: { score: number; wins: number }, tries: number): boolean {
+  if (now.wins >= tries) return false;
+  if (r.wins >= now.wins + 2) return true;
+  if (r.wins === now.wins + 1) return r.score > now.score + 0.1;
+  return r.wins === now.wins && r.score > now.score + 0.25;
+}
+
 /** 模擬找打法: the best line-up, formation and focus for the wall stage, tried in real fights, next to how today's set-up does.
  * The gods are picked for the save's own formation and focus, then every unlocked formation × focus is tried (4 fights each),
  * the gods are picked again for the best of those, and the top few go through 8 more fights against today's set-up.
- * Today's set-up stays unless something does strictly better. About 0.5 s on a full roster; never called while drawing. */
+ * Today's set-up stays unless something is clearly better (planBeats). About 0.5 s on a full roster; never called while drawing. */
 export function bestPlan(s: GameState): PlanAdvice {
   const stage = Math.max(1, s.maxCleared + 1);
   const forms = FORMATIONS.filter((f) => isUnlocked(s, f)).map((f) => f.id);
@@ -182,10 +191,12 @@ export function bestPlan(s: GameState): PlanAdvice {
     const again = bestTeam(s, { set: top });
     if (!sameGods(again, gods)) cands.push({ team: again, set: top });
   }
-  let best = now, bestSc = trial(s, nowTeam, stage, CHECK_SEEDS, cur).score;
+  // today's set-up stays unless a plan is clearly better (planBeats): a press that reshuffles a team for a few HP points,
+  // or one that still loses every fight but a little later, only teaches the player that the button is random
+  let best = now, bestSc = -Infinity;
   for (const c of cands.slice(1)) {
     const r = trial(s, c.team, stage, CHECK_SEEDS, c.set);
-    if (r.score > bestSc + 1e-6) { bestSc = r.score; best = { stage, team: c.team, formation: c.set.formation, focus: c.set.focus, wins: r.wins, tries: CHECK_SEEDS.length }; }
+    if (planBeats(r, nowRun, CHECK_SEEDS.length) && r.score > bestSc) { bestSc = r.score; best = { stage, team: c.team, formation: c.set.formation, focus: c.set.focus, wins: r.wins, tries: CHECK_SEEDS.length }; }
   }
   return { now, best };
 }

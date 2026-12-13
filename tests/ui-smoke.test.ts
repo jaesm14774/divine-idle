@@ -76,7 +76,7 @@ describe("UI smoke run", () => {
     expect(sim).not.toBeNull();
     sim!.click(); vi.advanceTimersByTime(100); app.render();
     const plan = document.querySelector(".report .plan");
-    expect(plan?.textContent).toMatch(/模擬 8 場|目前就是模擬出來最好的打法/);
+    expect(plan?.textContent).toMatch(/模擬 8 場|沒有明顯更好的打法/);
     expect(document.querySelector(".report")?.hasAttribute("open")).toBe(true);
     const ap = document.querySelector<HTMLButtonElement>('.report [data-act="applyplan"]');
     console.log("plan:", plan?.textContent?.replace(/\s+/g, " ").trim());

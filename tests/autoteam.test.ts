@@ -1,6 +1,6 @@
 // 一鍵最佳陣容 must field a team that survives the wall, not just the five biggest numbers.
 import { describe, expect, it } from "vitest";
-import { applyBestTeam, applyPlan, bestPlan, bestTeam, newHeroForTeam, planChanges, roleFactor, trial, trialScore } from "../src/core/autoteam";
+import { applyBestTeam, applyPlan, bestPlan, bestTeam, newHeroForTeam, planBeats, planChanges, roleFactor, trial, trialScore } from "../src/core/autoteam";
 import { HEROES, heroById } from "../src/core/data";
 import { createState } from "../src/core/game";
 
@@ -95,6 +95,16 @@ describe("一鍵最佳陣容", () => {
     expect(s.tactic.focus).toBe(p.best.focus);
     // applied: asking again finds nothing better
     expect(planChanges(s, bestPlan(s).best)).toEqual([]);
+  });
+
+  it("模擬找打法 keeps today's set-up unless a plan is clearly better (no flipping between near-ties)", () => {
+    expect(planBeats({ wins: 8, score: 3.2 }, { wins: 8, score: 2.9 }, 8)).toBe(false); // all won already
+    expect(planBeats({ wins: 5, score: 2.0 }, { wins: 4, score: 1.95 }, 8)).toBe(false); // one more win, same score: noise
+    expect(planBeats({ wins: 5, score: 2.2 }, { wins: 4, score: 1.95 }, 8)).toBe(true);
+    expect(planBeats({ wins: 6, score: 1.9 }, { wins: 4, score: 1.95 }, 8)).toBe(true);
+    expect(planBeats({ wins: 0, score: 1.1 }, { wins: 0, score: 1.0 }, 8)).toBe(false); // loses all, a little further
+    expect(planBeats({ wins: 0, score: 1.3 }, { wins: 0, score: 1.0 }, 8)).toBe(true);
+    expect(planBeats({ wins: 3, score: 9 }, { wins: 4, score: 1 }, 8)).toBe(false); // never fewer wins
   });
 
   it("only offers formations the player has unlocked", { timeout: 60_000 }, () => {
