@@ -1219,6 +1219,9 @@ export class Vfx3D {
     return Math.abs(b.x - a.x) / Math.max(1, this.cw);
   }
 
+  /** the WebGL renderer (null before attach / without WebGL), for effects that need PMREM environment maps */
+  get gl(): THREE.WebGLRenderer | null { return this.renderer; }
+
   setAmbientColor(col: THREE.ColorRepresentation): void {
     this.ambientColor = col;
   }
