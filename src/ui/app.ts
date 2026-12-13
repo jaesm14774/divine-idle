@@ -134,7 +134,8 @@ export class App {
         for (const u of reward.unlocked) bits.push(`解鎖「${u}」`);
         if ((stage + 1) % 10 === 0 && this.se.state.autoPush) this.toast(`⚠ 下一關是第 ${stage + 1} 關 Boss：先看「征戰」頁裡的 Boss 情報`);
         this.pushLog(bits.join("　"));
-        if (reward.unlocked.length) this.toast(`解鎖：${reward.unlocked.join("、")}`);
+        if (reward.unlocked.some((u) => u.startsWith("陣法・"))) this.toast(`解鎖：${reward.unlocked.join("、")}。到「仙班」的佈陣換陣法，或在卡關時按「模擬找打法」試試看`, 4200);
+        else if (reward.unlocked.length) this.toast(`解鎖：${reward.unlocked.join("、")}`);
       } else if (!won) this.pushLog(`第 ${stage} 關失敗，退回刷上一關。強化隊伍後可再「挑戰」`);
       // never rebuild the panel the player is working in (it would eat clicks and reset scroll): only the live 戰況 view refreshes
       if (this.tab === "battle") this.renderPanel();
@@ -376,7 +377,7 @@ export class App {
       ${this.reportCard()}
       ${bossHtml}
       <div class="card squad-card">
-        <div class="sq-head"><h3>出戰陣容</h3><button class="small gold" data-act="bestteam" title="從所有神明挑出最適合下一關的五位">⚡ 最佳陣容</button><button class="small ghost" data-act="tab" data-id="form">佈陣 ▸</button></div>
+        <div class="sq-head"><h3>出戰陣容</h3><button class="small gold" data-act="bestteam" title="用模擬戰鬥挑出最適合下一關的五位神明、陣法與戰術">⚡ 最佳陣容</button><button class="small ghost" data-act="tab" data-id="form">佈陣 ▸</button></div>
         <div class="slots" id="slots"></div>
         <div class="syn" id="syn"></div>
       </div>
@@ -621,7 +622,7 @@ export class App {
   private pHeroes(): string {
     const s = this.se.state;
     const sorted = [...HEROES].sort((a, b) => Number(!!s.heroes[b.id]) - Number(!!s.heroes[a.id]) || ["SSR", "SR", "R"].indexOf(a.rarity) - ["SSR", "SR", "R"].indexOf(b.rarity));
-    const top = `<div class="card"><div class="bar" style="padding-top:0"><button class="gold" data-act="bestteam" title="從所有神明挑出最適合下一關的五位，並排好站位">⚡ 最佳陣容</button><button class="primary grow" data-act="growteam">⚡ 出戰隊伍升級</button><button class="small" data-act="growall">全部升級</button></div></div>`;
+    const top = `<div class="card"><div class="bar" style="padding-top:0"><button class="gold" data-act="bestteam" title="用模擬戰鬥挑出最適合下一關的五位神明、陣法與戰術，並排好站位">⚡ 最佳陣容</button><button class="primary grow" data-act="growteam">⚡ 出戰隊伍升級</button><button class="small" data-act="growall">全部升級</button></div></div>`;
     return top + sorted.map((d) => {
       const h = s.heroes[d.id];
       const color = FACTION_COLOR[d.faction];
@@ -879,7 +880,7 @@ export class App {
       return `<div class="item ${inTeam.has(id) ? "used" : ""}" data-act="fmbench" data-id="${id}">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}${esc(d.name.slice(0, 4))}<br>${ROLE_NAME[d.role]}</div>`;
     }).join("");
     const selHero = this.fmSel != null && s.team[this.fmSel];
-    return `<div class="fmwrap"><div class="fmhead"><h3>佈陣：${f.name}</h3><div class="pickrow"><button class="small gold" data-act="bestteam" title="從所有神明挑出最適合下一關的五位，並排好站位">⚡ 最佳陣容</button><button class="small primary" data-act="fmarr">一鍵最佳站位</button>${selHero ? `<button class="small" data-act="fmoff">移出</button>` : ""}</div></div>
+    return `<div class="fmwrap"><div class="fmhead"><h3>佈陣：${f.name}</h3><div class="pickrow"><button class="small gold" data-act="bestteam" title="用模擬戰鬥挑出最適合下一關的五位神明、陣法與戰術，並排好站位">⚡ 最佳陣容</button><button class="small primary" data-act="fmarr">一鍵最佳站位</button>${selHero ? `<button class="small" data-act="fmoff">移出</button>` : ""}</div></div>
       <div class="board ${f.pos ? "" : "flat"}">${cols}<span class="enemy-hint">敵 方</span>${nodes}</div>
       <div class="meta fmhint">點一個座位再點另一個（或拖曳）互換；點下方神明放進選中的座位。✓＝站得適合自己的職責。</div>
       <div class="meta">${esc(f.desc)}</div>
