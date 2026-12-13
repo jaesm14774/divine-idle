@@ -85,6 +85,18 @@ describe("UI smoke run", () => {
       ap.click(); vi.advanceTimersByTime(100); app.render();
       expect([se.state.team.join(","), se.state.formation, se.state.tactic.focus].join("#")).not.toBe(before);
     }
+    // 仙露煉魂: after stage 120 a god's detail offers dew for shards, and pressing it moves dew into that god's shards
+    se.state.maxCleared = 120; se.state.dew = 50_000;
+    const hid = se.state.team.find(Boolean)!;
+    (document.querySelector('[data-act="tab"][data-id="roster"]') as HTMLElement | null)?.click(); app.render();
+    (document.querySelector('[data-act="rostersub"][data-id="heroes"]') as HTMLElement | null)?.click(); app.render();
+    (document.querySelector(`.hero-row[data-act="expand"][data-id="${hid}"]`) as HTMLElement | null)?.click(); app.render();
+    const rf = document.querySelector<HTMLButtonElement>(`[data-act="refine"][data-id="${hid}"]`);
+    expect(rf).not.toBeNull();
+    const sh0 = se.state.heroes[hid]!.shards;
+    rf!.click(); vi.advanceTimersByTime(50); app.render();
+    expect(se.state.heroes[hid]!.shards).toBeGreaterThan(sh0);
+    expect(se.state.dew).toBeLessThan(50_000);
     console.error = origErr;
     console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);
     expect(errors).toEqual([]);

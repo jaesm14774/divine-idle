@@ -84,6 +84,8 @@ export const B = {
   mountLevelCostDew: (lv: number) => Math.floor(5 + lv * 2),
   // ---- prestige 輪迴 ----
   prestigeMinStage: 30,
+  /** 仙露煉魂: late-game dew sink. Owned gods buy their own 魂魄碎片 with 仙露 once the account has cleared this stage */
+  refineOpenStage: 120, refineDewPerShard: { R: 80, SR: 200, SSR: 400 } as Record<string, number>, refineBatch: 10, refineStarStep: 0.5, // price x (1 + 0.5 x current star): the last stars cost three times the first
   daoGain: (cleared: number) => Math.floor(Math.pow(cleared / 15, 1.6)),
   enemyBossSkill: { cd: 8, coef: 1.0 },   // 魔威: boss AoE
   enemyCasterSkill: { cd: 10, coef: 0.7 }, // 邪咒: caster AoE
