@@ -12,6 +12,7 @@ import { waveOf } from "./encounters";
 import { TN, TRAIT_OF, type TraitId } from "./traits";
 import type { Tactic } from "./types";
 import { ULT, ultOf, type UltDef } from "./divine";
+import { GAZE_NAME, moveOf } from "./enemy-moves";
 import { adventureBuff } from "./modes/adventure";
 import type { Mods } from "./formation";
 
@@ -123,7 +124,9 @@ export interface RunBonus {
 export interface UltState { def: UltDef; gauge: number; fullAt: number; queued: number | null; casts: number }
 
 /** the active skill monsters of this archetype use (casters and bosses only) */
-export function monsterSkill(arch: Arch | "hero"): FoeSpec["skill"] {
+export function monsterSkill(arch: Arch | "hero", defId?: string): FoeSpec["skill"] {
+  const mv = defId ? moveOf(defId) : null;
+  if (mv) return { mult: B.enemyMovePower, def: { id: mv.id, name: mv.name, cd: mv.cd, effects: mv.effects } };
   if (arch !== "caster" && arch !== "boss") return null;
   const boss = arch === "boss";
   const c = boss ? B.enemyBossSkill : B.enemyCasterSkill;
@@ -289,12 +292,14 @@ export class Battle {
   /** give an ordinary monster its trait (by definition id) and the one-off setup that trait needs */
   private armTrait(u: Unit): void {
     if (u.side !== "enemy" || u.arch === "hero" || u.arch === "boss") return;
+    const mv = moveOf(u.defId);
+    if (mv) u.windupLen = mv.windup; // 0 = a swarm move that lands at once
     const id = TRAIT_OF[u.defId];
     if (!id) return;
     u.trait = id; u.ts = { next: this.t + 3, stacks: 0, decoyUntil: 0 };
     if (id === "thorns") u.stats = { ...u.stats, reflect: u.stats.reflect + TN.thornsReflect };
     if (id === "gaze") {
-      u.skill = { def: { id: "es_xiezhou", name: "凝視", cd: TN.gaze.cd, effects: [{ type: "stun", target: "enemy_one", dur: TN.gaze.stun }] }, cdUntil: this.t + TN.gaze.cd * 0.5, mult: 1 };
+      u.skill = { def: { id: "es_xiezhou", name: GAZE_NAME[u.defId] ?? "凝視", cd: TN.gaze.cd, effects: [{ type: "stun", target: "enemy_one", dur: TN.gaze.stun }] }, cdUntil: this.t + TN.gaze.cd * 0.5, mult: 1 };
       u.windupLen = TN.gaze.windup;
     }
   }
@@ -307,12 +312,12 @@ export class Battle {
       const def = enemyById.get(id)!;
       const stats = enemyStats(def.arch, this.stage);
       stats.hp = Math.floor(stats.hp * B.campaignHp * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
-      const eskill = monsterSkill(def.arch);
+      const eskill = monsterSkill(def.arch, id);
       return {
         uid: this.nextUid++, side: "enemy", defId: id, name: def.name, faction: def.faction, slot: slot++, depth: 0, lane: 1,
         stats, hp: stats.hp, maxHp: stats.hp, shields: [], buffs: [], dots: [], stunUntil: 0, tauntUntil: 0,
         nextAct: this.t + attackInterval(stats.spd) * (0.5 + 0.15 * slot),
-        skill: eskill ? { def: eskill.def, cdUntil: this.t + (eskill.def.cd ?? 9) * 0.6, mult: 1 } : null,
+        skill: eskill ? { def: eskill.def, cdUntil: this.t + (eskill.def.cd ?? 9) * 0.6, mult: eskill.mult } : null,
         alive: true, arch: def.arch, role: def.arch,
       };
     };
@@ -564,6 +569,11 @@ export class Battle {
 
   private heal(dst: Unit, amt: number, src: Unit): void {
     if (!dst.alive || amt <= 0) return;
+    // 重傷: negative heal_pct on the target cuts the healing it receives (never below 20%)
+    let cut = 0;
+    for (const b of dst.buffs) if (b.stat === "heal_pct" && b.value < 0 && b.until > this.t) cut += b.value;
+    if (cut < 0) amt = Math.floor(amt * Math.max(0.2, 1 + cut));
+    if (amt <= 0) return;
     const real = Math.min(dst.maxHp - dst.hp, amt);
     dst.hp += real;
     this.events.push({ t: this.t, kind: "heal", src: src.uid, dst: dst.uid, amt: Math.max(real, 0) });
@@ -710,7 +720,8 @@ export class Battle {
           break;
         }
         case "cdcut":
-          if (t.skill && t.skill.cdUntil > this.t) { t.skill.cdUntil = Math.max(this.t, t.skill.cdUntil - e.value); this.mark(t, `冷卻 −${e.value}秒`); }
+          if (e.value < 0 && t.skill) { t.skill.cdUntil = Math.max(t.skill.cdUntil, this.t) - e.value; this.mark(t, `冷卻 +${-e.value}秒`); }
+          else if (t.skill && t.skill.cdUntil > this.t) { t.skill.cdUntil = Math.max(this.t, t.skill.cdUntil - e.value); this.mark(t, `冷卻 −${e.value}秒`); }
           break;
         case "silence":
           t.silenceUntil = Math.max(t.silenceUntil ?? 0, this.t + e.dur);
@@ -785,7 +796,8 @@ export class Battle {
     const ready = !!(sk && !silenced && this.t >= sk.cdUntil && sk.def.effects && (u.side === "enemy" || this.autoCast || u.forceCast) && !this.holdsStun(u));
     if (ready && sk) {
       // monster skills are telegraphed: they charge first, and a stun during the charge cancels them
-      if ((u.arch === "caster" || u.arch === "boss") && !u.windup) {
+      const charges = u.windupLen != null ? u.windupLen > 0 : u.arch === "caster" || u.arch === "boss";
+      if (charges && !u.windup) {
         const w = u.windupLen ?? (u.arch === "boss" ? B.windupBoss : B.windupCaster);
         u.windup = this.t + w; u.nextAct = u.windup;
         this.events.push({ t: this.t, kind: "charge", src: u.uid, text: sk.def.name, amt: w });

@@ -2,6 +2,7 @@
 // so the simulation stays deterministic. Each skill cast plays a bespoke recipe; the recipe says when each target is
 // struck, and only then do that target's damage number, HP drop and hit reaction appear (pending-HP bookkeeping).
 import { shortName } from "./names";
+import { moveOf } from "../core/enemy-moves";
 import { TRAITS } from "../core/traits";
 import type { Battle, BEvent, Unit } from "../core/battle";
 import { chapterOf, heroById } from "../core/data";
@@ -111,7 +112,7 @@ export class ArenaView {
         <canvas class="fxcanvas" id="afx"></canvas>
         <canvas class="fxcanvas3d" id="afx3d"></canvas>
         <div class="hud hud-tl" id="hudtl"></div>
-        <div class="hud hud-tr" id="hudtr"><div class="banner" id="banner"></div><div class="wavebar" id="wavebar"></div><div class="affixtag" id="affixtag"></div><div class="domainbar" id="domainbar"></div></div>
+        <div class="hud hud-tr" id="hudtr"><div class="banner" id="banner"></div><div class="ebanner" id="ebanner" aria-live="polite"></div><div class="wavebar" id="wavebar"></div><div class="affixtag" id="affixtag"></div><div class="domainbar" id="domainbar"></div></div>
         <div class="combo" id="combo"><b id="combov">0</b><span id="combol">連擊</span></div>
         <div class="chbar" id="chbar" style="display:none"></div>
         <div class="bossbar" id="bossbar"><div class="bn"><b id="bbname"></b><span id="bbsub"></span></div><div class="bb"><u id="bbghost"></u><i id="bbfill"></i><span id="bbmarks"></span></div><div class="bs" id="bbstate"></div></div>
@@ -671,7 +672,8 @@ export class ArenaView {
     if (skill) {
       this.later(queued, () => {
         this.pose(src.uid, isPersonalUlt ? 1.24 : 1.18, this.dur(420), src.faction);
-        if (e.text) { this.text(src.uid, isPersonalUlt ? `✦ ${e.text}` : e.text, "skill"); this.setBanner(e.text, e.icon); this.skillName(src, e.text); }
+        if (e.text && src.side === "enemy") { this.text(src.uid, `妖招・${e.text}`, "eskill"); this.enemyMove(src, e.text); }
+        else if (e.text) { this.text(src.uid, isPersonalUlt ? `✦ ${e.text}` : e.text, "skill"); this.setBanner(e.text, e.icon); this.skillName(src, e.text); }
         this.cutin(src, e.text ?? "", b, isPersonalUlt);
         if (isPersonalUlt && src.side === "ally") this.ascend(src);
       });
@@ -1163,6 +1165,17 @@ export class ArenaView {
     n.style.setProperty("--fc", this.color(src));
     n.textContent = name;
     n.classList.remove("show"); void n.offsetWidth; n.classList.add("show");
+  }
+
+  /** a monster's own move: a red name plate under the banner (with what it does), never the heroes' skill icon */
+  private enemyMove(src: Unit, name: string): void {
+    const bn = this.host.querySelector("#ebanner") as HTMLElement | null;
+    if (!bn) return;
+    const mv = moveOf(src.defId);
+    bn.innerHTML = `<b></b><span></span>`;
+    (bn.firstElementChild as HTMLElement).textContent = `${src.name}・${name}`;
+    (bn.lastElementChild as HTMLElement).textContent = mv ? mv.desc : "";
+    bn.classList.remove("show"); void bn.offsetWidth; bn.classList.add("show");
   }
 
   private setBanner(text: string, icon?: string): void {

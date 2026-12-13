@@ -80,6 +80,7 @@ export const B = {
   daoGain: (cleared: number) => Math.floor(Math.pow(cleared / 15, 1.6)),
   enemyBossSkill: { cd: 8, coef: 1.0 },   // 魔威: boss AoE
   enemyCasterSkill: { cd: 10, coef: 0.7 }, // 邪咒: caster AoE
+  enemyMovePower: 2.0, // 妖物招式 (src/core/enemy-moves.ts): one cast replaces a basic attack, so it must hit harder than one
   // strategy layer
   exposedMult: 1.2,        // 破綻: a stunned / armour-broken / burning target takes this much more damage
   windupCaster: 1.5, windupBoss: 2.0, // seconds a monster skill is charged (and can be interrupted by a stun)

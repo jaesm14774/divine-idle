@@ -20,7 +20,7 @@ export function monsterFoe(defId: string, stageEq: number, strength = 1): FoeSpe
   if (!def) throw new Error(`unknown enemy ${defId}`);
   const st = enemyStats(def.arch, stageEq);
   const s = { ...st, hp: Math.floor(st.hp * strength), atk: Math.floor(st.atk * strength), def: Math.floor(st.def * strength) };
-  return { defId, name: def.name, faction: def.faction, arch: def.arch, role: def.arch, stats: s, img: "enemies", skill: monsterSkill(def.arch) };
+  return { defId, name: def.name, faction: def.faction, arch: def.arch, role: def.arch, stats: s, img: "enemies", skill: monsterSkill(def.arch, defId) };
 }
 
 /** waves of monsters for a stage-equivalent strength; the last wave ends with the chapter boss when `boss` is set */

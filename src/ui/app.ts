@@ -26,7 +26,7 @@ import type { Session } from "../core/session";
 import { FOCUS_POLICIES, type Faction, type FocusPolicy, type GearItem, type Slot } from "../core/types";
 import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
-import { puzzleOf, stageTraits } from "../core/encounters";
+import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
@@ -475,7 +475,7 @@ export class App {
       const trTags = tr.map((t) => `<span class="tr-tag">${esc(t.name)}</span>`).join("");
       intelHtml = `<details class="intel-det"><summary><span class="intel-k">第 ${s.stage} 關・${esc(pz.name)}</span><span class="intel-tags">${trTags}</span><i class="chev">▾</i></summary>
         <div class="tip">${esc(pz.tip)}</div>
-        <div class="trl">${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i></div>`).join("")}</div></details>`;
+        <div class="trl">${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i></div>`).join("")}${stageMoves(s.stage).map((m) => `<div class="mv"><b>妖招・${esc(m.move.name)}</b><small>${esc(m.who)}${m.move.windup ? "・會蓄力" : ""}</small>　${esc(m.move.desc)}<i>破解：${esc(m.move.counter)}</i></div>`).join("")}</div></details>`;
     }
     return `<div class="card tactic-hub">
       ${intelHtml}
