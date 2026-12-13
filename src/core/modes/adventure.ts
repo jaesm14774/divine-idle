@@ -197,9 +197,12 @@ export function maybeTriggerAdventure(s: GameState, now: number, rng: Rng): AdvE
     return true;
   });
   if (!pool.length) return null;
-  // prioritize unlocked follow-up events so choices feel remembered!
-  const follow = pool.filter((e) => e.needFlag);
-  const picked = rng.pick(follow.length ? follow : pool);
+  // a follow-up the player has not met yet comes first, so choices feel remembered; otherwise skip the last 3
+  // events met (the sixth playtest met the same gambler 8 times in 2 hours, because follow-ups always won)
+  const follow = pool.filter((e) => e.needFlag && !a.seen.includes(e.id));
+  const recent = new Set(a.seen.slice(-3));
+  const fresh = pool.filter((e) => !recent.has(e.id));
+  const picked = rng.pick(follow.length ? follow : fresh.length ? fresh : pool);
   a.pending = picked.id;
   return picked;
 }
@@ -215,7 +218,8 @@ export function resolveAdventure(s: GameState, choiceId: string, now: number, rn
   if (no) return mfail(no);
   const out = ch.run(s, rng);
   if (out.flag && !a.flags.includes(out.flag)) a.flags.push(out.flag);
-  if (!a.seen.includes(ev.id)) a.seen.push(ev.id);
+  // most recent last, so the next pick can skip what just happened
+  a.seen = [...a.seen.filter((x) => x !== ev.id), ev.id];
   a.pending = null;
   a.made++;
   a.nextStage = s.maxCleared + ADV.everyStages;

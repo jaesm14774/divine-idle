@@ -10,7 +10,7 @@ import {
   KIND_LABEL, SECTS, SECT_NAME, WAR, WAR_NODES, adjacentTo, allySect, autoFillSquads,
   claimWarSeasonReward, declareWar, ensureWar, garrisonNode, giftSect, nodePowerEst,
   prepareWarAttack, scoutNode, scoutsPerDay, setSquad, sowDiscord, squadAvgHp, squadHeroes,
-  squadPower, standings, warGiftCost, warPassActive, warSeasonOf, warUnlocked,
+  squadPower, standings, warGiftCost, warPassActive, warSeasonNo, warSeasonOf, warUnlocked,
   type AiSectId, type SectId,
 } from "../core/modes/war";
 import type { Session } from "../core/session";
@@ -59,11 +59,11 @@ export function renderWar(se: Session, now: number, w: WarUiState): string {
   </div>`;
 
   const seasonBanner = b.lastSeason && !b.lastSeason.claimed
-    ? `<div class="card alert"><h3>🏆 第 ${b.lastSeason.season} 季結算：第 ${b.lastSeason.rank} 名「${esc(b.lastSeason.title)}」</h3>
+    ? `<div class="card alert"><h3>🏆 第 ${warSeasonNo(b, b.lastSeason.season)} 季結算：第 ${b.lastSeason.rank} 名「${esc(b.lastSeason.title)}」</h3>
         <div class="meta">積分 ${b.lastSeason.score}，獎勵：仙玉 ${b.lastSeason.jade}、天命符 ${b.lastSeason.ticket}</div>
         <div class="bar"><button class="gold grow" data-act="wclaim">領取賽季獎勵</button></div></div>` : "";
 
-  const head = `<div class="card"><h3>三界爭鋒　<small class="meta">第 ${season} 季（3 日一季）・目前第 ${myRank} 名</small>${warPassActive(s, now) ? '<span class="vipb">爭鋒戰令</span>' : ""}</h3>
+  const head = `<div class="card"><h3>三界爭鋒　<small class="meta">第 ${warSeasonNo(b, season)} 季（3 日一季）・目前第 ${myRank} 名</small>${warPassActive(s, now) ? '<span class="vipb">爭鋒戰令</span>' : ""}</h3>
     <div class="kv"><span>宣戰令 <b>${Math.max(0, WAR.declsPerDay - b.decls)}/${WAR.declsPerDay}</b></span>
       <span>斥候令 <b>${Math.max(0, scoutsPerDay(s, now) - b.scouts)}/${scoutsPerDay(s, now)}</b></span>
       <span>外交禮 <b>${Math.max(0, WAR.giftsPerDay - b.gifts)}/${WAR.giftsPerDay}</b></span></div>
