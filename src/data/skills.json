@@ -1205,7 +1205,7 @@
       {
         "type": "damage",
         "target": "enemy_one",
-        "coef": 2.35,
+        "coef": 2.7,
         "hits": 2,
         "execute": {
           "below": 0.45,
@@ -1411,7 +1411,7 @@
     "hero": "h_zeus",
     "kind": "passive",
     "name": "天父神威",
-    "desc": "全隊暴擊率 +10%；自身傷害 +14%。",
+    "desc": "全隊暴擊率 +10%、暴擊傷害 +20%；自身傷害 +14%。",
     "mods": [
       {
         "stat": "crit",
@@ -1422,6 +1422,11 @@
         "stat": "dmg_pct",
         "value": 0.14,
         "scope": "self"
+      },
+      {
+        "stat": "crit_dmg",
+        "value": 0.2,
+        "scope": "team"
       }
     ],
     "icon": "s_zeus_p"
@@ -1525,7 +1530,7 @@
       {
         "type": "damage",
         "target": "enemy_all",
-        "coef": 1.65,
+        "coef": 1.35,
         "hits": 3,
         "shatter": true,
         "resetOnKill": true
