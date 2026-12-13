@@ -1,5 +1,6 @@
 // 世界王 — daily-rotating endless-HP boss with limited daily attempts; score is total damage dealt in 60 seconds.
 // Single-player build: reward tiers scale from an ordinary stage boss's HP at the player's current progression.
+import { Battle } from "../battle";
 import { extraBought, perks } from "../vip";
 import { B } from "../balance";
 import { CHAPTERS, enemyById } from "../data";
@@ -88,4 +89,27 @@ export function claimWbAll(s: GameState, now: number): WbResult {
   const lines: string[] = [];
   for (const i of wbReady(s, now)) { const r = claimWbTier(s, now, i); if (r.ok) lines.push(...r.lines); }
   return lines.length ? { ok: true, lines: [`領取世界王 ${lines.length} 階`, ...lines] } : { ok: false, msg: "沒有可領的世界王獎勵" };
+}
+
+/** 快速挑戰 opens after the first real fight: the 60 s animation is the spectacle, not a chore to repeat three times a day */
+export const wbQuickOpen = (s: GameState) => s.worldBoss.top > 0;
+/** fight every attempt left instantly (the same deterministic battle, run to its end without drawing), then claim what the best run earned */
+export function quickWorldBoss(s: GameState, now: number, rng: Rng): WbResult {
+  if (!wbUnlocked(s)) return { ok: false, msg: `通關第 ${W.minStage} 關後開放世界王` };
+  if (!wbQuickOpen(s)) return { ok: false, msg: "先親自打一場世界王，之後就能快速挑戰" };
+  const dmgs: number[] = [];
+  while (wbAttemptsLeft(s, now) > 0) {
+    const c = prepareWorldBoss(s, now, rng);
+    if (!c.ok) break;
+    const b = new Battle(s, 1, rng, c.value.setup);
+    b.runToEnd();
+    c.value.onEnd(false, b);
+    dmgs.push(Math.floor(b.dmgDealt));
+  }
+  if (!dmgs.length) return { ok: false, msg: "今日挑戰次數已用完" };
+  const unit = wbUnit(s);
+  const lines = [`快速挑戰 ${dmgs.length} 次：最高 ${Math.max(...dmgs).toLocaleString("en-US")}（${(s.worldBoss.best / unit).toFixed(1)} 隻同級 Boss 的血量）`];
+  const claimed = claimWbAll(s, now);
+  if (claimed.ok) lines.push(...claimed.lines);
+  return { ok: true, lines };
 }

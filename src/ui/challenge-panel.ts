@@ -11,7 +11,7 @@ import { dungeonReward, dungeonStageEq, dungeonTheme, entriesLeft, firstClearRew
 import { isTowerBoss, prepareTower, towerReward, towerTheme } from "../core/modes/tower";
 import { towerStageEq } from "../core/modes/common";
 import { claimDailyAll, sweepAll } from "../core/bulk";
-import { claimWbAll, claimWbTier, prepareWorldBoss, wbAttemptsLeft, wbAttemptsMax, wbBossId, wbReady, wbTarget, wbTierReward, wbUnit, wbUnlocked } from "../core/modes/worldboss";
+import { claimWbAll, claimWbTier, prepareWorldBoss, wbAttemptsLeft, wbAttemptsMax, wbBossId, wbReady, wbTarget, wbTierReward, wbQuickOpen, wbUnit, wbUnlocked, quickWorldBoss } from "../core/modes/worldboss";
 import { enemyById } from "../core/data";
 import { WEEKLY_RULES, claimWeeklyAll, claimWeeklyTier, prepareWeekly, weekEndsIn, weekKey, weeklyReady, weeklyRule, weeklyTierReward, weeklyUnlocked } from "../core/modes/weekly";
 import {
@@ -229,7 +229,7 @@ function worldBoss(se: Session, now: number): string {
     <div class="wbhero"><img src="${art("enemies", id)}" alt=""><div><div class="meta">血量沒有上限，限時 ${B.worldBoss.limit} 秒；結果是你打出的總傷害。每天換一隻章節 Boss，次日 0 點（UTC）重置獎勵；沒用完的次數會留到隔天（最多多存 ${B.worldBoss.carryMax} 次）。</div>
     <div class="meta">今日最佳 <b>${fmt(wb.best)}</b>（${(wb.best / unit).toFixed(1)} 隻同級 Boss）　歷史最佳 ${fmt(wb.top)}　剩餘 ${left}/${wbAttemptsMax(se.state, now)} 次${wb.carry ? `（含之前留下的 ${wb.carry} 次）` : ""}</div></div></div>
     <div class="puzzle"><div class="tip">打法提示：Boss 的「魔威」蓄力 ${2} 秒後全體受傷，用眩暈打斷它；盾與治療能讓隊伍撐滿 60 秒，輸出技能轉好就放。</div></div>
-    <div class="bar"><button class="primary grow" data-act="wbgo" ${left > 0 ? "" : "disabled"}>挑戰世界王（${left}/${wbAttemptsMax(se.state, now)}）</button><button class="gold grow" data-act="wbclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
+    <div class="bar"><button class="primary grow" data-act="wbgo" ${left > 0 ? "" : "disabled"}>挑戰世界王（${left}/${wbAttemptsMax(se.state, now)}）</button>${wbQuickOpen(s) ? `<button class="grow" data-act="wbquick" ${left > 0 ? "" : "disabled"}>⏩ 快速挑戰全部</button>` : ""}<button class="gold grow" data-act="wbclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
     <div class="card"><h3>傷害獎勵（每階每天領一次）</h3>${rows}</div>`;
 }
 
@@ -297,6 +297,7 @@ export function challengeAct(act: string, id: string, c: ActCtx): boolean {
     case "arenarefresh": { const r = refreshFoes(s); if (!r.ok) c.toast(r.msg); c.rerender(); return true; }
     case "wbgo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareWorldBoss(s, c.now, c.se.rng)); return true;
     case "wbclaim": { const r = claimWbTier(s, c.now, Number(id)); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
+    case "wbquick": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = quickWorldBoss(s, c.now, c.se.rng); if (!r.ok) c.toast(r.msg); else c.result("世界王・快速挑戰", r.lines); c.se.save(); c.rerender(); return true; }
     case "wbclaimall": { const r = claimWbAll(s, c.now); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
     case "wkgo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareWeekly(s, c.now)); return true;
     case "wkclaim": { const r = claimWeeklyTier(s, c.now, Number(id)); if (!r.ok) c.toast(r.msg); else c.result("周天試煉獎勵", r.lines); c.se.save(); c.rerender(); return true; }

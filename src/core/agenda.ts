@@ -8,7 +8,7 @@ import { oneClickDaily } from "./bulk";
 import { quickClaimsLeft, quickUnlocked } from "./game";
 import { entriesLeft } from "./modes/dungeon";
 import { ticketsLeft } from "./modes/arena";
-import { wbAttemptsLeft, wbUnlocked } from "./modes/worldboss";
+import { wbAttemptsLeft, wbQuickOpen, wbUnlocked } from "./modes/worldboss";
 import { weeklyReady, weeklyUnlocked } from "./modes/weekly";
 import { Rng } from "./rng";
 import type { GameState } from "./types";
@@ -59,8 +59,9 @@ export function dailyAgenda(s: GameState, now: number): Agenda {
     else if (c.weekly.tries === 0) items.push({ key: "weekly", label: "周天試煉", left: "本週未挑戰", panel: "weekly" });
   }
   if (tabUnlocked(c, "summon") && taskLeft(c, "summon") > 0) items.push({ key: "summon", label: "祈願", left: "1 次", panel: null });
-  const collect = oneClickDaily(structuredClone(s), now, new Rng(1)).ok
-    || (quickUnlocked(c) && quickClaimsLeft(c, now) > 0);
+  const collect = oneClickDaily(structuredClone(s), now, new Rng(1), false).ok
+    || (quickUnlocked(c) && quickClaimsLeft(c, now) > 0)
+    || (wbUnlocked(c) && wbQuickOpen(c) && wbAttemptsLeft(c, now) > 0);
   const points = B.daily.tasks.reduce((p, t) => p + (c.daily.done.includes(t.id) ? t.pts : 0), 0);
   const maxPoints = Math.max(...B.daily.milestones.map((m) => m.pts));
   return { items, collect, points, maxPoints };
