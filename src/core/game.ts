@@ -96,6 +96,30 @@ export function starUpHero(s: GameState, id: string): Result<number> {
   return ok(h.star);
 }
 
+/** 仙露煉魂: turn 仙露 into this god's own 魂魄碎片 (up to `refineBatch`, never more than the shards still needed to reach full stars) */
+export const refineOpen = (s: GameState) => s.maxCleared >= B.refineOpenStage;
+export function shardsToMax(h: HeroState): number {
+  let n = -h.shards;
+  for (let st = h.star; st < B.maxStar; st++) n += B.starShards[st] as number;
+  return Math.max(0, n);
+}
+export function refineCost(s: GameState, id: string): { shards: number; dew: number } | null {
+  const h = s.heroes[id], d = heroById.get(id);
+  if (!h || !d || !refineOpen(s)) return null;
+  const shards = Math.min(B.refineBatch, shardsToMax(h));
+  return shards > 0 ? { shards, dew: Math.round(shards * (B.refineDewPerShard[d.rarity] ?? 400) * (1 + B.refineStarStep * h.star)) } : null;
+}
+export function refineShards(s: GameState, id: string): Result<number> {
+  if (!refineOpen(s)) return fail(`通關第 ${B.refineOpenStage} 關後開放仙露煉魂`);
+  const h = s.heroes[id];
+  if (!h) return fail("尚未獲得此神明");
+  const c = refineCost(s, id);
+  if (!c) return fail("碎片已夠升到滿星");
+  if (s.dew < c.dew) return fail(`仙露不足（需 ${c.dew}）`);
+  s.dew -= c.dew; h.shards += c.shards;
+  return ok(c.shards);
+}
+
 export function setTeamSlot(s: GameState, slot: number, heroId: string | null): Result<null> {
   if (slot < 0 || slot >= 5) return fail("無效欄位");
   if (heroId && !s.heroes[heroId]) return fail("尚未獲得此神明");

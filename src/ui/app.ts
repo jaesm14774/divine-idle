@@ -18,7 +18,7 @@ import {
 import {
   autoEquip, buyTalent, canPrestige, challengeNext, claimQuick, equipGear, levelCap, levelUpHero,
   levelUpMount, levelUpPet, mergeGear, pendingDao, prestige, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
-  quickMax, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
+  quickMax, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
   type IdleReward, type PullResult,
 } from "../core/game";
 import { gearMainValue, heroStats, idleRatePerHour, offlineCapHours, petAura, teamPower, mountBonus, daoPower } from "../core/formulas";
@@ -672,6 +672,7 @@ export class App {
             ${(() => { const c = catchUpCost(this.se.state, d.id); return c ? `<button data-act="catchup" data-id="${d.id}" class="small gold" title="半價升到隊伍第五強的等級">⇪ 傳功到 Lv${c.level}（${fmt(c.gold)}${c.dew ? `・${fmt(c.dew)}露` : ""}）</button>` : ""; })()}
             <button data-act="rank" data-id="${d.id}" class="small">進階 (${h.rank >= B.maxRank ? "滿" : fmt(B.rankCostDew(h.rank)) + "露"})</button>
             <button data-act="star" data-id="${d.id}" class="small">升星 (${h.shards}/${need || "滿"})</button>
+            ${(() => { const c = refineCost(this.se.state, d.id); return c ? `<button data-act="refine" data-id="${d.id}" class="small" ${this.se.state.dew < c.dew ? "disabled" : ""} title="仙露煉魂：用仙露換這位神的魂魄碎片">煉魂 +${c.shards} 碎片（${fmt(c.dew)}露）</button>` : ""; })()}
           </div>`;
       }
       return `<div class="card hero-card rar-${d.rarity} ${open ? "open" : ""}"><div class="hero-row" style="--fc:${color}" data-act="expand" data-id="${d.id}"><div class="hava">${pic("heroes", d.id, d.name, color)}</div>
@@ -988,6 +989,7 @@ export class App {
       case "lvup10": res(levelUpHero(s, id, 10)); break;
       case "rank": res(rankUpHero(s, id), "境界突破！"); break;
       case "star": res(starUpHero(s, id), "升星成功！"); break;
+      case "refine": { const r = refineShards(s, id); if (r.ok) { this.toast(`煉魂成功：碎片 +${r.value}`); this.afterAct(); } else this.toast(r.msg); break; }
       case "pull1": this.doSummon(1); break;
       case "pull10": this.doSummon(10); break;
       case "gsel": this.selGear = Number(id); this.renderPanel(); break;

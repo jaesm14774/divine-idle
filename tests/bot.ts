@@ -3,7 +3,7 @@ import { B } from "../src/core/balance";
 import { HEROES } from "../src/core/data";
 import {
   autoEquip, buyTalent, challengeNext, levelUpHero, levelUpMount, levelUpPet, mergeGear,
-  prestige, rankUpHero, setTeamSlot, starUpHero, summon, upgradeGear, canPrestige, setFormation, arrangeTeam,
+  prestige, rankUpHero, refineShards, setTeamSlot, starUpHero, summon, upgradeGear, canPrestige, setFormation, arrangeTeam,
 } from "../src/core/game";
 import { FORMATIONS, isUnlocked } from "../src/core/formation";
 import { SHOP, buyAll, leftToday } from "../src/core/modes/shop";
@@ -45,6 +45,8 @@ export function playerTurn(se: Session): void {
   const pick = want === "best" ? [...FORMATIONS].reverse().find((f) => isUnlocked(s, f))?.id ?? "free" : want;
   if (setFormation(s, pick).ok) arrangeTeam(s);
   for (const id of ordered) while (starUpHero(s, id).ok) {/* spend */}
+  // BOT_REFINE=off skips 仙露煉魂; otherwise dew left after ranks, pets and mounts buys team shards (keeps a rank's worth in reserve)
+  if (process.env.BOT_REFINE !== "off") for (const id of ordered) { while (s.dew > 5000 && refineShards(s, id).ok) {/* */} while (starUpHero(s, id).ok) {/* */} }
   for (let guard = 0; guard < 400; guard++) {
     let acted = false;
     for (const id of ordered) { if (rankUpHero(s, id).ok) acted = true; }
