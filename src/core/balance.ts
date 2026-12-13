@@ -33,6 +33,13 @@ export const B = {
   enemyBase: { hp: 400, atk: 50, def: 30, spd: 100 },
   /** campaign-only: fixed hand-built waves (src/core/encounters.ts) scale HP here separately from enemyBase. */
   campaignHp: 1.4,
+  /** campaign-only: monster attack. Without it a winning team ended fights at 99% HP and nobody ever fell, so guards, healers and cleanse did not matter. */
+  campaignAtkMax: 3,
+  /** late-story toughness (HP and attack) on top of stageScale: rewards do not follow it, so later chapters take days, not hours */
+  lateTough: 1.0,
+  campaignTough(n: number): number { return 1 + this.lateTough * Math.max(0, n - 30) / 100; },
+  /** ramps from x1 (first chapter, where players learn) to campaignAtkMax by stage 45 */
+  campaignAtk(n: number): number { return 1 + (this.campaignAtkMax - 1) * Math.min(1, Math.max(0, (n - 10) / 35)); },
   /** 新手坡道: stages 1-12 (excluding Boss stage) are softer (HP x0.5 -> x1) and send fewer monsters (2 -> full) */
   earlyHp: (n: number) => Math.min(1, 0.5 + 0.5 * ((n - 1) / 12)),
   earlyCrowd: (n: number) => 2 + Math.floor((n - 1) / 3),
