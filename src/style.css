@@ -1566,6 +1566,7 @@ button.drow:hover { border-color: var(--gold); border-left-color: var(--fc); bac
 .ctr { display: grid; gap: 3px; font-size: 11.5px; line-height: 1.4; }
 .ctr div { border-left: 2.5px solid var(--jade); background: rgba(255, 255, 255, 0.04); border-radius: 6px; padding: 4px 7px; }
 .ctr div.miss { border-left-color: var(--red); }
+.ctr div.note { border-left-color: var(--gold); color: var(--dim); }
 .ctr b { color: var(--gold); }
 .ctr button.small { padding: 1px 7px; min-height: 0; font-size: 11px; margin-left: 4px; }
 .plan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; line-height: 1.45; padding: 6px 8px; border-radius: 8px;

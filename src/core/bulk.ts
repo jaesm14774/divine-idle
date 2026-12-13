@@ -9,7 +9,7 @@ import { claimWbAll, quickWorldBoss, wbAttemptsLeft, wbQuickOpen } from "./modes
 import { claimWeeklyAll } from "./modes/weekly";
 import { claimArenaChest } from "./modes/arena";
 import { B } from "./balance";
-import { TALENTS } from "./data";
+import { TALENTS, heroById } from "./data";
 import { GEAR } from "./data";
 import {
   autoEquip, buyTalent, claimQuick, levelCap, levelUpHero, levelUpMount, levelUpPet, mergeGear,
@@ -279,7 +279,12 @@ export function oneClickDaily(s: GameState, now: number, rng: Rng, fights = true
   { const a = claimArenaChest(s); if (a.ok) lines.push(a.value.join("　")); }
   { const g = claimAllGoals(s); if (g.ok) lines.push(...g.lines); }
   lines.push(...claimAllPremium(s, now)); // 月卡／終身卡仙玉、VIP 禮包、天命令、首儲禮 (claims only, nothing is bought)
-  return lines.length ? rep(lines) : none("今日的日常都做完了");
+  if (lines.length) return rep(lines);
+  // nothing a tap can do: say which of today's tasks still need playing, rather than "all done" while some are open
+  const open = B.daily.tasks.filter((t) => !s.daily.done.includes(t.id) && (s.daily.progress[t.id] ?? 0) < t.need);
+  if (!open.length) return none("今日的日常都做完了");
+  const list = open.slice(0, 3).map((t) => `${t.name}（${Math.min(t.need, s.daily.progress[t.id] ?? 0)}/${t.need}）`).join("、");
+  return none(`一鍵能領的都領完了。還要自己打：${list}${open.length > 3 ? ` 等 ${open.length} 項` : ""}`);
 }
 
 // ---------------------------------------------------------------- 傳功 (catch-up)
@@ -322,7 +327,7 @@ export function catchUpHero(s: GameState, id: string): BulkReport {
     s.gold -= c; gold += c; h.level++;
   }
   if (h.level === before.level) return none(h.level >= B.rankLevelCap(h.rank) ? "仙露不足，無法進階" : "靈石不足");
-  const lines = [`傳功：等級 ${before.level} → ${h.level}${h.rank > before.rank ? `，境界 ${before.rank} → ${h.rank}` : ""}`, `花費靈石 ${gold}${dew ? `、仙露 ${dew}` : ""}（半價）`];
+  const lines = [`${heroById.get(id)?.name ?? id} 等級 ${before.level} → ${h.level}${h.rank > before.rank ? `，境界 ${before.rank} → ${h.rank}` : ""}`, `花費靈石 ${gold}${dew ? `、仙露 ${dew}` : ""}（半價）`];
   if (h.level < to) lines.push(`資源不夠，還差 ${to - h.level} 級才跟上隊伍`);
   return rep(lines);
 }

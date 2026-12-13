@@ -38,7 +38,7 @@ import {
   GROW_POLICY_NAME, buyTalents, catchUpCost, catchUpHero, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
   smeltBulk, smeltPreview, summonAll, upgradeGearMax, upgradeWornGear, type BulkReport, type GrowPolicy,
 } from "../core/bulk";
-import { advById, adventureBuff, resolveAdventure } from "../core/modes/adventure";
+import { advById, adventureBuff, choiceBlocked, resolveAdventure } from "../core/modes/adventure";
 import { art } from "./art";
 
 type Panels = typeof import("./panels");
@@ -333,7 +333,7 @@ export class App {
     return buffLine + `<div class="card advcard">
       <div class="advhero" style="background-image:url('${art("bg", "adventure")}')"><span>奇遇抉擇</span><h3>${esc(ev.title)}</h3></div>
       <div class="meta" style="margin:6px 0">${esc(ev.body)}</div>
-      <div class="advopts">${ev.choices.map((c) => `<button class="eopt" data-act="advchoice" data-id="${c.id}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("")}</div>
+      <div class="advopts">${ev.choices.map((c) => { const no = choiceBlocked(s, c), p = c.price?.(s); return `<button class="eopt" data-act="advchoice" data-id="${c.id}" ${no ? "disabled" : ""}><b>${esc(c.label)}</b><span>${esc(c.sub)}${p ? `（需 ${fmt(p.gold)} 靈石${no ? "，還不夠" : ""}）` : ""}</span></button>`; }).join("")}</div>
     </div>`;
   }
 
@@ -456,16 +456,17 @@ export class App {
     const grow = tips.length
       ? tips.map((t) => `<button class="adv-btn" data-act="${t.act}" data-id="${esc(t.id)}"><b>${esc(t.label)}</b><span class="up">戰力 +${fmt(t.gain)}</span><small>花 ${cost(t.gold, t.dew)}</small></button>`).join("")
       : `<div class="meta">目前資源不夠任何養成：先刷上一關存靈石，或去「歷練」打副本拿仙露。</div>`;
-    const lines = stageCounters(s, stage).map((c) => {
+    const ctrs = stageCounters(s, stage);
+    const lines = ctrs.map((c) => {
       const need = c.tools.map((t) => TOOL_NAME[t]).join("或");
-      if (c.have.length) return `<div class="ok"><b>${esc(c.trait)}</b>　要${need}：${esc(c.have.join("、"))} 有 ✔</div>`;
-      if (c.byTactic) return `<div class="ok"><b>${esc(c.trait)}</b>　要打後排：戰術已是「後排」✔</div>`;
+      if (c.have.length) return `<div class="ok"><b>${esc(c.trait)}</b>　要${need}：隊上 ${esc(c.have.join("、"))} 有</div>`;
+      if (c.byTactic) return `<div class="ok"><b>${esc(c.trait)}</b>　要打後排：戰術已是「後排」</div>`;
       const fix = c.tools.includes("back") ? `　<button class="small" data-act="tacfocus" data-id="back">戰術改後排</button>` : "";
       const alt = c.bench.length ? `仙班裡 ${esc(c.bench.join("、"))} 有，可換上場` : "仙班裡還沒有人有，先靠戰術與養成";
       return `<div class="miss"><b>${esc(c.trait)}</b>　缺${need}：${alt}${fix}</div>`;
     }).join("");
     return `<div class="stuck">${this.planHtml(stage)}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
-      ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}</div>` : ""}</div>`;
+      ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以按上面的「模擬找打法」。</div>` : ""}</div>` : ""}</div>`;
   }
 
   /** 模擬找打法: the last result, while the stage, line-up, formation, focus and power it was found for still hold */

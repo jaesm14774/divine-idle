@@ -16,7 +16,15 @@ export interface AdvChoice {
   id: string;
   label: string;
   sub: string;
+  /** what the choice costs right now, shown on the button; a choice the player cannot pay for is greyed out, never quietly swapped */
+  price?: (s: GameState) => { gold: number };
   run: (s: GameState, rng: Rng) => { lines: string[]; flag?: string };
+}
+
+/** why a choice can't be taken now (not enough 靈石), or null */
+export function choiceBlocked(s: GameState, c: AdvChoice): string | null {
+  const p = c.price?.(s);
+  return p && s.gold < p.gold ? `靈石不夠（需 ${p.gold}）` : null;
 }
 export interface AdvEvent {
   id: string;
@@ -140,12 +148,9 @@ export const ADV_EVENTS: AdvEvent[] = [
       },
       {
         id: "buy", label: "花靈石買下封箱", sub: "花 15 分鐘靈石換天命符 ×1＋仙露",
+        price: (s) => ({ gold: goldMin(s, 15) }),
         run: (s) => {
           const cost = goldMin(s, 15);
-          if (s.gold < cost) {
-            const g = goldMin(s, 8); s.gold += g;
-            return { lines: [`靈石不夠買箱（需 ${cost}），改幫行商搬貨得靈石 +${g}`] };
-          }
           s.gold -= cost; const w = dewMin(s, 20); s.dew += w; s.ticket += 1;
           return { lines: [`花靈石 ${cost} 買下封箱：天命符 +1、仙露 +${w}`] };
         },
@@ -206,6 +211,8 @@ export function resolveAdventure(s: GameState, choiceId: string, now: number, rn
   if (!ev) { a.pending = null; return mfail("奇遇資料已失效"); }
   const ch = ev.choices.find((c) => c.id === choiceId);
   if (!ch) return mfail("無效的選項");
+  const no = choiceBlocked(s, ch);
+  if (no) return mfail(no);
   const out = ch.run(s, rng);
   if (out.flag && !a.flags.includes(out.flag)) a.flags.push(out.flag);
   if (!a.seen.includes(ev.id)) a.seen.push(ev.id);
