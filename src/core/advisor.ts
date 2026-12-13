@@ -1,0 +1,111 @@
+// 卡關診斷 — "what should I do now?" for a player stuck on a stage.
+// Two plain answers, both computed from the real rules so they never lie:
+//  1. growthAdvice: try each one-tap growth action on a copy of the save and rank them by the 戰力 they actually add
+//     (players of other idle games complain most about upgrades whose effect they cannot see).
+//  2. stageCounters: read this stage's monster traits and check whether the team carries the tool each trait asks for
+//     (範圍, 灼燒, 淨化, 眩暈, 護盾, 打後排); when it does not, name owned heroes on the bench who do.
+// Pure: the real state is never changed.
+import { autoEquip } from "./game";
+import { growHero, growHeroes, growMounts, growPets, upgradeWornGear } from "./bulk";
+import { heroById, skillById } from "./data";
+import { stageTraits } from "./encounters";
+import { teamPower } from "./formulas";
+import type { TraitId } from "./traits";
+import type { GameState } from "./types";
+
+export interface GrowthTip {
+  /** UI action and its id (the same data-act the normal buttons use) */
+  act: "growhero" | "growteam" | "gwornup" | "gauto" | "growpets" | "growmounts";
+  id: string;
+  label: string;
+  /** 戰力 the action adds right now */
+  gain: number;
+  /** what it spends */
+  gold: number; dew: number;
+}
+
+const clone = (s: GameState): GameState => structuredClone(s);
+
+/** the growth actions that add the most 戰力 right now, best first (at most `max`) */
+export function growthAdvice(s: GameState, max = 3): GrowthTip[] {
+  const base = teamPower(s);
+  const tips: GrowthTip[] = [];
+  const tryOne = (act: GrowthTip["act"], id: string, label: string, run: (c: GameState) => unknown): void => {
+    const c = clone(s);
+    run(c);
+    const gain = teamPower(c) - base;
+    if (gain > 0) tips.push({ act, id, label, gain, gold: Math.max(0, s.gold - c.gold), dew: Math.max(0, s.dew - c.dew) });
+  };
+  for (const id of s.team) {
+    if (!id || !s.heroes[id]) continue;
+    tryOne("growhero", id, `養成 ${heroById.get(id)?.name ?? id}`, (c) => growHero(c, id));
+  }
+  tryOne("growteam", "", "全隊平均升級", (c) => growHeroes(c, "team"));
+  tryOne("gauto", "", "自動穿戴更好的法器", (c) => autoEquip(c));
+  tryOne("gwornup", "", "強化身上的法器", (c) => upgradeWornGear(c));
+  tryOne("growpets", "", "神獸升級", (c) => growPets(c));
+  tryOne("growmounts", "", "坐騎升級", (c) => growMounts(c));
+  tips.sort((a, z) => z.gain - a.gain || a.label.localeCompare(z.label));
+  return tips.slice(0, max);
+}
+
+/** a tool the team can bring against a monster trait */
+export type Tool = "aoe" | "dot" | "cleanse" | "stun" | "shield" | "back";
+export const TOOL_NAME: Record<Tool, string> = {
+  aoe: "範圍技能", dot: "灼燒", cleanse: "淨化", stun: "眩暈", shield: "護盾", back: "打後排",
+};
+/** which tools answer which trait (any one of them is enough); traits without an entry are solved by tactics alone */
+export const TRAIT_TOOLS: Partial<Record<TraitId, Tool[]>> = {
+  pack: ["aoe"], ironhide: ["dot"], mend: ["back"], decoy: ["aoe"], thorns: ["dot", "shield"],
+  silence: ["back"], poison: ["cleanse", "shield"], dodge: ["aoe", "dot"], revive: ["dot"],
+  curse: ["cleanse"], guard: ["back"], split: ["aoe"], frenzy: ["stun", "shield"], gaze: ["stun"],
+};
+
+/** the tools one hero brings, read from its active skill and personal ultimate */
+export function heroTools(heroId: string): Set<Tool> {
+  const out = new Set<Tool>();
+  const def = heroById.get(heroId);
+  if (!def) return out;
+  for (const sid of [def.active, def.ultimate]) {
+    const sk = sid ? skillById.get(sid) : undefined;
+    for (const e of sk?.effects ?? []) {
+      if ((e.type === "damage" || e.type === "dot") && e.target === "enemy_all") out.add("aoe");
+      if (e.type === "dot" || e.type === "detonate") out.add("dot");
+      if (e.type === "cleanse") out.add("cleanse");
+      if (e.type === "stun") out.add("stun");
+      if (e.type === "shield") out.add("shield");
+      if ("target" in e && e.target === "enemy_back") out.add("back");
+    }
+  }
+  return out;
+}
+
+export interface CounterLine {
+  trait: string;
+  tools: Tool[];
+  /** team heroes that bring one of the tools */
+  have: string[];
+  /** true when the 後排優先 tactic already answers it */
+  byTactic: boolean;
+  /** owned heroes outside the team that bring one of the tools (names, at most 3) */
+  bench: string[];
+}
+
+/** for each monster trait of the stage: does the team answer it, and who on the bench could */
+export function stageCounters(s: GameState, stage: number): CounterLine[] {
+  const team = s.team.filter((x): x is string => !!x && !!s.heroes[x]);
+  const benchIds = Object.keys(s.heroes).filter((id) => !team.includes(id) && heroById.has(id));
+  const out: CounterLine[] = [];
+  for (const t of stageTraits(stage)) {
+    const tools = TRAIT_TOOLS[t.id];
+    if (!tools) continue;
+    const fits = (id: string) => { const h = heroTools(id); return tools.some((x) => h.has(x)); };
+    const have = team.filter(fits).map((id) => heroById.get(id)!.name);
+    const byTactic = tools.includes("back") && s.tactic.focus === "back";
+    const bench = have.length || byTactic ? [] : benchIds.filter(fits)
+      .sort((a, z) => (s.heroes[z]!.level - s.heroes[a]!.level) || a.localeCompare(z))
+      .slice(0, 3).map((id) => heroById.get(id)!.name);
+    out.push({ trait: t.name, tools, have, byTactic, bench });
+  }
+  return out;
+}

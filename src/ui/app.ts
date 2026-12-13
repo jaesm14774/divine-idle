@@ -26,6 +26,7 @@ import { FOCUS_POLICIES, type Faction, type FocusPolicy, type GearItem, type Slo
 import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits } from "../core/encounters";
+import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
   GROW_POLICY_NAME, buyTalents, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
@@ -355,9 +356,29 @@ export class App {
       : `第 ${r.stage} 關勝利・${r.time}s${r.mvp ? `・MVP ${esc(r.mvp)}` : ""}`;
     const notes = r.notes.length ? `<ul class="rp-notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
     return `<details class="card report ${lost ? "lost" : ""}" ${lost ? "open" : ""}><summary><span class="rp-k">戰報</span><span class="rp-h">${head}</span><i class="chev">▾</i></summary>
-      ${notes}
+      ${notes}${lost ? this.stuckAdvice(r.stage) : ""}
       <div class="rp-legend"><span><i class="d"></i>輸出</span><span><i class="t"></i>承傷</span><span><i class="h"></i>治療＋護盾</span></div>
       <div class="rp-list">${rows}</div></details>`;
+  }
+
+  /** 卡關診斷: the growth taps that add the most 戰力 now, and whether the team answers this stage's monster traits */
+  private stuckAdvice(stage: number): string {
+    const s = this.se.state;
+    const tips = growthAdvice(s);
+    const cost = (g: number, d: number) => [g ? `${fmt(g)} 靈石` : "", d ? `${fmt(d)} 仙露` : ""].filter(Boolean).join("＋") || "免費";
+    const grow = tips.length
+      ? tips.map((t) => `<button class="adv-btn" data-act="${t.act}" data-id="${esc(t.id)}"><b>${esc(t.label)}</b><span class="up">戰力 +${fmt(t.gain)}</span><small>花 ${cost(t.gold, t.dew)}</small></button>`).join("")
+      : `<div class="meta">目前資源不夠任何養成：先刷上一關存靈石，或去「歷練」打副本拿仙露。</div>`;
+    const lines = stageCounters(s, stage).map((c) => {
+      const need = c.tools.map((t) => TOOL_NAME[t]).join("或");
+      if (c.have.length) return `<div class="ok"><b>${esc(c.trait)}</b>　要${need}：${esc(c.have.join("、"))} 有 ✔</div>`;
+      if (c.byTactic) return `<div class="ok"><b>${esc(c.trait)}</b>　要打後排：戰術已是「後排」✔</div>`;
+      const fix = c.tools.includes("back") ? `　<button class="small" data-act="tacfocus" data-id="back">戰術改後排</button>` : "";
+      const alt = c.bench.length ? `仙班裡 ${esc(c.bench.join("、"))} 有，可換上場` : "仙班裡還沒有人有，先靠戰術與養成";
+      return `<div class="miss"><b>${esc(c.trait)}</b>　缺${need}：${alt}${fix}</div>`;
+    }).join("");
+    return `<div class="stuck"><div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
+      ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}</div>` : ""}</div>`;
   }
 
   /** Combined, clean, scannable stage intel + tactical focus card (no wall of prose!) */
