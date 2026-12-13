@@ -31,6 +31,7 @@ import {
   smeltBulk, smeltPreview, summonAll, upgradeGearMax, upgradeWornGear, type BulkReport, type GrowPolicy,
 } from "../core/bulk";
 import { advById, adventureBuff, resolveAdventure } from "../core/modes/adventure";
+import { art } from "./art";
 
 const FACTION_NAME: Record<Faction, string> = { tian: "天界", fan: "梵境", xuan: "玄門", you: "幽冥", yao: "妖魔" };
 const FACTION_COLOR: Record<Faction, string> = { tian: "#f2c75c", fan: "#e8a04a", xuan: "#5fb8e8", you: "#a46be0", yao: "#9aa0a6" };
@@ -62,7 +63,6 @@ const ICON: Record<NavTab, string> = {
   archive: `<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M10 8h5M10 11h3"/>`,
 };
 
-const art = (cat: string, id: string) => `./assets/${cat}/${id}.png`;
 const fmt = (n: number): string => {
   if (n >= 1e12) return (n / 1e12).toFixed(2) + "T";
   if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";

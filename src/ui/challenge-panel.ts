@@ -20,10 +20,10 @@ import {
 import { EXTRA, buyExtra } from "../core/premium";
 import { extraBought } from "../core/vip";
 import { ULTS, ultOf } from "../core/divine";
+import { art } from "./art";
 
 export type Sub = "rift" | "tower" | "dungeon" | "arena" | "boss" | "daily";
 const SUBS: [Sub, string][] = [["rift", "秘境"], ["tower", "試煉之塔"], ["dungeon", "副本"], ["arena", "競技場"], ["boss", "世界王"], ["daily", "每日"]];
-const art = (cat: string, id: string) => `./assets/${cat}/${id}.png`;
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (n: number) => (n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "K" : String(Math.floor(n)));
 const rewardText = (r: { gold?: number; dew?: number; ticket?: number; gear?: number }) =>

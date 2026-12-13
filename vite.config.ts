@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
+import { webpAssets } from "./scripts/webp-plugin.mjs";
 export default defineConfig({
   base: "./",
+  plugins: [webpAssets()],
   build: {
     // three.js (~560 kB) is the one big chunk, and it is loaded after the game has started
     chunkSizeWarningLimit: 600,

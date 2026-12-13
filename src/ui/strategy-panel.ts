@@ -16,13 +16,13 @@ import { synergies } from "../core/strategy";
 import type { DomainState, Faction, Role, Vein, VeinKind } from "../core/types";
 import { ensureWar, warUnlocked } from "../core/modes/war";
 import { defaultWarUi, renderPeak, renderWar, warAct, type WarUiState } from "./war-panel";
+import { art } from "./art";
 
 export type StratSub = "domain" | "nbrs" | "duel" | "war" | "peak" | "log";
 const SUBS: [StratSub, string][] = [["domain", "洞天"], ["nbrs", "鄰居"], ["duel", "論道"], ["war", "爭鋒"], ["peak", "巔峰"], ["log", "記事"]];
 export interface StratState { sub: StratSub; pick: string[]; seat: number | null; war?: WarUiState }
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const art = (cat: string, id: string) => `./assets/${cat}/${id}.png`;
 const FACTION_NAME: Record<Faction, string> = { tian: "天界", fan: "梵境", xuan: "玄門", you: "幽冥", yao: "妖魔" };
 const ROLE_NAME: Record<Role, string> = { guard: "守護", striker: "斬伐", support: "輔佑", controller: "封鎮" };
 const KIND_ICON: Record<VeinKind, string> = {

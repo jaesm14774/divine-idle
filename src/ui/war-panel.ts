@@ -14,6 +14,7 @@ import {
   type AiSectId, type SectId,
 } from "../core/modes/war";
 import type { Session } from "../core/session";
+import { art } from "./art";
 
 export interface WarUiState {
   /** selected map node id (0..12) */
@@ -28,7 +29,6 @@ export interface WarUiState {
 export const defaultWarUi = (): WarUiState => ({ node: 8, view: "map", editSq: 0, peakSel: null });
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const art = (cat: string, id: string) => `./assets/${cat}/${id}.png`;
 const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${(n / 1e3).toFixed(1)}K` : String(Math.floor(n)));
 
 function myBannerColor(se: Session): string {
