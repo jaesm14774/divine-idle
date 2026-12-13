@@ -69,7 +69,7 @@ export const LAB_IDS = Object.keys(RECIPES);
 
 export async function runLab(): Promise<void> {
   const q = new URLSearchParams(location.search);
-  document.title = "諸天小神 2.5D Q版 + 3D 特效展示室";
+  document.title = "諸天小神放置錄・特效展示室";
   document.body.style.cssText = "margin:0;background:#0b0a14;color:#f5f0e6;font:13px 'Noto Sans TC',system-ui,sans-serif;overflow:auto";
   const root = document.getElementById("app") as HTMLElement;
   root.style.cssText = "max-width:1040px;margin:0 auto;padding:14px;height:auto;display:block;overflow:visible";
@@ -78,7 +78,7 @@ export async function runLab(): Promise<void> {
   root.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
       <div>
-        <strong style="font-size:17px;color:#ffd97d;letter-spacing:1px">諸天小神 — 2.5D Q版畫風 × Three.js 3D 特效實機展示</strong>
+        <strong style="font-size:17px;color:#ffd97d;letter-spacing:1px">諸天小神放置錄 — 2.5D Q版畫風 × Three.js 3D 特效實機展示</strong>
         <span style="margin-left:10px;color:#b8b0a4;font-size:12px">點選下方按鈕立即施放 3D 招牌技能與全屏神通大招</span>
       </div>
       <a href="./" style="color:#ffd97d;text-decoration:none;border:1px solid #ffd97d66;padding:4px 12px;border-radius:14px;font-size:12px">← 返回正式遊戲</a>

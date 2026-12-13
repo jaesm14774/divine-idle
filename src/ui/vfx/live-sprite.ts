@@ -213,7 +213,7 @@ const FRAGMENT_SHADER = `
   }
 `;
 
-interface RigSpec {
+export interface RigSpec {
   uid: number;
   defId: string;
   cat: string;
