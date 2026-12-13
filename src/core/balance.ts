@@ -96,6 +96,8 @@ export const B = {
    *  `tiers[i].x` is a multiple of an ordinary stage boss's HP at the player's strength; each tier can be claimed once per day. */
   worldBoss: {
     attempts: 3, limit: 60, strength: 1.6, minStage: 8,
+    /** unused attempts carry over to the next day, up to this many (one day's base): a missed day is not lost */
+    carryMax: 3,
     tiers: [
       { x: 1.5, dew: 5, ticket: 0, goldK: 20 }, { x: 3, dew: 10, ticket: 0, goldK: 40 }, { x: 4.5, dew: 18, ticket: 1, goldK: 80 },
       { x: 6.5, dew: 28, ticket: 1, goldK: 150 }, { x: 9, dew: 45, ticket: 2, goldK: 300 },
@@ -117,6 +119,8 @@ export const B = {
   dungeonLevels: 60, dungeonEntriesPerDay: 3, dungeonBaseStage: 8, dungeonStagePerLevel: 3.2, dungeonLimit: 50,
   arena: {
     ticketsPerDay: 3, startRating: 1000, k: 28, limit: 60,
+    /** unused tickets carry over to the next day, up to this many */
+    carryMax: 3,
     foeStrength: [0.9, 1.15, 1.4, 1.7, 2.05], // calibrated with tests/arena_cal.ts: 50% win vs the 3rd foe for the 8h bot
     tiers: [
       { at: 0, name: "凡胎", dew: 6, ticket: 1 }, { at: 1000, name: "靈徒", dew: 10, ticket: 2 },

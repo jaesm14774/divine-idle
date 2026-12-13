@@ -101,7 +101,7 @@ describe("世界王", () => {
     const v6 = JSON.parse(serialize(base)); delete v6.worldBoss; v6.version = 6;
     const back = deserialize(JSON.stringify(v6), 10 * DAY)!;
     expect(back.version).toBe(11);
-    expect(back.worldBoss).toEqual({ day: 10, used: 0, best: 0, claimed: [], top: 0, eq: 0 });
+    expect(back.worldBoss).toEqual({ day: 10, used: 0, best: 0, claimed: [], top: 0, eq: 0, carry: 0 });
     const h = JSON.parse(serialize(base));
     h.worldBoss = { day: 9e9, used: -4, best: "NaN", top: -1, claimed: [0, 0, 7, "x", 2] };
     const n = normalize(h, 10 * DAY);

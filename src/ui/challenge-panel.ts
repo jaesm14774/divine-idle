@@ -5,7 +5,7 @@ import { teamPower } from "../core/formulas";
 import type { Session } from "../core/session";
 import { themeTraitIds, type Challenge, type MResult, type Theme } from "../core/modes/common";
 import { TRAITS, TRAIT_OF } from "../core/traits";
-import { arenaFoes, claimArenaChest, expectedWin, prepareArena, refreshFoes, ticketsLeft, tierOf } from "../core/modes/arena";
+import { arenaFoes, claimArenaChest, expectedWin, prepareArena, refreshFoes, ticketsLeft, ticketsMax, tierOf } from "../core/modes/arena";
 import { claimMilestone, claimSignin, claimTask, nextSignDay, points, signedToday } from "../core/modes/daily";
 import { dungeonReward, dungeonStageEq, dungeonTheme, entriesLeft, prepareDungeon, sweepDungeon, unlockedLevel } from "../core/modes/dungeon";
 import { isTowerBoss, prepareTower, towerReward, towerTheme } from "../core/modes/tower";
@@ -182,7 +182,7 @@ function arena(se: Session): string {
   return `<div class="card" style="padding:0;overflow:hidden">
     <div class="mode-hero" style="background-image:url('${art("bg", "arena")}')"><span>演武論劍・${esc(t.name)}</span><h3>競技場　${s.arena.rating} 分</h3></div>
     <div style="padding:10px 12px 12px">
-    <div class="meta">今日挑戰 ${ticketsLeft(s)}/${B.arena.ticketsPerDay}　勝 ${s.arena.wins} 敗 ${s.arena.losses}　最高 ${s.arena.best}（本機模擬對手）</div>
+    <div class="meta">今日挑戰 ${ticketsLeft(s)}/${ticketsMax(s)}${s.arena.carry ? `（含之前留下的 ${s.arena.carry} 次）` : ""}　勝 ${s.arena.wins} 敗 ${s.arena.losses}　最高 ${s.arena.best}（本機模擬對手）</div>
     <div class="bar"><button class="gold small" data-act="arenachest">領取段位每日獎勵</button><button class="small" data-act="arenarefresh" ${s.arena.refresh >= 5 ? "disabled" : ""}>免費刷新（剩 ${Math.max(0, 5 - s.arena.refresh)}/5）</button></div></div></div>${cards}`;
 }
 
@@ -224,8 +224,8 @@ function worldBoss(se: Session, now: number): string {
       <div class="gside">${done ? `<span class="tick">✔ 已領</span>` : `<button class="small ${can ? "gold" : ""}" data-act="wbclaim" data-id="${i}" ${can ? "" : "disabled"}>領取</button>`}</div></div>`;
   }).join("");
   return `<div class="card"><h3>世界王　今日：${esc(def?.name ?? id)}</h3>
-    <div class="wbhero"><img src="${art("enemies", id)}" alt=""><div><div class="meta">血量沒有上限，限時 ${B.worldBoss.limit} 秒；結果是你打出的總傷害。每天換一隻章節 Boss，次日 0 點（UTC）重置次數與獎勵。</div>
-    <div class="meta">今日最佳 <b>${fmt(wb.best)}</b>（${(wb.best / unit).toFixed(1)} 隻同級 Boss）　歷史最佳 ${fmt(wb.top)}　剩餘 ${left}/${wbAttemptsMax(se.state, now)} 次</div></div></div>
+    <div class="wbhero"><img src="${art("enemies", id)}" alt=""><div><div class="meta">血量沒有上限，限時 ${B.worldBoss.limit} 秒；結果是你打出的總傷害。每天換一隻章節 Boss，次日 0 點（UTC）重置獎勵；沒用完的次數會留到隔天（最多多存 ${B.worldBoss.carryMax} 次）。</div>
+    <div class="meta">今日最佳 <b>${fmt(wb.best)}</b>（${(wb.best / unit).toFixed(1)} 隻同級 Boss）　歷史最佳 ${fmt(wb.top)}　剩餘 ${left}/${wbAttemptsMax(se.state, now)} 次${wb.carry ? `（含之前留下的 ${wb.carry} 次）` : ""}</div></div></div>
     <div class="puzzle"><div class="tip">打法提示：Boss 的「魔威」蓄力 ${2} 秒後全體受傷，用眩暈打斷它；盾與治療能讓隊伍撐滿 60 秒，輸出技能轉好就放。</div></div>
     <div class="bar"><button class="primary grow" data-act="wbgo" ${left > 0 ? "" : "disabled"}>挑戰世界王（${left}/${wbAttemptsMax(se.state, now)}）</button><button class="gold grow" data-act="wbclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
     <div class="card"><h3>傷害獎勵（每階每天領一次）</h3>${rows}</div>`;

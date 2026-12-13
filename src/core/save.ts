@@ -162,14 +162,15 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
   s.dungeon = { day: int(s.dungeon.day, 0, today, 0), used: idCounts(s.dungeon.used, dIds, B.dungeonEntriesPerDay), cleared: idCounts(s.dungeon.cleared, dIds, B.dungeonLevels) };
   const ar = s.arena;
   s.arena = { rating: int(ar.rating, 0, 10000, B.arena.startRating), best: int(ar.best, 0, 10000, B.arena.startRating), day: int(ar.day, 0, today, 0),
-    used: int(ar.used, 0, B.arena.ticketsPerDay, 0), refresh: int(ar.refresh, 0, 5, 0), wins: int(ar.wins, 0, 1e9, 0), losses: int(ar.losses, 0, 1e9, 0), rewardDay: int(ar.rewardDay, -1, today, -1) };
+    used: int(ar.used, 0, B.arena.ticketsPerDay + B.arena.carryMax, 0), refresh: int(ar.refresh, 0, 5, 0), wins: int(ar.wins, 0, 1e9, 0), losses: int(ar.losses, 0, 1e9, 0), rewardDay: int(ar.rewardDay, -1, today, -1),
+    carry: int((ar as { carry?: unknown }).carry, 0, B.arena.carryMax, 0) }; // carry was added after v11: an older save simply starts at 0
   const sh = (s.shop ?? {}) as unknown as { day?: unknown; bought?: unknown };
   s.shop = { day: int(sh.day, 0, today, today), bought: {} };
   if (sh.bought && typeof sh.bought === "object" && !Array.isArray(sh.bought)) for (const it of B.shop) { const v = int((sh.bought as Record<string, unknown>)[it.id], 0, it.limit, 0); if (v > 0) s.shop.bought[it.id] = v; }
   const wb = (s.worldBoss ?? {}) as unknown as Record<string, unknown>;
   const wbDay = int(wb.day, 0, today, today);
   s.worldBoss = {
-    day: wbDay, used: int(wb.used, 0, B.worldBoss.attempts + 4, 0), best: int(wb.best, 0, 1e15, 0), top: int(wb.top, 0, 1e15, 0), eq: int(wb.eq, 0, 1e6, 0),
+    day: wbDay, used: int(wb.used, 0, B.worldBoss.attempts + B.worldBoss.carryMax + 4, 0), carry: int(wb.carry, 0, B.worldBoss.carryMax, 0), best: int(wb.best, 0, 1e15, 0), top: int(wb.top, 0, 1e15, 0), eq: int(wb.eq, 0, 1e6, 0),
     claimed: Array.isArray(wb.claimed) ? B.worldBoss.tiers.map((_, i) => i).filter((i) => (wb.claimed as unknown[]).includes(i)) : [],
   };
   // a score can only be as large as a real 60-second fight could make it (30 boss-HP units, far above a bot's 3–6): an edited number cannot claim every tier
