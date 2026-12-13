@@ -161,7 +161,9 @@ export class Session {
       const won = b.result === "win";
       let reward: ClearReward | null = null;
       if (won) {
+        const before = this.state.cleared;
         reward = onStageWin(this.state, b.stage, this.rng);
+        if (this.state.cleared > before || this.state.recordAt === undefined) this.state.recordAt = this.clock();
         maybeTriggerAdventure(this.state, this.clock(), new Rng((this.state.maxCleared * 2654435761 ^ this.state.adventure.made * 97 ^ 0x517cc1b7) >>> 0));
       }
       this.lastClear = reward;

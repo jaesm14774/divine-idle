@@ -1,6 +1,7 @@
 /** All tunable balance constants live here (see docs/GAME_DESIGN.md). */
 // 萬界回潮 toughness by chapter, measured so three late saves win about as often in each lap as on the last chapter's own puzzles there (laps 241-300 and 301-330 checked)
-const ENDLESS_TOUGH: number[] = [1.12, 1.32, 1.26, 1.24, 1.27, 1.32, 1.33, 1];
+// (chapter 2's lap was 1.32: a fresh 7-day bot sat at 272-300 for days, 0 wins from 287 on, so it is 1.24 like its neighbours; seventh playtest)
+const ENDLESS_TOUGH: number[] = [1.12, 1.24, 1.26, 1.24, 1.27, 1.32, 1.33, 1];
 export const B = {
   // ---- hero stats (linear per-level scaling: stat = base * (1 + perLevel * (L - 1))) ----
   roleBase: {
@@ -51,6 +52,14 @@ export const B = {
   /** 萬界回潮: an earlier chapter's monsters are simpler than the last chapter's, so in an endless lap they are this much tougher
    *  (hp and atk, by chapter index) to keep the wall where the last chapter's own puzzles would put it */
   endlessTough: (chapter: number) => ENDLESS_TOUGH[chapter] ?? 1,
+  /** the first few stages of each lap ease from the last lap's toughness to the new one, so a lap change is no cliff */
+  endlessRamp: 6,
+  endlessToughAt(stage: number, chapter: number, prevChapter: number | null): number {
+    const cur = ENDLESS_TOUGH[chapter] ?? 1, pos = (Math.max(1, stage) - 1) % 30;
+    if (pos >= this.endlessRamp) return cur;
+    const prev = prevChapter === null ? 1 : (ENDLESS_TOUGH[prevChapter] ?? 1);
+    return prev + (cur - prev) * (pos + 1) / this.endlessRamp;
+  },
   earlyCrowd: (n: number) => 2 + Math.floor((n - 1) / 3),
   stageScale: (n: number) => 1 + 0.12 * (n - 1) * (1 + n / 60),
   stageTime: 60, bossTime: 90,
@@ -95,6 +104,9 @@ export const B = {
   prestigeMinStage: 30,
   /** suggest a rebirth (tab dot, stuck card) when it multiplies attack and HP by at least this much */
   rebirthHint: 1.25,
+  /** a smaller rebirth step is still suggested once the team has not cleared a new stage for this long (seventh playtest:
+   *  past about hour 9 the ×1.25 step never comes, and a save sat at its wall for days without a word) */
+  rebirthHintStalled: 1.1, rebirthStallMs: 30 * 60_000,
   /** after a wall loss: farm wins before trying the wall again (doubles with each loss in a row, up to ×8), or a 戰力 rise of this much */
   wallRetryWins: 15, wallRetryPower: 1.03,
   /** 仙露煉魂: late-game dew sink. Owned gods buy their own 魂魄碎片 with 仙露 once the account has cleared this stage */

@@ -40,6 +40,11 @@ export function chapterIndexOf(stage: number): number {
   return raw < CHAPTERS.length ? raw : (ENDLESS_ORDER[(raw - CHAPTERS.length) % ENDLESS_ORDER.length] as number);
 }
 export const isEndless = (stage: number): boolean => stage >= ENDLESS_FROM;
+/** 萬界回潮 toughness at this stage: B.endlessToughAt eased from the lap before (1 when the stage is not endless) */
+export function endlessToughOf(stage: number, B: { endlessToughAt(stage: number, chapter: number, prev: number | null): number }): number {
+  if (!isEndless(stage)) return 1;
+  return B.endlessToughAt(stage, chapterIndexOf(stage), isEndless(stage - STAGES_PER_CHAPTER) ? chapterIndexOf(stage - STAGES_PER_CHAPTER) : null);
+}
 export function chapterOf(stage: number): ChapterDef {
   const i = chapterIndexOf(stage);
   return (isEndless(stage) ? ENDLESS[i] : CHAPTERS[i]) as ChapterDef;

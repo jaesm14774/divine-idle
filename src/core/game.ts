@@ -378,6 +378,13 @@ export function rebirthBoost(s: GameState): { before: number; after: number; big
   const t = s.dao + s.prestige.daoSpent, before = daoCurve(t), after = daoCurve(t + pendingDao(s));
   return { before, after, big: after > before && (1 + after) / (1 + before) >= B.rebirthHint };
 }
+/** worth suggesting now: a big step, or a smaller one (×B.rebirthHintStalled) after B.rebirthStallMs without a new stage */
+export function rebirthWorth(s: GameState, now: number): boolean {
+  const r = rebirthBoost(s);
+  if (r.big) return true;
+  const stalled = s.recordAt !== undefined && now - s.recordAt >= B.rebirthStallMs;
+  return stalled && r.after > r.before && (1 + r.after) / (1 + r.before) >= B.rebirthHintStalled;
+}
 /** the first stage whose clear makes a rebirth pay at least one 道果 */
 export function daoNextStage(s: GameState): number {
   const want = B.daoTotal(s.prestige.best) + 1;
@@ -393,7 +400,7 @@ export function prestige(s: GameState): Result<number> {
   s.dao += gain;
   s.prestige.best = Math.max(s.prestige.best, s.cleared);
   s.prestige.count++;
-  s.gold = 100; s.stage = 1; s.cleared = 0; s.autoPush = true; s.wallRetry = null;
+  s.gold = 100; s.stage = 1; s.cleared = 0; s.autoPush = true; s.wallRetry = null; delete s.recordAt;
   // a 奇遇 buff counts cleared stages, which just went back to 0: drop it so it cannot last a whole new life
   if (s.adventure) s.adventure.buff = null;
   for (const h of Object.values(s.heroes)) { h.level = 1; h.rank = 0; }

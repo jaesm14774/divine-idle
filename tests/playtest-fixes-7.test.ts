@@ -1,6 +1,7 @@
 // Bugs from the seventh playtest round (2026-12-13); each test pins one fix.
 import { describe, expect, it } from "vitest";
-import { createState, refineCost } from "../src/core/game";
+import { createState, rebirthBoost, rebirthWorth, refineCost } from "../src/core/game";
+import { ENDLESS_FROM, endlessToughOf } from "../src/core/data";
 import { idleRatePerHour } from "../src/core/formulas";
 import { catchUpReach, oneClickGrow, refineTeam } from "../src/core/bulk";
 import { applyBestGodsIfStronger } from "../src/core/autoteam";
@@ -116,5 +117,25 @@ describe("playtest fixes, round 7", () => {
     expect(r2.changed).toBe(true);
     expect(s.team).toContain(ssr);
     expect(heroById.get(ssr)!.rarity).toBe("SSR");
+  });
+
+  it("萬界回潮: no lap change jumps by more than one ramp step, and chapter 2's lap is no longer the hardest", () => {
+    for (let st = ENDLESS_FROM; st < ENDLESS_FROM + 480; st++) {
+      const a = endlessToughOf(st - 1, B), b = endlessToughOf(st, B);
+      expect(Math.abs(b - a)).toBeLessThanOrEqual(0.06);
+    }
+    expect(endlessToughOf(ENDLESS_FROM + 30, B)).toBeLessThan(endlessToughOf(ENDLESS_FROM + 40, B));
+    expect(endlessToughOf(ENDLESS_FROM + 40, B)).toBeCloseTo(1.24, 5);
+    expect(endlessToughOf(ENDLESS_FROM - 1, B)).toBe(1);
+  });
+
+  it("輪迴 is suggested for a smaller step once the team has not cleared a new stage for half an hour", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = 200; s.prestige.best = 150; s.dao = 300;
+    const r = rebirthBoost(s), x = (1 + r.after) / (1 + r.before);
+    expect(r.big).toBe(false);
+    expect(x).toBeGreaterThanOrEqual(B.rebirthHintStalled);
+    s.recordAt = 1_000_000;
+    expect(rebirthWorth(s, 1_000_000 + 60_000)).toBe(false);
+    expect(rebirthWorth(s, 1_000_000 + B.rebirthStallMs)).toBe(true);
   });
 });
