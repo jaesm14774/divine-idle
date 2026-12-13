@@ -383,7 +383,11 @@ export function afterBattle(s: GameState, won: boolean): void {
 export function challengeNext(s: GameState): void { s.stage = s.cleared + 1; s.autoPush = true; }
 
 // ---------------- offline / quick patrol ----------------
-export interface IdleReward { seconds: number; gold: number; dew: number; ticket: number; gear: number; capped: boolean; smelted: number }
+export interface IdleReward {
+  seconds: number; gold: number; dew: number; ticket: number; gear: number; capped: boolean; smelted: number;
+  /** offline only: real seconds away, the cap in hours and the efficiency applied (so the result screen can explain itself) */
+  away?: number; capHours?: number; efficiency?: number;
+}
 
 function grantIdle(s: GameState, hours: number, rng: Rng, efficiency: number): IdleReward {
   const stage = Math.max(1, s.cleared);
@@ -409,6 +413,7 @@ export function applyOffline(s: GameState, now: number, rng: Rng): IdleReward | 
   const hours = Math.min(elapsed / 3600, cap);
   const r = grantIdle(s, hours, rng, B.offlineEfficiency);
   r.capped = elapsed / 3600 > cap;
+  r.away = Math.floor(elapsed); r.capHours = cap; r.efficiency = B.offlineEfficiency;
   return r;
 }
 
