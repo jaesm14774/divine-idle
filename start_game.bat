@@ -18,9 +18,12 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist node_modules (
-  echo Installing dependencies, first run only...
+rem install on first run, and again whenever package.json changed since the last install (new packages after a pull)
+fc /b package.json node_modules\.installed-package.json >nul 2>nul
+if errorlevel 1 (
+  echo Installing dependencies...
   call npm install
+  if not errorlevel 1 copy /y package.json node_modules\.installed-package.json >nul
 )
 start "" cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:5174/"
 call npm run dev
