@@ -402,6 +402,7 @@
 
 ### 7.2 戰場呈現（`src/ui/arena-view.ts`）
 
+- **延遲載入**：所有用到 Three.js 的程式（`vfx3d.ts`、`recipes3d.ts`、`spectacles3d.ts`、`live-sprite.ts`）都經由 `src/ui/vfx/layer3d.ts` 動態載入，three.js 另成一個 chunk。遊戲先以 Canvas 2D 特效與 DOM 角色開始，3D 層載完後才接手，因此首次下載的 JS 約為原本的一半。
 - **2.5D 動態角色層**（`src/ui/vfx/live-sprite.ts`）：以 Three.js 自訂著色器渲染每個單位，做腳底錨定呼吸、頭部微點、衣帶飄動、受擊紅閃與抖動、蓄力與突進。若神明列在 `src/data/poses.json`，會切換 idle／attack／cast／hurt 多姿勢貼圖。
 - **雙層特效管線**，以 `mix-blend-mode: screen` 疊加：
   - Canvas 2D（`engine.ts` + `recipes.ts`）：通用普攻、命中、狀態特效，以及原始 16 位神明的專屬技能配方。
