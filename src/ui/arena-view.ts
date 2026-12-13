@@ -8,6 +8,7 @@ import type { Faction } from "../core/types";
 import { Vfx, burst, flare, floorRing, ramp, shockRing, type Pt } from "./vfx/engine";
 import { ULT } from "../core/divine";
 import { ALL_RECIPES } from "./vfx/recipes-x";
+import { hitTier } from "./vfx/feel";
 import { FPAL, basicBolt, basicSlash, castCircleFx, deathFx, dotFx, healFx, hitFx, petFx, shieldFx, stunFx, ultFx, type FxCtx } from "./vfx/recipes";
 import type { Vfx3D } from "./vfx/vfx3d";
 import type { Fx3DCtx } from "./vfx/recipes3d";
@@ -86,6 +87,12 @@ export class ArenaView {
   private cw = 0; private ch = 0; private dpr = 1;
   /** wall-clock ms until which the simulation should stay paused (hit-stop on big impacts and cut-ins) */
   freezeUntil = 0;
+  /** short slow motion (finishing blow): the battle and the effects run at slowK of normal speed until slowUntil */
+  private slowUntil = 0;
+  private slowK = 1;
+  private cineT = 0;
+  /** multiplier for the simulation and effect clocks this frame (1 = normal) */
+  timeScale(): number { return this.now() < this.slowUntil ? this.slowK : 1; }
   effects = true;
   speed = 1;
   private reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -106,7 +113,7 @@ export class ArenaView {
         <div class="combo" id="combo"><b id="combov">0</b><span id="combol">連擊</span></div>
         <div class="chbar" id="chbar" style="display:none"></div>
         <div class="bossbar" id="bossbar"><div class="bn"><b id="bbname"></b><span id="bbsub"></span></div><div class="bb"><u id="bbghost"></u><i id="bbfill"></i><span id="bbmarks"></span></div><div class="bs" id="bbstate"></div></div>
-        <div class="bigtitle" id="bigtitle"></div><div class="skname" id="skname"></div><div class="vignette" id="avig"></div>
+        <div class="bigtitle" id="bigtitle"></div><div class="skname" id="skname"></div><div class="vignette" id="avig"></div><div class="cine" id="acine"><i class="cb t"></i><i class="cb b"></i></div>
         <div class="ctl" id="ctl"></div>
         <div class="skillbar" id="skillbar"></div>
         <div class="timebar"><i id="tbar"></i></div>
@@ -510,7 +517,7 @@ export class ArenaView {
     void t.offsetWidth; t.classList.add("show");
     this.screenFlash(ally ? 0.45 : 0.3, col);
     this.shake(ally ? 12 : 8, 620);
-    this.camera(1.06, 700);
+    if (ally) this.cinematic(undefined, col, 1100); else this.camera(1.06, 700);
     const v = this.host.querySelector("#avig") as HTMLElement;
     v.classList.remove("red"); v.classList.remove("on"); void v.offsetWidth; v.classList.add("on");
     if (!this.effects) return;
@@ -598,7 +605,9 @@ export class ArenaView {
         case "heal": this.apply(e, b, true); break;
         case "shield": case "stun": this.apply(e, b, true); break;
         case "death": {
-          const run = () => this.later(this.dur(60), () => this.deathAt(e, b));
+          const dead = e.dst != null ? this.unit(b, e.dst) : undefined;
+          const last = !!dead && dead.side === "enemy" && (dead.arch === "boss" || b.enemies.every((x) => !x.alive || x.uid === dead.uid));
+          const run = () => this.later(this.dur(60), () => { this.deathAt(e, b); if (last && dead) this.finisher(dead); });
           if (batch.open > 0) batch.after.push(run); else run();
           break;
         }
@@ -662,6 +671,7 @@ export class ArenaView {
         this.pose(src.uid, isPersonalUlt ? 1.24 : 1.18, this.dur(420), src.faction);
         if (e.text) { this.text(src.uid, isPersonalUlt ? `✦ ${e.text}` : e.text, "skill"); this.setBanner(e.text, e.icon); this.skillName(src, e.text); }
         this.cutin(src, e.text ?? "", b, isPersonalUlt);
+        if (isPersonalUlt && src.side === "ally") this.ascend(src);
       });
     }
     if (!this.effects) { landAll(); return; }
@@ -753,7 +763,11 @@ export class ArenaView {
       case "hit": case "crit": case "dot": {
         const crit = e.kind === "crit";
         const txt = dot ? fmtN(e.amt ?? 0) : crit ? "暴擊 " + fmtN(e.amt ?? 0) : e.text ? `${e.text}${e.amt}` : fmtN(e.amt ?? 0);
-        this.text(e.dst, txt, dot ? "dot" : crit ? "crit" : dst?.side === "ally" ? "taken" : "");
+        // hit tiers (small / medium / heavy, after opengame's game-feel table): a blow that takes a big bite out of an
+        // enemy's life gets a bigger number, a harder shake and a longer hit-stop than a chip hit
+        const tier = !dot && s?.side === "ally" && dst?.side === "enemy" ? hitTier(e.amt ?? 0, dst.maxHp) : 0;
+        const big = tier >= 2 ? " heavy" : tier === 1 ? " big" : "";
+        this.text(e.dst, txt, (dot ? "dot" : crit ? "crit" : dst?.side === "ally" ? "taken" : "") + big);
         if (s?.side === "ally" && dst?.side === "enemy" && !dot) this.bumpCombo();
         if (!p) return;
         if (dot) {
@@ -768,7 +782,9 @@ export class ArenaView {
           else hitFx(this.vfx, p, s.faction, crit, dir);
         }
         this.hitReact(e.dst, s, crit);
-        if (crit) { this.shake(7, 240); this.screenFlash(0.18); if (withFx) this.vfx.hooks.freeze(50); }
+        if (tier >= 2) { this.shake(crit ? 11 : 8, 300); this.screenFlash(crit ? 0.26 : 0.2); if (withFx) this.vfx.hooks.freeze(crit ? 110 : 85); }
+        else if (crit) { this.shake(7, 240); this.screenFlash(0.18); if (withFx) this.vfx.hooks.freeze(55); }
+        else if (tier === 1) this.shake(3, 140);
         else if (s && s.arch === "boss" && dst?.side === "ally") this.shake(4, 180);
         break;
       }
@@ -1033,6 +1049,46 @@ export class ArenaView {
     this.shake(8, 360);
   }
 
+  /** letterbox bars, a greyed-out background and a slow push-in: the screen says "something big is happening" */
+  private cinematic(uid: number | undefined, color: string, ms: number): void {
+    if (!this.effects || this.reduced || this.speed > 1) return;
+    const c = this.host.querySelector("#acine") as HTMLElement;
+    c.style.setProperty("--fc", color);
+    c.classList.remove("on"); void c.offsetWidth; c.classList.add("on");
+    this.inner.classList.add("cine-on");
+    window.clearTimeout(this.cineT);
+    this.cineT = window.setTimeout(() => { c.classList.remove("on"); this.inner.classList.remove("cine-on"); }, ms);
+    this.camera(1.1, ms + 200, uid);
+  }
+
+  /** brief slow motion; only at normal speed, so fast-forward stays fast */
+  private slowmo(k: number, ms: number): void {
+    if (!this.effects || this.reduced || this.speed > 1) return;
+    this.slowK = k;
+    this.slowUntil = Math.max(this.slowUntil, this.now() + ms);
+  }
+
+  /** a personal ultimate: the caster rises in a column of light before the skill plays */
+  private ascend(src: Unit): void {
+    if (!this.effects || this.speed > 2) return;
+    this.cinematic(src.uid, this.color(src), 900);
+    const p = this.center(src.uid);
+    if (p && this.vfx3d.ready) this.m3!.ascension(this.vfx3d as Vfx3D, p, src.faction);
+  }
+
+  /** the blow that clears a wave (or fells a boss): slow motion, a stamp and a burst where the enemy fell */
+  private finisher(u: Unit): void {
+    if (!this.effects) return;
+    const boss = u.arch === "boss";
+    const p = this.center(u.uid);
+    if (p) this.textAt(p.x, p.y - 30, boss ? "討伐" : "擊破", boss ? "stamp boss" : "stamp");
+    if (this.speed > 1 || this.reduced) return;
+    this.slowmo(0.3, boss ? 900 : 560);
+    this.camera(boss ? 1.14 : 1.09, boss ? 1100 : 760, u.uid);
+    this.screenFlash(boss ? 0.42 : 0.22, "#fff4d8");
+    if (p && this.vfx3d.ready) this.m3!.finisherFx(this.vfx3d as Vfx3D, p, u.faction, boss);
+  }
+
   private cutin(src: Unit, skillName: string, b: Battle, isPersonalUlt = false): void {
     if (!this.effects || this.reduced || this.speed > 1 || src.side !== "ally") return;
     const d = heroById.get(src.defId);
@@ -1073,7 +1129,7 @@ export class ArenaView {
     const k: Keyframe[] = [];
     for (let i = 0; i < 7; i++) k.push({ transform: `translate(${(Math.random() - 0.5) * px * 2}px,${(Math.random() - 0.5) * px * 2}px)` });
     k.push({ transform: "translate(0,0)" });
-    this.inner.animate(k, { duration: this.dur(ms) });
+    this.inner.animate(k, { duration: this.dur(ms), composite: "add" });
   }
 
   private screenFlash(alpha: number, color = "#fff"): void {
@@ -1099,6 +1155,7 @@ export class ArenaView {
   private textAt(x: number, y: number, s: string, cls: string): void {
     const f = document.createElement("div");
     f.className = `fx ${cls}`; f.textContent = s;
+    if (/crit|big|heavy/.test(cls)) f.style.setProperty("--dx", `${(Math.random() < 0.5 ? -1 : 1) * Math.round(10 + Math.random() * 18)}px`);
     const w = this.inner.clientWidth || 400;
     f.style.left = `${Math.min(w - 44, Math.max(44, x * this.k))}px`; f.style.top = `${Math.max(14, y * this.k)}px`;
     f.addEventListener("animationend", () => f.remove());
@@ -1119,7 +1176,7 @@ export class ArenaView {
         try { t.fn(); } catch (e) { console.error(e); this.reset(); break; }
       }
     }
-    const stepDt = dt * Math.min(Math.max(1, this.speed), 3);
+    const stepDt = dt * Math.min(Math.max(1, this.speed), 3) * this.timeScale();
     if (this.live.ready) {
       const stageRect = this.inner.getBoundingClientRect();
       for (const [uid, n] of this.els) {
@@ -1157,3 +1214,4 @@ function fmtN(n: number): string {
   if (n >= 1e4) return (n / 1e3).toFixed(1) + "K";
   return String(Math.floor(n));
 }
+

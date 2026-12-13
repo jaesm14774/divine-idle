@@ -134,3 +134,43 @@ export function artifactDescent(v3: Vfx3D, fac: Faction, targets: Pt[], W: numbe
   });
   return true;
 }
+
+const CIRCLE_OF: Record<string, "bagua" | "lotus" | "star" | "sword" | "abyss"> = {
+  tian: "sword", fan: "lotus", xuan: "bagua", you: "abyss", yao: "star",
+};
+
+/**
+ * 神威奧義 "ascension": the caster of a personal ultimate rises on stacked magic circles inside a column of light,
+ * with motes spiralling up around them. Drawn only on the caster, so it marks *who* is about to do something big
+ * before the skill's own effect plays.
+ */
+export function ascension(v3: Vfx3D, pt: Pt, fac: Faction): void {
+  if (!v3.ready) return;
+  const pal = FAC3D[fac] ?? FAC3D.tian;
+  const style = CIRCLE_OF[fac] ?? "star";
+  const s = v3.pxScale();
+  // three circles stacked up the body, opening one after another
+  v3.magicCircle(pt, 74, style, pal.main, 1.25, { spin: 1.8, intensity: 0.95 });
+  v3.magicCircle(pt, 52, style, pal.hot, 1.05, { spin: -2.6, delay: 0.1, yOffset: -6, intensity: 0.75 });
+  v3.magicCircle(pt, 34, style, pal.hot, 0.9, { spin: 3.4, delay: 0.2, yOffset: -44, intensity: 0.6 });
+  const base = v3.toWorld(pt.x, pt.y + 30);
+  v3.energyPillar(base, 26 * s, 210 * s, pal.hot, pal.main, 1.05, { spin: 3.2, taperTop: 0.55 });
+  v3.shockRing(base, 10 * s, 92 * s, pal.hot, 0.6, { floor: true, thickness: 0.06 });
+  v3.flashSphere(v3.toWorld(pt.x, pt.y - 10), 4 * s, 46 * s, pal.hot, 0.32, 0.05);
+  // motes spiralling up the column
+  v3.burst(base, 34, { speed: 1.2, life: 1.15, size: 0.3, color: pal.hot, colorEnd: pal.main, up: 3.6, gravity: 0.6, swirl: 5, spreadZ: 0.5 });
+  v3.burst(v3.toWorld(pt.x, pt.y - 20), 14, { speed: 2.6, life: 0.55, size: 0.34, color: "#ffffff", colorEnd: pal.hot, shape: 1, gravity: -2 });
+}
+
+/** the killing blow of a wave: a vertical light slash and a ring of embers where the last enemy fell */
+export function finisherFx(v3: Vfx3D, pt: Pt, fac: Faction, boss: boolean): void {
+  if (!v3.ready) return;
+  const pal = FAC3D[fac] ?? FAC3D.tian;
+  const s = v3.pxScale();
+  const c = v3.toWorld(pt.x, pt.y - 10);
+  v3.flashSphere(c, 6 * s, (boss ? 120 : 70) * s, "#ffffff", 0.24);
+  v3.shockRing(v3.toWorld(pt.x, pt.y + 30), 8 * s, (boss ? 190 : 120) * s, pal.hot, 0.75, { floor: true, thickness: 0.1 });
+  v3.shockRing(c, 6 * s, (boss ? 110 : 70) * s, "#ffffff", 0.45, { tiltX: 0, tiltY: 0, thickness: 0.05, delay: 0.06 });
+  v3.burst(c, boss ? 70 : 40, { speed: boss ? 7 : 5, life: 0.9, size: 0.32, color: "#fff6d8", colorEnd: pal.main, gravity: -4, floorY: v3.toWorld(pt.x, pt.y + 34).y });
+  v3.cameraKick(boss ? 0.6 : 0.35, boss ? 1.2 : 0.8, boss ? 0.55 : 0.4);
+}
