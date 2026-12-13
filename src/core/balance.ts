@@ -141,8 +141,8 @@ export const B = {
     /** unused attempts carry over to the next day, up to this many (one day's base): a missed day is not lost */
     carryMax: 3,
     tiers: [
-      { x: 1.5, dew: 5, ticket: 0, goldK: 20 }, { x: 3, dew: 10, ticket: 0, goldK: 40 }, { x: 4.5, dew: 18, ticket: 1, goldK: 80 },
-      { x: 6.5, dew: 28, ticket: 1, goldK: 150 }, { x: 9, dew: 45, ticket: 2, goldK: 300 },
+      { x: 1.5, dew: 5, ticket: 0, goldK: 40 }, { x: 3, dew: 10, ticket: 0, goldK: 80 }, { x: 4.5, dew: 18, ticket: 1, goldK: 160 },
+      { x: 6.5, dew: 28, ticket: 1, goldK: 300 }, { x: 9, dew: 45, ticket: 2, goldK: 600 },
     ],
   },
   /** 商店: gold sink with daily limits; prices scale in minutes of idle gold income so they stay relevant at every stage. */
@@ -157,8 +157,8 @@ export const B = {
     minStage: 12, waves: 5, limit: 120, historyMax: 8,
     strength: [0.75, 0.85, 0.95, 1.05, 1.15],
     tiers: [
-      { score: 1000, dew: 30, ticket: 0, goldK: 40 }, { score: 2500, dew: 60, ticket: 1, goldK: 80 }, { score: 4000, dew: 100, ticket: 2, goldK: 150 },
-      { score: 5000, dew: 150, ticket: 3, goldK: 250 }, { score: 5600, dew: 220, ticket: 5, goldK: 400 },
+      { score: 1000, dew: 30, ticket: 0, goldK: 240 }, { score: 2500, dew: 60, ticket: 1, goldK: 480 }, { score: 4000, dew: 100, ticket: 2, goldK: 900 },
+      { score: 5000, dew: 150, ticket: 3, goldK: 1500 }, { score: 5600, dew: 220, ticket: 5, goldK: 2400 },
     ],
   },
   tower: { baseStage: 6, stagePerFloor: 2.2, strength: 1.1, limit: 45, bossLimit: 60, bossEvery: 10 },
@@ -173,6 +173,8 @@ export const B = {
   dungeonMainMinutes: 30, dungeonSideMinutes: 5,
   /** a free first clear of a new floor pays this share of a run (at least 1 of each item), so pushing is a bonus and the daily tries stay the income */
   dungeonFirstClearShare: 1 / 3,
+  /** once a dungeon's last floor is cleared, that floor is priced at this share of the player's best stage so it keeps up with progress */
+  dungeonTopPriceShare: 0.85,
   arena: {
     ticketsPerDay: 3, startRating: 1000, k: 28, limit: 60,
     /** unused tickets carry over to the next day, up to this many */

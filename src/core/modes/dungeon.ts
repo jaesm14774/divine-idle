@@ -1,6 +1,7 @@
 // 副本 — four resource dungeons (gold, dew, gear, tickets): pushing a new floor is free, farming a cleared floor (fight or sweep) uses one of the daily entries.
 import { B } from "../balance";
 import { fmtNum } from "../fmt";
+import { incomeMult } from "../formulas";
 import { addGear, rollGear } from "../game";
 import type { Rng } from "../rng";
 import type { GameState } from "../types";
@@ -25,14 +26,19 @@ export const unlockedLevel = (s: GameState, id: string) => Math.min(B.dungeonLev
 export const idleGoldPerMin = (eq: number) => B.goldPerKill(eq) * B.killsPerSec * 60;
 export const idleDewPerMin = (eq: number) => B.offlineDewPerHour(eq) / 60;
 
-/** what level `level` of dungeon `id` pays */
-export function dungeonReward(id: string, level: number): { gold: number; dew: number; ticket: number; gear: number } {
-  const eq = dungeonStageEq(level);
+/** the stage a floor is priced at: its own, except the last floor, which keeps up with the player's best stage */
+export const dungeonPriceEq = (level: number, s?: GameState) =>
+  s && level >= B.dungeonLevels ? Math.max(dungeonStageEq(level), Math.round(Math.max(1, s.maxCleared) * B.dungeonTopPriceShare)) : dungeonStageEq(level);
+
+/** what level `level` of dungeon `id` pays; with the player's state, their income talents count, as they do for idle income */
+export function dungeonReward(id: string, level: number, s?: GameState): { gold: number; dew: number; ticket: number; gear: number } {
+  const eq = dungeonPriceEq(level, s);
+  const m = s ? incomeMult(s) : { gold: 1, dew: 1 };
   const z = { gold: 0, dew: 0, ticket: 0, gear: 0 };
-  const side = Math.floor(idleGoldPerMin(eq) * B.dungeonSideMinutes);
+  const side = Math.floor(idleGoldPerMin(eq) * B.dungeonSideMinutes * m.gold);
   switch (id) {
-    case "d_gold": z.gold = Math.floor(idleGoldPerMin(eq) * B.dungeonMainMinutes); break;
-    case "d_dew": z.dew = Math.floor(idleDewPerMin(eq) * B.dungeonMainMinutes); break;
+    case "d_gold": z.gold = Math.floor(idleGoldPerMin(eq) * B.dungeonMainMinutes * m.gold); break;
+    case "d_dew": z.dew = Math.floor(idleDewPerMin(eq) * B.dungeonMainMinutes * m.dew); break;
     case "d_gear": z.gear = 2 + Math.floor(level / 8); z.gold = side; break;
     case "d_ticket": z.ticket = 1 + Math.floor(level / 6); z.gold = side; break;
   }
@@ -40,8 +46,8 @@ export function dungeonReward(id: string, level: number): { gold: number; dew: n
 }
 
 /** what the free first clear of a new floor pays: a share of a run, never less than one of each item the run gives */
-export function firstClearReward(id: string, level: number): ReturnType<typeof dungeonReward> {
-  const r = dungeonReward(id, level);
+export function firstClearReward(id: string, level: number, s?: GameState): ReturnType<typeof dungeonReward> {
+  const r = dungeonReward(id, level, s);
   const cut = (n: number) => (n > 0 ? Math.max(1, Math.floor(n * B.dungeonFirstClearShare)) : 0);
   return { gold: cut(r.gold), dew: cut(r.dew), ticket: cut(r.ticket), gear: cut(r.gear) };
 }
@@ -50,7 +56,7 @@ export function firstClearReward(id: string, level: number): ReturnType<typeof d
 export const isNewFloor = (s: GameState, id: string, level: number) => level > (s.dungeon.cleared[id] ?? 0);
 
 function pay(s: GameState, id: string, level: number, rng: Rng, first = false): string[] {
-  const r = first ? firstClearReward(id, level) : dungeonReward(id, level);
+  const r = first ? firstClearReward(id, level, s) : dungeonReward(id, level, s);
   s.gold += r.gold; s.dew += r.dew; s.ticket += r.ticket;
   const lines: string[] = [];
   if (r.gold) lines.push(`靈石 +${fmtNum(r.gold)}`);

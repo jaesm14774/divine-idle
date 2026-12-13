@@ -5,6 +5,8 @@
 import { B } from "../balance";
 import type { Battle, DuelRules, FoeSpec, RunBonus } from "../battle";
 import { chapterOf } from "../data";
+import { fmtNum } from "../fmt";
+import { incomeMult } from "../formulas";
 import type { Mods } from "../formation";
 import { dayKey } from "../game";
 import type { GameState } from "../types";
@@ -77,7 +79,8 @@ export function scoreOf(won: boolean, b: Battle | undefined): number {
 
 export const weeklyTierReward = (s: GameState, i: number) => {
   const t = W.tiers[i] as { score: number; dew: number; ticket: number; goldK: number };
-  return { dew: t.dew, ticket: t.ticket, gold: Math.floor(B.goldPerKill(weeklyStageEq(s)) * t.goldK) };
+  const m = incomeMult(s);
+  return { dew: Math.floor(t.dew * m.dew), ticket: t.ticket, gold: Math.floor(B.goldPerKill(weeklyStageEq(s)) * t.goldK * m.gold) };
 };
 export const weeklyReady = (s: GameState, now: number): number[] => {
   weeklyRoll(s, now);
@@ -129,7 +132,7 @@ export function claimWeeklyTier(s: GameState, now: number, i: number): WkResult 
   s.weekly.claimed.push(i);
   const r = weeklyTierReward(s, i);
   s.dew += r.dew; s.ticket += r.ticket; s.gold += r.gold;
-  return { ok: true, lines: [`第 ${i + 1} 階：仙露 +${r.dew}${r.ticket ? `　天命符 +${r.ticket}` : ""}　靈石 +${r.gold}`] };
+  return { ok: true, lines: [`第 ${i + 1} 階：仙露 +${fmtNum(r.dew)}${r.ticket ? `　天命符 +${r.ticket}` : ""}　靈石 +${fmtNum(r.gold)}`] };
 }
 export function claimWeeklyAll(s: GameState, now: number): WkResult {
   const lines: string[] = [];

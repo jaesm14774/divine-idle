@@ -1,6 +1,8 @@
 // 試煉之塔 — endless floors, one fight per floor, 45 s limit (60 s on boss floors).
 // Floors are deterministic (own RNG per floor) so a retry fights the same enemies.
 import { B } from "../balance";
+import { fmtNum } from "../fmt";
+import { incomeMult } from "../formulas";
 import { addGear, rollGear } from "../game";
 import type { Rng } from "../rng";
 import type { GameState } from "../types";
@@ -20,13 +22,14 @@ export const towerTheme = (floor: number): Theme => TOWER_THEMES[(Math.max(1, fl
 
 export const isTowerBoss = (floor: number) => floor % B.tower.bossEvery === 0;
 
-export function towerReward(floor: number): { dew: number; ticket: number; gold: number; gear: boolean } {
+export function towerReward(floor: number, s?: GameState): { dew: number; ticket: number; gold: number; gear: boolean } {
   const eq = towerStageEq(floor);
   const boss = isTowerBoss(floor);
+  const m = s ? incomeMult(s) : { gold: 1, dew: 1 };
   return {
-    dew: Math.floor((4 + floor * 0.8) * (boss ? 2 : 1)),
+    dew: Math.floor((4 + floor * 0.8) * (boss ? 2 : 1) * m.dew),
     ticket: floor % 5 === 0 ? (boss ? 2 : 1) : 0,
-    gold: Math.floor(B.goldPerKill(eq) * (boss ? 60 : 25)),
+    gold: Math.floor(B.goldPerKill(eq) * (boss ? 60 : 25) * m.gold),
     gear: boss,
   };
 }
@@ -48,9 +51,9 @@ export function prepareTower(s: GameState, floor: number, rng: Rng): MResult<Cha
       if (!won) return { won, title: `第 ${floor} 層挑戰失敗`, lines: ["強化隊伍、升星或換法器後再來。每層可無限重試。"] };
       if (floor <= s.tower.best) return { won, title: `第 ${floor} 層通關`, lines: ["已通關過的樓層沒有獎勵。"] };
       s.tower.best = floor;
-      const r = towerReward(floor);
+      const r = towerReward(floor, s);
       s.dew += r.dew; s.ticket += r.ticket; s.gold += r.gold;
-      const lines = [`仙露 +${r.dew}`, `靈石 +${r.gold}`];
+      const lines = [`仙露 +${fmtNum(r.dew)}`, `靈石 +${fmtNum(r.gold)}`];
       if (r.ticket) lines.push(`天命符 +${r.ticket}`);
       if (r.gear) { const g = rollGear(s, towerStageEq(floor), rng); addGear(s, g); lines.push("獲得法器 ×1"); }
       return { won, title: `第 ${floor} 層首次通關`, lines };

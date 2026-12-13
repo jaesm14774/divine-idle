@@ -183,6 +183,11 @@ export function goldPerKill(state: GameState, stage: number): number {
   return Math.floor(B.goldPerKill(stage) * (1 + talentValue(state, "gold_pct")));
 }
 
+/** what the player's own income talents (道果之力 included) multiply gold and dew by: side modes price their payouts with it so late-game rewards keep up with idle income */
+export function incomeMult(state: GameState): { gold: number; dew: number } {
+  return { gold: 1 + talentValue(state, "gold_pct"), dew: 1 + talentValue(state, "dew_pct") };
+}
+
 /** closed-form idle income per hour at a farmed stage (per-hour = kills/hour * reward) */
 export function idleRatePerHour(state: GameState, stage: number) {
   const killsPerHour = B.killsPerSec * 3600;

@@ -31,7 +31,7 @@ const SUBS: [Sub, string][] = [["rift", "秘境"], ["tower", "試煉之塔"], ["
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (n: number) => (n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "K" : String(Math.floor(n)));
 const rewardText = (r: { gold?: number; dew?: number; ticket?: number; gear?: number }) =>
-  [r.gold ? `靈石 ${fmt(r.gold)}` : "", r.dew ? `仙露 ${r.dew}` : "", r.ticket ? `天命符 ${r.ticket}` : "", r.gear ? `法器 ×${r.gear}` : ""].filter(Boolean).join("　");
+  [r.gold ? `靈石 ${fmt(r.gold)}` : "", r.dew ? `仙露 ${fmt(r.dew)}` : "", r.ticket ? `天命符 ${r.ticket}` : "", r.gear ? `法器 ×${r.gear}` : ""].filter(Boolean).join("　");
 
 /** a theme's name, tip and the traits it brings at this strength (the fight spawns exactly this) */
 function themeBox(t: Theme, stageEq: number): string {
@@ -141,7 +141,7 @@ function tower(se: Session, ps: PanelState): string {
   const s = se.state;
   const next = s.tower.best + 1;
   const sel = Math.min(Math.max(1, ps.towerSel || next), next);
-  const r = towerReward(sel);
+  const r = towerReward(sel, s);
   const first = sel > s.tower.best;
   const rows: string[] = [];
   for (let f = next; f >= Math.max(1, next - 4); f--) {
@@ -167,12 +167,12 @@ function dungeons(se: Session, ps: PanelState): string {
     const sel = Math.min(Math.max(1, ps.dgSel[d.id] ?? un), un);
     const left = entriesLeft(s, d.id);
     const cleared = s.dungeon.cleared[d.id] ?? 0;
-    const r = dungeonReward(d.id, sel);
+    const r = dungeonReward(d.id, sel, s);
     const fresh = isNewFloor(s, d.id, sel);
     return `<div class="card"><h3>${esc(d.name)} <span class="meta">${esc(d.sub)}</span></h3>
       <div class="meta">今日次數 ${left}/${B.dungeonEntriesPerDay}　最高通關 ${cleared}/${B.dungeonLevels} 層</div>
       <div class="row2"><button class="small" data-act="dgstep" data-id="${d.id}:-1">◀</button><b>第 ${sel} 層${sel % 5 === 0 ? "（Boss）" : ""}</b><button class="small" data-act="dgstep" data-id="${d.id}:1">▶</button></div>
-      <div class="meta">${fresh ? `首通獎勵：${rewardText(firstClearReward(d.id, sel))}（之後每次 ${rewardText(r)}）` : `獎勵：${rewardText(r)}`}</div>
+      <div class="meta">${fresh ? `首通獎勵：${rewardText(firstClearReward(d.id, sel, s))}（之後每次 ${rewardText(r)}）` : `獎勵：${rewardText(r)}`}</div>
       <details><summary>本層怪物與破解法</summary>${themeBox(dungeonTheme(d.id), dungeonStageEq(sel))}</details>
       <div class="bar"><button class="primary grow" data-act="dggo" data-id="${d.id}:${sel}" ${!fresh && left <= 0 ? "disabled" : ""}>${fresh ? "挑戰新層（不扣次數）" : "挑戰（扣 1 次）"}</button>
         <button class="gold" data-act="dgsweep" data-id="${d.id}" ${left <= 0 || cleared < 1 ? "disabled" : ""}>${cleared >= 1 ? `掃蕩第 ${cleared} 層` : "通關後可掃蕩"}</button></div></div>`;

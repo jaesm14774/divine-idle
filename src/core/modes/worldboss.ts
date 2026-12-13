@@ -4,7 +4,8 @@ import { Battle } from "../battle";
 import { extraBought, perks } from "../vip";
 import { B } from "../balance";
 import { CHAPTERS, enemyById } from "../data";
-import { enemyStats } from "../formulas";
+import { enemyStats, incomeMult } from "../formulas";
+import { fmtNum } from "../fmt";
 import type { Rng } from "../rng";
 import { dayKey } from "../game";
 import type { GameState } from "../types";
@@ -44,7 +45,8 @@ export const wbReady = (s: GameState, now: number): number[] => {
 };
 export const wbTierReward = (s: GameState, i: number) => {
   const t = W.tiers[i] as { dew: number; ticket: number; goldK: number };
-  return { dew: t.dew, ticket: t.ticket, gold: Math.floor(B.goldPerKill(wbStageEq(s)) * t.goldK) };
+  const m = incomeMult(s);
+  return { dew: Math.floor(t.dew * m.dew), ticket: t.ticket, gold: Math.floor(B.goldPerKill(wbStageEq(s)) * t.goldK * m.gold) };
 };
 
 export function prepareWorldBoss(s: GameState, now: number, _rng: Rng): MResult<Challenge> {
@@ -86,7 +88,7 @@ export function claimWbTier(s: GameState, now: number, i: number): WbResult {
   s.worldBoss.claimed.push(i);
   const r = wbTierReward(s, i);
   s.dew += r.dew; s.ticket += r.ticket; s.gold += r.gold;
-  return { ok: true, lines: [`第 ${i + 1} 階：仙露 +${r.dew}${r.ticket ? `　天命符 +${r.ticket}` : ""}　靈石 +${r.gold}`] };
+  return { ok: true, lines: [`第 ${i + 1} 階：仙露 +${fmtNum(r.dew)}${r.ticket ? `　天命符 +${r.ticket}` : ""}　靈石 +${fmtNum(r.gold)}`] };
 }
 export function claimWbAll(s: GameState, now: number): WbResult {
   const lines: string[] = [];
