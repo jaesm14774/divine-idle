@@ -59,6 +59,11 @@ export interface BEvent { t: number; kind: BKind; src?: number; dst?: number; am
 export type BResult = "ongoing" | "win" | "lose";
 
 /** one enemy-side unit of a challenge battle (tower floor, dungeon, arena opponent) */
+/** when a monster's signature move first comes up after its wave spawns: 1 s for the first monster, then every 0.6 s down the
+ *  line, never later than the old 60% of its cooldown. It used to be cd × 0.6 (5–8 s) and late waves die in 3–4 s, so moves,
+ *  charge telegraphs and interrupts almost never happened after mid-game (playtest round 4: 0 per fight at stages 243–307). */
+export const firstMoveAt = (cd: number, slot: number): number => Math.min(cd * 0.6, 1 + 0.6 * Math.max(0, slot));
+
 export interface FoeSpec {
   defId: string; name: string; faction: Faction; arch: Arch | "hero"; role: string; stats: UnitStats;
   /** asset folder of the sprite: enemies for monsters, heroes for rival heroes */
@@ -265,7 +270,7 @@ export class Battle {
       uid: this.nextUid++, side: "enemy" as const, defId: f.defId, name: f.name, faction: f.faction, slot, depth: 0, lane: 1,
       stats: { ...f.stats }, hp: f.stats.hp, maxHp: f.stats.hp, shields: [], buffs: [], dots: [], stunUntil: 0, tauntUntil: 0,
       nextAct: this.t + attackInterval(f.stats.spd) * (this.even ? 0.3 + 0.12 * (slot + 1) : 0.5 + 0.15 * (slot + 1)),
-      skill: f.skill ? { def: f.skill.def, cdUntil: this.t + (f.skill.def.cd ?? 9) * (this.even ? 0.5 : 0.6), mult: f.skill.mult } : null,
+      skill: f.skill ? { def: f.skill.def, cdUntil: this.t + (this.even ? (f.skill.def.cd ?? 9) * 0.5 : firstMoveAt(f.skill.def.cd ?? 9, slot)), mult: f.skill.mult } : null,
       alive: true, arch: f.arch, role: f.role, heroImg: f.img,
     }));
     for (const e of this.enemies) this.armTrait(e);
@@ -318,7 +323,7 @@ export class Battle {
         uid: this.nextUid++, side: "enemy", defId: id, name: def.name, faction: def.faction, slot: slot++, depth: 0, lane: 1,
         stats, hp: stats.hp, maxHp: stats.hp, shields: [], buffs: [], dots: [], stunUntil: 0, tauntUntil: 0,
         nextAct: this.t + attackInterval(stats.spd) * (0.5 + 0.15 * slot),
-        skill: eskill ? { def: eskill.def, cdUntil: this.t + (eskill.def.cd ?? 9) * 0.6, mult: eskill.mult } : null,
+        skill: eskill ? { def: eskill.def, cdUntil: this.t + firstMoveAt(eskill.def.cd ?? 9, slot - 1), mult: eskill.mult } : null,
         alive: true, arch: def.arch, role: def.arch,
       };
     };
