@@ -44,7 +44,13 @@ function soloScore(s: GameState, id: string): number {
 
 /** the best five of the owned gods, seated for the current formation */
 export function bestTeam(s: GameState, opts: { sim?: boolean } = {}): Team {
-  const owned = Object.keys(s.heroes).filter((id) => heroById.has(id));
+  const all = Object.keys(s.heroes).filter((id) => heroById.has(id));
+  // a god far below the team's level (a fresh SSR at Lv1) only looks good on paper or on a lucky seed: leave it out until it is raised
+  const lv = (id: string) => s.heroes[id]?.level ?? 1;
+  const top5 = all.map(lv).sort((a, b) => b - a).slice(0, 5);
+  const floor = 0.6 * top5.reduce((a, b) => a + b, 0) / Math.max(1, top5.length);
+  const fit = all.filter((id) => lv(id) >= floor);
+  const owned = fit.length >= 5 ? fit : all;
   const solo = new Map(owned.map((id) => [id, soloScore(s, id)]));
   const byRole = (r: Role) => owned.filter((id) => roleOf(id) === r).sort((a, b) => solo.get(b)! - solo.get(a)! || a.localeCompare(b));
   // the candidates: the top few of each role, so a strong pair or resonance partner can still be tried
@@ -68,11 +74,21 @@ export function bestTeam(s: GameState, opts: { sim?: boolean } = {}): Team {
   }
   const f = formationById.get(s.formation) ?? formationById.get(DEFAULT_FORMATION)!;
   const seat = (x: Team) => arrange(x, f, roleOf);
-  if (opts.sim !== false && owned.length > 5) team = refineBySim(s, team.map((x) => x), owned, solo, seat);
+  if (opts.sim !== false && owned.length > 5) {
+    team = refineBySim(s, team.map((x) => x), owned, solo, seat);
+    // the last word goes to more fights: if today's line-up does at least as well on the wall stage, keep its gods
+    const cur = s.team.filter(Boolean) as string[];
+    if (cur.length === 5 && [...cur].sort().join("|") !== (team.filter(Boolean) as string[]).sort().join("|")) {
+      const stage = Math.max(1, s.maxCleared + 1);
+      if (trialScore(s, seat(s.team), stage, CHECK_SEEDS) >= trialScore(s, seat(team), stage, CHECK_SEEDS)) team = [...s.team];
+    }
+  }
   return seat(team);
 }
 
 const SIM_SEEDS = [11, 23, 37];
+/** the final check against the line-up already fielded */
+const CHECK_SEEDS = [11, 23, 37, 41, 53, 67, 71, 89];
 /** how well a line-up does on the wall stage: wins first, then HP left, then speed */
 export function trialScore(s: GameState, team: Team, stage: number, seeds = SIM_SEEDS): number {
   const c = structuredClone(s) as GameState;

@@ -28,7 +28,7 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
-import { applyBestTeam, newHeroForTeam } from "../core/autoteam";
+import { applyBestTeam, previewBestTeam } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
 import { TAB_UNLOCK, lockReason, nextUnlock, tabUnlocked } from "../core/unlocks";
@@ -1090,9 +1090,12 @@ export class App {
   /** after a summon: if the best line-up would field a god just drawn, offer to put them in */
   private pullPrompt(list: PullResult[]): string {
     const fresh = [...new Set(list.filter((p) => p.isNew).map((p) => p.heroId))];
-    const id = fresh.length ? newHeroForTeam(this.se.state, fresh) : null;
-    if (!id) return "";
-    return `<div class="pull-hint">✦ ${esc(heroById.get(id)!.name)}能讓隊伍更強<button class="gold small" data-act="bestteam">換上新神明</button></div>`;
+    if (!fresh.length) return "";
+    const c = previewBestTeam(this.se.state);
+    if (!c.added.some((id) => fresh.includes(id))) return "";
+    // name every god the button swaps, not only the new one
+    const nm = (ids: string[]) => ids.map((id) => heroById.get(id)?.name ?? id).join("、");
+    return `<div class="pull-hint">✦ 最佳陣容會換上 ${esc(nm(c.added))}${c.removed.length ? `，換下 ${esc(nm(c.removed))}` : ""}<button class="gold small" data-act="bestteam">換上</button></div>`;
   }
 
   // ---------------------------------------------------------------- modals
