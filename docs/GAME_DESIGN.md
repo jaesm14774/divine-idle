@@ -415,6 +415,7 @@
   - Canvas 2D（`engine.ts` + `recipes.ts` + `recipes-x.ts`）：通用普攻、命中、狀態特效，以及全部 36 位神明的專屬技能配方（`recipes-x.ts` 是 20 位跨界神明）。
   - Three.js WebGL HDR Bloom（`vfx3d.ts` + `recipes3d.ts` + `spectacles3d.ts`）：原始 16 位神明的 3D 版本，以及 20 位跨界神明的 3D 奇觀（如悟空金箍棒、宙斯雷霆之矛、奧丁世界樹；觀音與地藏共用佛掌、閻羅與刑天共用黑洞）。無 WebGL 時改用 2D 配方；特效預覽頁加 `?fx2d=1` 可強制看 2D 版。
   - 無 WebGL 環境（例如 Vitest）時 3D 層為安全 no-op。
+- **神器降臨**（`src/ui/vfx/cinema3d.ts`）：我方神通發動時，依陣營從天而降一件 3D 神器（天界天罰神劍、梵境金剛法輪、玄門八卦太極盤、幽冥引魂古鐘、妖魔妖月彎刃），落地震出衝擊波後懸浮發光再升空消散。神器是真正打光的金屬模型（PMREM 環境反射＋暖色主光＋陣營色輪廓光），和其他能量特效的質感不同。模型在 3D 層載好約 2.5 秒後於背景下載（共約 0.85 MB，離線快取會保存），還沒下載完的那次神通照常播放、只是少了神器。
 - **特效實驗室**：`/?fxlab` 可檢視並測試所有技能與奧義特效，`/?fxlab&sheet=1` 為接觸表。
 
 ### 7.3 美術素材現況
@@ -424,6 +425,7 @@
 - **離線快取**：`npm run build` 時 `scripts/sw-plugin.mjs` 產生 `dist/sw.js`。第一次開遊戲先存好頁面與程式；立繪、背景看過一次就留著，之後沒網路也能開。程式或任何一張圖換了，快取名稱會跟著換，舊的自動清掉，不會卡在舊圖。開發模式（`npm run dev`）不註冊。
 - **36 位神明立繪**：全部統一為同一套 Q 版風格（見 §7.4），去背全身、腳底對齊，高 640 px、寬依角色而定（約 330～490 px）。
 - **多姿勢**：`poses.json` 實裝 `h_yunjie`、`h_puti`（素材在 `public/assets/heroes/poses/`，512×512）。目前四個姿勢由新立繪衍生：idle 原圖、attack 前傾、cast 金光外暈、hurt 後仰加紅調；之後若要手繪專屬動作，直接覆蓋同名 PNG 即可。
+- **3D 神器模型**：`public/assets/models/artifact_<陣營>.glb`，由 `scripts/blender/artifacts.py` 用程式在 Blender 裡建模並匯出（不用外部素材）。要改造型就改腳本後執行 `blender -b --factory-startup -P scripts/blender/artifacts.py -- --out public/assets/models`，加 `--preview 資料夾` 會另外輸出 Cycles 預覽圖。`tests/artifacts.test.ts` 檢查五個檔案都在、是合法 glTF 且各小於 400 KB。
 - 替換立繪時需同步更新 `manifest.json`，並執行 `npm run check:assets`。
 
 ### 7.4 神明立繪風格規範

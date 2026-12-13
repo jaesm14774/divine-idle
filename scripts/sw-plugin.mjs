@@ -1,7 +1,7 @@
 // Build step: writes dist/sw.js, a small service worker that lets the game open offline and skip re-downloading on a
 // second visit. It runs after webp-assets (order "post", sequential), so it sees the final file names.
 //  - the app shell (index.html, the hashed JS / CSS chunks, the web manifest) is cached on install;
-//  - game art is cached the first time it is shown, in a cache named after a hash of all art, so a new batch of art
+//  - game art (and the glTF artifact models) is cached the first time it is shown, in a cache named after a hash of all art, so a new batch of art
 //    (e.g. new hero portraits) gets a fresh cache on the next deploy and the old pictures are dropped;
 //  - page loads go to the network first, so a new version shows up on the next visit; offline they use the cache;
 //  - Google Fonts are cached once fetched.
@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
-const IMG = /\.(webp|png|jpe?g|gif|svg)$/i;
+const IMG = /\.(webp|png|jpe?g|gif|svg|glb)$/i; // pictures and 3D models (public/assets/models)
 
 /** the service worker source for a built site: `files` are paths relative to the site root, `read` returns their bytes */
 export function serviceWorker(files, read) {

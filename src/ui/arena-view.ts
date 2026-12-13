@@ -160,6 +160,8 @@ export class ArenaView {
     this.rw = -1; // attach both to the canvases on the next resize
     if (this.inner.isConnected) this.resize();
     for (const [uid, spec] of offLive.units) if (this.els.has(uid)) live.ensureUnit(spec);
+    // the 神器降臨 models (about 0.85 MB) load in the background a little after the battle is up
+    window.setTimeout(() => m.preloadArtifacts(), 2500);
   }
 
   /** true while the finished battle is still being shown (its last hit is landing) and the next one is already live */
@@ -521,6 +523,7 @@ export class ArenaView {
     const hPts = healers.map((u) => this.center(u.uid)).filter((p): p is Pt => !!p);
     if (this.vfx3d.ready) {
       this.m3!.ultFx3D(this.vfx3d as Vfx3D, fac, tPts, hPts, this.cw || 800, this.ch || 480);
+      if (ally) this.m3!.artifactDescent(this.vfx3d as Vfx3D, fac, tPts, this.cw || 800, this.ch || 480);
     } else {
       ultFx(this.vfx, fac, tPts, hPts, this.cw || 800, this.ch || 480);
       const rampOf = FPAL[fac] ?? FPAL.tian;

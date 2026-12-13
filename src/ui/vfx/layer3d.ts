@@ -4,3 +4,4 @@
 export { Vfx3D } from "./vfx3d";
 export { LiveSpriteStage } from "./live-sprite";
 export * from "./recipes3d";
+export { artifactDescent, preloadArtifacts, artifactReady } from "./cinema3d";
