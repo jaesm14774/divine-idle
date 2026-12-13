@@ -472,7 +472,7 @@ export class Battle {
   /** how much it pays to kill this enemy first: a charging skill, then the support traits, then casters */
   private threat(f: Unit): number {
     if (f.windup) return 100;
-    const byTrait: Partial<Record<TraitId, number>> = { mend: 90, gaze: 85, guard: 80, silence: 75, curse: 70, devour: 65 };
+    const byTrait: Partial<Record<TraitId, number>> = { mend: 90, gaze: 85, silence: 75, curse: 70, devour: 65, guard: 30 };
     if (f.trait && (byTrait[f.trait] ?? 0) > 0) return byTrait[f.trait] as number;
     return f.arch === "caster" ? 40 : 0;
   }

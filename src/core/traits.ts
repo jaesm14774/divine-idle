@@ -21,7 +21,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   dodge: { id: "dodge", name: "飄忽", desc: "有 35% 閃開單體攻擊；範圍技能與灼燒一定命中。", counter: "用範圍技能與灼燒；把單體輸出留給別的怪。" },
   revive: { id: "revive", name: "屍變", desc: "第一次倒下後 2 秒起身，帶著 40% 生命。被灼燒打死就不會起身。", counter: "用灼燒補最後一擊，或先去打別的怪、等它起身再一起收。" },
   curse: { id: "curse", name: "咒羽", desc: "每 7 秒讓攻擊最高的神明攻擊 −20%，持續 6 秒。", counter: "帶淨化解咒，或先殺墮羽侍。" },
-  guard: { id: "guard", name: "守護", desc: "它活著時，其他怪受到的傷害 −30%；它站在後排。", counter: "先打穿後排殺石魔（「後排優先」戰術），其餘怪就變脆了。" },
+  guard: { id: "guard", name: "守護", desc: "它活著時，其他怪受到的傷害 −30%；它站在後排。", counter: "石魔很耐打，追著它打不划算：用「威脅優先」戰術先清會作怪的妖物，石魔留到最後。" },
   split: { id: "split", name: "分裂", desc: "倒下時分裂成兩團小雲霧（35% 生命）。", counter: "用範圍技能，或把它留到最後一個殺。" },
   devour: { id: "devour", name: "吞噬", desc: "場上每有一隻怪倒下，自己攻擊 +15%（最多疊 5 次）。", counter: "先殺混沌影，別讓它越吃越強。" },
   frenzy: { id: "frenzy", name: "狂怒", desc: "血量低於 40% 時，攻擊 +50%、速度 +30%。", counter: "用眩暈壓制，或一口氣爆發把它打穿；開盾撐過狂怒期。" },

@@ -83,6 +83,7 @@ export function rankUpHero(s: GameState, id: string): Result<number> {
   const cost = B.rankCostDew(h.rank);
   if (s.dew < cost) return fail("仙露不足");
   s.dew -= cost; h.rank++;
+  track(s, "levelup", 1);
   return ok(h.rank);
 }
 
@@ -93,6 +94,7 @@ export function starUpHero(s: GameState, id: string): Result<number> {
   const need = B.starShards[h.star] as number;
   if (h.shards < need) return fail("魂魄碎片不足");
   h.shards -= need; h.star++;
+  track(s, "levelup", 1);
   return ok(h.star);
 }
 
@@ -119,6 +121,7 @@ export function refineShards(s: GameState, id: string): Result<number> {
   if (s.dew < c.dew) return fail(`仙露不足（需 ${c.dew}）`);
   s.dew -= c.dew; h.shards += c.shards;
   while (starUpHero(s, id).ok) {/* a full bar stars up at once, so the next press shows the next star's price */}
+  track(s, "levelup", 1);
   return ok(c.shards);
 }
 
@@ -246,6 +249,7 @@ export function upgradeGear(s: GameState, uid: number): Result<number> {
   const cost = B.gearLevelCost(g.tier, g.level);
   if (s.gold < cost) return fail("靈石不足");
   s.gold -= cost; g.level++;
+  track(s, "levelup", 1);
   return ok(g.level);
 }
 
@@ -309,6 +313,27 @@ export function autoEquip(s: GameState): number {
   return n;
 }
 
+/** the gear a would-be line-up wears once fielded: each god keeps what it wears, and every empty slot takes the best item (tier, then
+ *  level) that no one in the line-up wears (a leaver's or a bench god's, or a spare). Used to rate gods who are not fielded yet
+ *  (a fresh SSR wears nothing, so it lost to any geared R god: playtest round 6) and by applyPlan, so the gear moves with the plan. */
+export function teamGear(s: GameState, team: (string | null)[]): GameState["equipped"] {
+  const on = team.filter((x): x is string => !!x);
+  const next: GameState["equipped"] = {};
+  for (const [hid, m] of Object.entries(s.equipped)) next[hid] = { ...m };
+  const held = (uid: number) => on.some((id) => Object.values(next[id] ?? {}).includes(uid));
+  for (const slot of GEAR.slots) {
+    const spare = s.gear.filter((g) => g.slot === slot && !held(g.uid)).sort((a, b) => b.tier - a.tier || b.level - a.level || a.uid - b.uid);
+    for (const id of on) {
+      if (next[id]?.[slot] !== undefined) continue;
+      const it = spare.shift();
+      if (!it) break;
+      for (const m of Object.values(next)) if (m[slot] === it.uid) delete m[slot];
+      (next[id] ??= {})[slot] = it.uid;
+    }
+  }
+  return next;
+}
+
 // ---------------- pets / mounts ----------------
 export function syncUnlocks(s: GameState): string[] {
   const got: string[] = [];
@@ -323,6 +348,7 @@ export function levelUpPet(s: GameState, id: string): Result<number> {
   const cost = B.petLevelCostDew(p.level);
   if (s.dew < cost) return fail("仙露不足");
   s.dew -= cost; p.level++;
+  track(s, "levelup", 1);
   return ok(p.level);
 }
 export function setActivePet(s: GameState, id: string): Result<null> {
@@ -337,6 +363,7 @@ export function levelUpMount(s: GameState, id: string): Result<number> {
   const cost = B.mountLevelCostDew(m.level);
   if (s.dew < cost) return fail("仙露不足");
   s.dew -= cost; m.level++;
+  track(s, "levelup", 1);
   return ok(m.level);
 }
 
@@ -381,6 +408,7 @@ export function buyTalent(s: GameState, id: string): Result<number> {
   const cost = B.talentCost(lv);
   if (s.dao < cost) return fail("道果不足");
   s.dao -= cost; s.prestige.daoSpent += cost; s.prestige.talents[id] = lv + 1;
+  track(s, "levelup", 1);
   return ok(lv + 1);
 }
 
