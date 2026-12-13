@@ -238,7 +238,7 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
   s.quick.used = Math.max(0, num(s.quick.used, 0)); s.quick.lastAt = Math.min(num(s.quick.lastAt, -1e15), now);
   // currencies and prestige numbers feed straight into stats: keep them finite and bounded
   const cap = (n: number) => Math.min(Math.max(0, num(Number(n), 0)), 1e12);
-  s.dao = cap(s.dao); s.prestige.daoSpent = cap(s.prestige.daoSpent); s.prestige.count = cap(s.prestige.count);
+  s.dao = cap(s.dao); s.prestige.daoSpent = cap(s.prestige.daoSpent); s.prestige.incense = Math.min(10_000, Math.floor(Math.max(0, num(s.prestige.incense, 0)))); s.prestige.count = cap(s.prestige.count);
   // the rebirth record: saves from before it get the stage whose record is worth all the 道果 they ever earned
   const best = Number(((obj as Record<string, unknown>).prestige as { best?: unknown } | undefined)?.best); // the raw save: the merged defaults hold best 0
   if (Number.isFinite(best) && best >= 0) s.prestige.best = Math.min(1e6, Math.floor(best));

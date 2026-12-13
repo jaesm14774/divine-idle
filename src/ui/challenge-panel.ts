@@ -7,7 +7,7 @@ import type { Session } from "../core/session";
 import { themeTraitIds, type Challenge, type MResult, type Theme } from "../core/modes/common";
 import { TRAITS, TRAIT_OF } from "../core/traits";
 import { arenaFoes, claimArenaChest, expectedWin, prepareArena, refreshFoes, ticketsLeft, ticketsMax, tierOf } from "../core/modes/arena";
-import { claimMilestone, claimSignin, claimTask, nextSignDay, points, signedToday } from "../core/modes/daily";
+import { claimMilestone, claimSignin, claimTask, nextSignDay, points, scaledReward, signedToday } from "../core/modes/daily";
 import { dungeonReward, dungeonStageEq, dungeonTheme, entriesLeft, firstClearReward, isNewFloor, prepareDungeon, sweepDungeon, unlockedLevel } from "../core/modes/dungeon";
 import { isTowerBoss, prepareTower, towerReward, towerTheme } from "../core/modes/tower";
 import { towerStageEq } from "../core/modes/common";
@@ -205,11 +205,11 @@ function daily(se: Session, now: number): string {
   const miles = B.daily.milestones.map((m) => {
     const got = s.daily.milestones.includes(m.pts);
     const can = pts >= m.pts && !got;
-    return `<button class="chest ${got ? "got" : can ? "can" : ""}" data-act="mile" data-id="${m.pts}" ${can ? "" : "disabled"}><b>${m.pts}</b><span>${rewardText(m)}</span></button>`;
+    return `<button class="chest ${got ? "got" : can ? "can" : ""}" data-act="mile" data-id="${m.pts}" ${can ? "" : "disabled"}><b>${m.pts}</b><span>${rewardText(scaledReward(s, m))}</span></button>`;
   }).join("");
   const day = nextSignDay(s, now);
   const signed = signedToday(s, now);
-  const days = B.daily.signin.map((r, i) => `<div class="sday ${i + 1 < day || (signed && i + 1 === day) ? "got" : i + 1 === day ? "today" : ""}"><b>第${i + 1}天</b><span>${rewardText(r)}</span></div>`).join("");
+  const days = B.daily.signin.map((r, i) => `<div class="sday ${i + 1 < day || (signed && i + 1 === day) ? "got" : i + 1 === day ? "today" : ""}"><b>第${i + 1}天</b><span>${rewardText(scaledReward(s, r))}</span></div>`).join("");
   return `<div class="card"><h3>每日任務　活躍度 ${pts}/${top}</h3><div class="bar"><button class="gold grow" data-act="dailyall" ${hasDailyClaim(se) || !signedToday(s, now) ? "" : "disabled"}>⚡ 一鍵領取（簽到＋任務＋寶箱）</button></div><div class="pity"><i style="width:${Math.min(100, (pts / top) * 100)}%"></i></div>
     <div class="chests">${miles}</div></div>
     <div class="card"><h3>今日任務</h3>${tasks}</div>

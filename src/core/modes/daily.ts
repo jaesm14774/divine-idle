@@ -6,6 +6,7 @@ import { B } from "../balance";
 import type { GameState } from "../types";
 import { mfail, mok, type MResult } from "./common";
 import { addPassXp, rollPremium } from "../premium";
+import { idleDewPerMin, idleGoldPerMin } from "./dungeon";
 
 const dayOf = (now: number) => Math.floor(now / 86_400_000);
 
@@ -47,17 +48,30 @@ export function claimTask(s: GameState, id: string): MResult<number> {
   return mok(t.pts);
 }
 
+/** 活躍度 and 簽到 rewards grow with progress: each flat amount is also worth some minutes of idle income at the best stage
+ *  (靈石: amount / 200 minutes, 仙露: amount minutes), and the bigger of the two is paid. Flat 3000 靈石 was nothing after
+ *  stage 100 (sixth playtest); now it stays worth about the same share of a day. */
+export function scaledReward(s: GameState, r: { gold: number; dew: number; ticket: number }): { gold: number; dew: number; ticket: number } {
+  const eq = Math.max(1, s.maxCleared);
+  return {
+    gold: r.gold ? Math.max(r.gold, Math.floor(idleGoldPerMin(eq) * r.gold / 200)) : 0,
+    dew: r.dew ? Math.max(r.dew, Math.floor(idleDewPerMin(eq) * r.dew)) : 0,
+    ticket: r.ticket,
+  };
+}
+
 export function claimMilestone(s: GameState, pts: number): MResult<string[]> {
   const m = B.daily.milestones.find((x) => x.pts === pts);
   if (!m) return mfail("沒有這個獎勵");
   if (s.daily.milestones.includes(pts)) return mfail("已領取");
   if (points(s) < pts) return mfail("活躍度不足");
   s.daily.milestones.push(pts);
-  s.gold += m.gold; s.dew += m.dew; s.ticket += m.ticket;
+  const g = scaledReward(s, m);
+  s.gold += g.gold; s.dew += g.dew; s.ticket += g.ticket;
   // 仙玉 trickles in from play too: every activity milestone gives a little
   const jade = Math.round(pts / 5);
   if (s.premium) s.premium.jade += jade;
-  return mok([...rewardLines(m), `仙玉 +${jade}`]);
+  return mok([...rewardLines(g), `仙玉 +${jade}`]);
 }
 
 export const signedToday = (s: GameState, now: number) => s.daily.signin.lastDay === dayOf(now);
@@ -74,7 +88,7 @@ export function claimSignin(s: GameState, now: number): MResult<string[]> {
   const day = nextSignDay(s, now);
   s.daily.signin.streak = s.daily.signin.lastDay === today - 1 ? s.daily.signin.streak + 1 : 1;
   s.daily.signin.lastDay = today;
-  const r = B.daily.signin[day - 1] as { gold: number; dew: number; ticket: number };
+  const r = scaledReward(s, B.daily.signin[day - 1] as { gold: number; dew: number; ticket: number });
   s.gold += r.gold; s.dew += r.dew; s.ticket += r.ticket;
   return mok([`第 ${day} 天簽到`, ...rewardLines(r)]);
 }

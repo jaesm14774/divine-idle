@@ -16,6 +16,10 @@ export const B = {
   rankLevelCap: (rank: number) => 20 + 20 * rank, // ranks 0..9 -> 20..200
   maxRank: 9,
   maxStar: 5,
+  /** 香火: an uncapped late sink for 靈石. Opens after the story (stage 240); each level multiplies every god's attack and HP
+   *  by incenseStep, and costs incenseGrowth times the last. Kept through 輪迴, so spending the gold before a rebirth pays. */
+  incenseUnlock: 240, incenseBase: 1e8, incenseGrowth: 1.1, incenseStep: 1.01,
+  incenseCost(level: number): number { return Math.round(this.incenseBase * Math.pow(this.incenseGrowth, level)); },
   starShards: [10, 20, 40, 80, 160], // shards required for star n -> n+1
   dupShards: { R: 8, SR: 12, SSR: 20 },
   baseCrit: 0.05,

@@ -37,7 +37,7 @@ export function createState(seed: number, now: number): GameState {
     gear: [], equipped: {}, nextGearUid: 1,
     pets: {}, activePet: null, mounts: {},
     gacha: { sinceSSR: 0, sinceSR: 0, total: 0 },
-    prestige: { count: 0, talents: {}, daoSpent: 0, best: 0 },
+    prestige: { count: 0, talents: {}, daoSpent: 0, best: 0, incense: 0 },
     quick: { day: dayKey(now), used: 0, lastAt: -1e15 },
     stats: { kills: 0, bossKills: 0 },
     tower: { best: 0 },
@@ -398,6 +398,18 @@ export function prestige(s: GameState): Result<number> {
   if (s.adventure) s.adventure.buff = null;
   for (const h of Object.values(s.heroes)) { h.level = 1; h.rank = 0; }
   return ok(gain);
+}
+
+export const incenseUnlocked = (s: GameState) => s.maxCleared >= B.incenseUnlock;
+/** 香火: one level for 靈石 (B.incenseCost); no cap */
+export function offerIncense(s: GameState): Result<number> {
+  if (!incenseUnlocked(s)) return fail(`通關第 ${B.incenseUnlock} 關後開放香火`);
+  const lv = s.prestige.incense ?? 0;
+  const cost = B.incenseCost(lv);
+  if (s.gold < cost) return fail("靈石不足");
+  s.gold -= cost; s.prestige.incense = lv + 1;
+  track(s, "levelup", 1);
+  return ok(lv + 1);
 }
 
 export function buyTalent(s: GameState, id: string): Result<number> {
