@@ -108,7 +108,8 @@ export function stageCounters(s: GameState, stage: number): CounterLine[] {
     if (!tools) continue;
     const fits = (id: string) => { const h = heroTools(id); return tools.some((x) => h.has(x)); };
     const have = team.filter(fits).map((id) => heroById.get(id)!.name);
-    const byTactic = tools.includes("back") && s.tactic.focus === "back";
+    // 威脅優先 kills healers and silencers first too (battle.ts threat order), so it counts as handling them, not only 後排
+    const byTactic = tools.includes("back") && (s.tactic.focus === "back" || (s.tactic.focus === "threat" && (t.id === "mend" || t.id === "silence")));
     const bench = have.length || byTactic ? [] : benchIds.filter(fits)
       .sort((a, z) => (s.heroes[z]!.level - s.heroes[a]!.level) || a.localeCompare(z))
       .slice(0, 3).map((id) => heroById.get(id)!.name);

@@ -15,6 +15,7 @@ import type { Session } from "../core/session";
 import { synergies } from "../core/strategy";
 import type { DomainState, Faction, Role, Vein, VeinKind } from "../core/types";
 import { ensureWar, warUnlocked } from "../core/modes/war";
+import { peakUnlocked } from "../core/modes/peak";
 import { defaultWarUi, renderPeak, renderWar, warAct, type WarUiState } from "./war-panel";
 import { art } from "./art";
 import { mmss } from "./panel-badges";
@@ -46,7 +47,9 @@ export function renderStrategy(se: Session, now: number, st: StratState): string
     peak: !!s.peak?.run,
     log: false,
   };
-  const pills = `<div class="pills">${SUBS.map(([k, n]) => `<button class="pill ${st.sub === k ? "on" : ""}" data-act="stsub" data-id="${k}">${n}${dots[k] ? ' <i class="dot"></i>' : ""}</button>`).join("")}</div>`;
+  const open = (k: StratSub) => k === "duel" ? duelUnlocked(s) : k === "war" ? warUnlocked(s) : k === "peak" ? peakUnlocked(s) : true;
+  if (!open(st.sub)) st.sub = "domain";
+  const pills = `<div class="pills">${SUBS.filter(([k]) => open(k)).map(([k, n]) => `<button class="pill ${st.sub === k ? "on" : ""}" data-act="stsub" data-id="${k}">${n}${dots[k] ? ' <i class="dot"></i>' : ""}</button>`).join("")}</div>`;
   const body = st.sub === "duel" ? duel(se, st)
     : st.sub === "war" ? renderWar(se, now, st.war)
     : st.sub === "peak" ? renderPeak(se, st.war)

@@ -1,4 +1,5 @@
 import { waveOf } from "../src/core/encounters";
+import { B } from "../src/core/balance";
 import { describe, expect, it } from "vitest";
 import { Battle, type Unit } from "../src/core/battle";
 import {
@@ -186,7 +187,7 @@ describe("Audit regressions", () => {
 
   it("User whose quick.day is in the future gets today's day and an unlocked quota", () => {
     const base = JSON.parse(JSON.stringify(createState(1, 0)));
-    base.quick = { day: 9e9, used: 0, lastAt: 9e18 }; base.maxCleared = 10;
+    base.quick = { day: 9e9, used: 0, lastAt: 9e18 }; base.maxCleared = B.quickMinStage;
     const store = new MemorySaveStore(); store.data = JSON.stringify(base);
     const now = 3 * DAY + HOUR;
     const se = new Session(store, () => now, 1);

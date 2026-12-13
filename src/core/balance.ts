@@ -67,7 +67,7 @@ export const B = {
   offlineDewPerHour: (n: number) => 60 * (1 + n / 12),
   offlineTicketPerHour: 0.5,
   offlineGearPerHour: 40,
-  quickMinStage: 10, // quick patrol unlocks after stage 10 so early tutorial stages aren't skipped
+  quickMinStage: 20, // quick patrol unlocks after stage 20: two hours of income per tap skipped the first chapter's pacing (seventh playtest)
   quickClaimHours: 2, quickClaimMax: 3, quickClaimCooldownMs: 10_000,
   // ---- gacha (soft pity from 45, hard pity at 60, SR every 10) ----
   gacha: { SSR: 0.03, SR: 0.25, softStart: 45, softStep: 0.06, hardPity: 60, srGuaranteeEvery: 10 },

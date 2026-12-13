@@ -15,6 +15,13 @@ export const TAB_UNLOCK: Record<MainTab, TabUnlock> = {
   archive: { stage: 10, name: "典藏", why: "圖鑑目標可領獎，之後也在這裡輪迴" },
 };
 
+/** sub-pages that wait for the player too (seventh playtest: every pill was open by minute 2, ten things to read at once).
+ *  A hidden page still opens when something points straight at it, so an old link or hint never lands on nothing. */
+export const SUB_UNLOCK: Record<string, number> = {
+  gear: 3, rift: 15,
+};
+export const subUnlocked = (s: GameState, id: string): boolean => s.maxCleared >= (SUB_UNLOCK[id] ?? 0);
+
 /** tabs in the order they open */
 export const UNLOCK_ORDER: MainTab[] = (Object.keys(TAB_UNLOCK) as MainTab[]).sort((a, b) => TAB_UNLOCK[a].stage - TAB_UNLOCK[b].stage);
 
