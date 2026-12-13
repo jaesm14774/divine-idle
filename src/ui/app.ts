@@ -4,9 +4,10 @@ import { SHOP, buy, buyAll, itemPrice, leftToday, shopUnlocked } from "../core/m
 import { CODEX_BONUS_PER, GOALS, claimAllGoals, claimGoal, codexBonus, goalProgress, hasReadyGoal, isClaimed, readyGoals, rewardLine, type Goal } from "../core/codex";
 import type { Battle, BEvent } from "../core/battle";
 import { ArenaView } from "./arena-view";
-import { challengeAct, hasClaimable, renderChallenge, type PanelState } from "./challenge-panel";
-import { JADE_ICON, mallAct, mallDot, renderMall, type MallState } from "./mall-panel";
-import { renderStrategy, strategyAct, stratDot, stratSig, stratTick, type StratState } from "./strategy-panel";
+import type { PanelState } from "./challenge-panel";
+import type { MallState } from "./mall-panel";
+import type { StratState } from "./strategy-panel";
+import { JADE_ICON, hasClaimable, mallDot, stratDot, stratSig, stratTick } from "./panel-badges";
 import { NEIGHBORS } from "../core/modes/domain";
 import { OFFERS, checkOffers, perks } from "../core/premium";
 import {
@@ -32,6 +33,13 @@ import {
 } from "../core/bulk";
 import { advById, adventureBuff, resolveAdventure } from "../core/modes/adventure";
 import { art } from "./art";
+
+type Panels = typeof import("./panels");
+let panelsMod: Panels | null = null;
+let panelsReq: Promise<Panels> | null = null;
+/** the 副本 / 謀略 / 仙玉閣 panels arrive in their own chunk: fetched when the game is idle after start, or on first open */
+const loadPanels = (): Promise<Panels> => (panelsReq ??= import("./panels").then((m) => (panelsMod = m)));
+const PANEL_WAIT = `<div class="card"><div class="meta">載入中…</div></div>`;
 
 const FACTION_NAME: Record<Faction, string> = { tian: "天界", fan: "梵境", xuan: "玄門", you: "幽冥", yao: "妖魔" };
 const FACTION_COLOR: Record<Faction, string> = { tian: "#f2c75c", fan: "#e8a04a", xuan: "#5fb8e8", you: "#a46be0", yao: "#9aa0a6" };
@@ -134,6 +142,8 @@ export class App {
     if (this.se.loadNotice) this.toast(this.se.loadNotice);
     if (this.se.offlineReward) this.showOffline(this.se.offlineReward, "離線歸來");
     this.renderPanel(); this.hud();
+    // fetch the panels once the battle is running, so opening a tab later rarely waits
+    setTimeout(() => { loadPanels().catch(() => { panelsReq = null; }); }, 1500);
   }
 
   // ---------------------------------------------------------------- shell
@@ -434,17 +444,17 @@ export class App {
     } else if (this.tab === "trial") {
       const mDot = hasClaimable(this.se, now), sDot = stratDot(this.se);
       html = subBar("trialsub", this.trialSub, [["mode", "副本挑戰", mDot], ["strat", "洞天謀略", sDot]])
-        + (this.trialSub === "mode" ? renderChallenge(this.se, now, this.ps) : renderStrategy(this.se, now, this.st));
+        + (!panelsMod ? this.waitPanels() : this.trialSub === "mode" ? panelsMod.renderChallenge(this.se, now, this.ps) : panelsMod.renderStrategy(this.se, now, this.st));
     } else if (this.tab === "summon") {
       const mDot = mallDot(this.se, now);
       html = subBar("summonsub", this.summonSub, [["gacha", "天命祈願", s.ticket >= 10], ["shop", "靈石坊"], ["mall", "仙玉閣", mDot]])
-        + (this.summonSub === "gacha" ? this.pSummon() : this.summonSub === "shop" ? this.shopCard() : renderMall(this.se, now, this.ms));
+        + (this.summonSub === "gacha" ? this.pSummon() : this.summonSub === "shop" ? this.shopCard() : panelsMod ? panelsMod.renderMall(this.se, now, this.ms) : this.waitPanels());
     } else {
       html = subBar("archivesub", this.archiveSub, [["codex", "圖鑑成就", hasReadyGoal(s)], ["prestige", "輪迴天命", canPrestige(s)]])
         + (this.archiveSub === "codex" ? this.pCodex() : this.pPrestige());
     }
     p.innerHTML = html;
-    if (this.tab === "trial" && this.trialSub === "strat") { this.stratSigV = stratSig(this.se, now); stratTick(p, now); }
+    if (this.tab === "trial" && this.trialSub === "strat" && panelsMod) { this.stratSigV = stratSig(this.se, now); stratTick(p, now); }
     main.scrollTop = y;
     if (this.tab === "battle") this.hudBattleBar();
   }
@@ -874,26 +884,39 @@ export class App {
       default: {
         // a button inside a result box closes the box first, then does its job (e.g. 「下一層」 starts the next fight)
         if (t.closest("#modal")) this.closeModal();
-        const had = this.se.challenge;
-        if (strategyAct(act, id, {
-          se: this.se, now: this.clock(), st: this.st, toast: (m) => this.toast(m, 2600), confirm: (m) => confirm(m),
-          result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0;grid-template-columns:1fr">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
-          rerender: () => this.afterAct(),
-        })) { if (!had && this.se.challenge && act === "duelgo") this.lastCh = { act, id }; break; }
-        if (mallAct(act, id, {
-          se: this.se, now: this.clock(), ms: this.ms, toast: (m) => this.toast(m),
-          result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
-          rerender: () => this.afterAct(),
-        })) break;
-        challengeAct(act, id, {
-          se: this.se, now: this.clock(), ps: this.ps, toast: (m) => this.toast(m),
-          result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
-          watch: () => { /* the stage is always visible: nothing to switch */ }, rerender: () => this.afterAct(),
-        });
-        if (!had && this.se.challenge && (act === "towergo" || act === "dggo" || act === "arenago")) { this.lastCh = { act, id }; this.afterAct(); }
+        this.panelAct(act, id);
         break;
       }
     }
+  }
+
+  /** placeholder while the panels chunk is on its way; renders the panel again once it is here */
+  private waitPanels(): string {
+    void loadPanels().then(() => this.renderPanel(), (e) => { console.error(e); panelsReq = null; });
+    return PANEL_WAIT;
+  }
+
+  /** a button inside one of the lazily loaded panels (or a result box that came from one) */
+  private panelAct(act: string, id: string): void {
+    const P = panelsMod;
+    if (!P) { void loadPanels().then(() => this.panelAct(act, id), (e) => { console.error(e); panelsReq = null; }); return; }
+    const had = this.se.challenge;
+    if (P.strategyAct(act, id, {
+      se: this.se, now: this.clock(), st: this.st, toast: (m) => this.toast(m, 2600), confirm: (m) => confirm(m),
+      result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0;grid-template-columns:1fr">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
+      rerender: () => this.afterAct(),
+    })) { if (!had && this.se.challenge && act === "duelgo") this.lastCh = { act, id }; return; }
+    if (P.mallAct(act, id, {
+      se: this.se, now: this.clock(), ms: this.ms, toast: (m) => this.toast(m),
+      result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
+      rerender: () => this.afterAct(),
+    })) return;
+    P.challengeAct(act, id, {
+      se: this.se, now: this.clock(), ps: this.ps, toast: (m) => this.toast(m),
+      result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
+      watch: () => { /* the stage is always visible: nothing to switch */ }, rerender: () => this.afterAct(),
+    });
+    if (!had && this.se.challenge && (act === "towergo" || act === "dggo" || act === "arenago")) { this.lastCh = { act, id }; this.afterAct(); }
   }
 
   /** what the player last started, so the result box can offer 「再戰」 and 「下一層」 without a trip back through the menus */

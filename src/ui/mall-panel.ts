@@ -10,6 +10,7 @@ import {
 import { runsLeft } from "../core/modes/rift";
 import { VIP_PERKS } from "../core/vip";
 import { art } from "./art";
+import { JADE_ICON } from "./panel-badges";
 
 export type MallSub = "top" | "fund" | "card" | "pass" | "banner" | "offer";
 const SUBS: [MallSub, string][] = [["top", "儲值"], ["fund", "基金特惠"], ["card", "特權"], ["pass", "天命令"], ["banner", "限定祈願"], ["offer", "限時禮包"]];
@@ -18,15 +19,7 @@ export interface MallState { sub: MallSub }
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const DAY = 86_400_000;
 const dayOf = (n: number) => Math.floor(n / DAY);
-export const JADE_ICON = `<svg class="jade" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 8.5 16.8 20H7.2L4 8.5z" fill="#5ff0c8" stroke="#d9fff3" stroke-width="1.2"/><path d="M4 8.5h16M12 2 9 8.5l3 11.5 3-11.5z" fill="none" stroke="#1c8f74" stroke-width="1"/></svg>`;
 const hm = (ms: number) => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} 小時 ${m % 60} 分` : `${m} 分`; };
-
-/** red dot on the 商城 button: something free to claim, or a live offer */
-export function mallDot(se: Session, now: number): boolean {
-  const s = se.state;
-  return s.premium.firstGift === 1 || cardsReady(s, now) || passReady(s) || liveOffers(s, now).length > 0 || fundReady(s) || spendReady(s) || freeReady(s, now)
-    || VIP_AT.some((_, lv) => lv >= 1 && lv <= vipLevel(s) && !s.premium.vipClaimed.includes(lv));
-}
 
 export function renderMall(se: Session, now: number, ms: MallState): string {
   const s = se.state;
