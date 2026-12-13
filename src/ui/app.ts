@@ -28,6 +28,7 @@ import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
 import { dailyAgenda } from "../core/agenda";
+import { TAB_UNLOCK, lockReason, nextUnlock, tabUnlocked } from "../core/unlocks";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
   GROW_POLICY_NAME, buyTalents, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
@@ -173,6 +174,11 @@ export class App {
   }
 
   private setTab(t: Tab): void {
+    // 漸進解鎖: a closed pillar says when it opens instead of switching
+    const pillar: NavTab = t === "heroes" || t === "form" || t === "gear" || t === "pets" ? "roster"
+      : t === "mode" || t === "strat" ? "trial" : t === "mall" ? "summon" : t === "codex" || t === "prestige" ? "archive" : t as NavTab;
+    if (!tabUnlocked(this.se.state, pillar)) { this.toast(`🔒 ${lockReason(pillar)}`, 2600); return; }
+    this.root.querySelector(`.tabs button[data-id="${pillar}"]`)?.classList.remove("fresh");
     // Route legacy/direct tab ids into the clean 5-pillar navigation cleanly
     if (t === "heroes" || t === "form" || t === "gear" || t === "pets") { this.rosterSub = t; this.tab = "roster"; }
     else if (t === "mode" || t === "strat") { this.trialSub = t; this.tab = "trial"; }
@@ -297,6 +303,7 @@ export class App {
     const nReady = readyGoals(s).length;
     if (this.tab === "archive" && this.archiveSub === "codex" && nReady !== this.codexReady) this.renderPanel();
     this.codexReady = nReady;
+    this.syncLocks();
     setDot(this.root.querySelector('.tabs button[data-id="battle"]'), !!s.adventure?.pending);
     setDot(this.root.querySelector('.tabs button[data-id="trial"]'), modeDot || sdot);
     setDot(this.root.querySelector('.tabs button[data-id="summon"]'), md || s.ticket >= 10);
@@ -371,6 +378,29 @@ export class App {
       <div class="log" id="log"></div>`;
   }
 
+  /** 漸進解鎖: grey out closed pillars, and greet a pillar that opens while playing (not on load) */
+  private lockSeen: Set<NavTab> | null = null;
+  private syncLocks(): void {
+    const s = this.se.state;
+    const open = new Set(TABS.map(([k]) => k).filter((k) => tabUnlocked(s, k)));
+    for (const [k] of TABS) {
+      const b = this.root.querySelector(`.tabs button[data-id="${k}"]`) as HTMLElement | null;
+      if (!b) continue;
+      const locked = !open.has(k);
+      if (b.classList.contains("locked") !== locked) {
+        b.classList.toggle("locked", locked);
+        b.title = locked ? lockReason(k) : "";
+        b.querySelector(".lk")?.remove();
+        if (locked) b.insertAdjacentHTML("beforeend", `<small class="lk">第 ${TAB_UNLOCK[k].stage} 關</small>`);
+      }
+    }
+    if (this.lockSeen) for (const k of open) if (!this.lockSeen.has(k)) {
+      this.root.querySelector(`.tabs button[data-id="${k}"]`)?.classList.add("fresh");
+      this.toast(`✨ 新分頁開放：${TAB_UNLOCK[k].name}・${TAB_UNLOCK[k].why}`, 3200);
+    }
+    this.lockSeen = open;
+  }
+
   /** 今日行程: one line of what is still worth doing today, each item one tap away */
   private agendaCard(): string {
     const a = dailyAgenda(this.se.state, this.clock());
@@ -378,7 +408,9 @@ export class App {
     const chips = a.items.map((it) => `<button class="ag-chip" data-act="agenda" data-id="${it.panel ?? it.key}"><b>${it.label}</b>${it.left}</button>`).join("");
     const collect = a.collect ? `<button class="ag-chip hot" data-act="oneclickdaily"><b>☀ 可領</b>一鍵日常</button>` : "";
     const body = chips || collect ? `${collect}${chips}` : `<span class="meta">今天的日常都做完了，放著刷關就好。</span>`;
-    return `<div class="card agenda"><div class="ag-head"><b>今日行程</b><span class="ag-pts">活躍 ${a.points}/${a.maxPoints}</span><span class="ag-bar"><i style="width:${pct}%"></i></span></div><div class="ag-row">${body}</div></div>`;
+    const nx = nextUnlock(this.se.state);
+    const next = nx ? `<div class="ag-next">🔒 下一個開放：第 ${nx.stage} 關「${nx.name}」・${nx.why}</div>` : "";
+    return `<div class="card agenda"><div class="ag-head"><b>今日行程</b><span class="ag-pts">活躍 ${a.points}/${a.maxPoints}</span><span class="ag-bar"><i style="width:${pct}%"></i></span></div><div class="ag-row">${body}</div>${next}</div>`;
   }
 
   /** 戰報: who dealt / took / healed what in the last finished stage fight; opens by itself after a loss */
