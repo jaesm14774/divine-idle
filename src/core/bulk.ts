@@ -284,3 +284,48 @@ export function oneClickDaily(s: GameState, now: number, rng: Rng): BulkReport {
   lines.push(...claimAllPremium(s, now)); // 月卡／終身卡仙玉、VIP 禮包、天命令、首儲禮 (claims only, nothing is bought)
   return lines.length ? rep(lines) : none("今日的日常都做完了");
 }
+
+// ---------------------------------------------------------------- 傳功 (catch-up)
+/** 傳功 halves the price of raising a god up to the team: a fresh SSR at Lv1 should be usable today, not after a week of grinding */
+export const CATCHUP_DISCOUNT = 0.5;
+/** the level 傳功 aims for: the fifth-highest of the other gods (the level a line-up of five already reaches) */
+export function catchUpTarget(s: GameState, id: string): number {
+  const lv = Object.entries(s.heroes).filter(([k]) => k !== id).map(([, h]) => h.level).sort((a, b) => b - a);
+  return lv.length ? (lv[Math.min(4, lv.length - 1)] as number) : 1;
+}
+/** what 傳功 would cost to reach the target (only as far as the ranks it needs), or null when there is nothing to do */
+export function catchUpCost(s: GameState, id: string): { level: number; gold: number; dew: number } | null {
+  const h = s.heroes[id];
+  if (!h) return null;
+  const to = catchUpTarget(s, id);
+  if (h.level >= to) return null;
+  let lv = h.level, rank = h.rank, gold = 0, dew = 0;
+  while (lv < to) {
+    if (lv >= B.rankLevelCap(rank)) { if (rank >= B.maxRank) break; dew += Math.ceil(B.rankCostDew(rank) * CATCHUP_DISCOUNT); rank++; continue; }
+    gold += Math.ceil(B.levelCost(lv) * CATCHUP_DISCOUNT); lv++;
+  }
+  return lv > h.level ? { level: lv, gold, dew } : null;
+}
+/** 傳功: raise one god toward the team's level at half price, as far as the stones and dew go */
+export function catchUpHero(s: GameState, id: string): BulkReport {
+  const h = s.heroes[id];
+  if (!h) return none("尚未獲得此神明");
+  const to = catchUpTarget(s, id);
+  if (h.level >= to) return none("已經跟上隊伍的等級");
+  const before = { level: h.level, rank: h.rank };
+  let gold = 0, dew = 0;
+  while (h.level < to) {
+    if (h.level >= B.rankLevelCap(h.rank)) {
+      const c = Math.ceil(B.rankCostDew(h.rank) * CATCHUP_DISCOUNT);
+      if (h.rank >= B.maxRank || s.dew < c) break;
+      s.dew -= c; dew += c; h.rank++; continue;
+    }
+    const c = Math.ceil(B.levelCost(h.level) * CATCHUP_DISCOUNT);
+    if (s.gold < c) break;
+    s.gold -= c; gold += c; h.level++;
+  }
+  if (h.level === before.level) return none(h.level >= B.rankLevelCap(h.rank) ? "仙露不足，無法進階" : "靈石不足");
+  const lines = [`傳功：等級 ${before.level} → ${h.level}${h.rank > before.rank ? `，境界 ${before.rank} → ${h.rank}` : ""}`, `花費靈石 ${gold}${dew ? `、仙露 ${dew}` : ""}（半價）`];
+  if (h.level < to) lines.push(`資源不夠，還差 ${to - h.level} 級才跟上隊伍`);
+  return rep(lines);
+}
