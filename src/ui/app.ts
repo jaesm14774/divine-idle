@@ -28,7 +28,7 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
-import { applyBestGods, applyBestGodsIfStronger, catchUpFields, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
+import { applyBestGods, applyBestGodsIfStronger, benchPlan, catchUpFields, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
 import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
@@ -37,7 +37,7 @@ import { domainUnlocked } from "../core/modes/domain";
 import { warUnlocked } from "../core/modes/war";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
-  GROW_POLICY_NAME, buyTalents, dewReserve, offerIncenseAll, refineTeam, catchUpHero, catchUpReach, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
+  GROW_POLICY_NAME, buyTalents, dewReserve, trainBench, offerIncenseAll, refineTeam, catchUpHero, catchUpReach, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
   smeltBulk, smeltPreview, summonAll, upgradeGearMax, upgradeWornGear, type BulkReport, type GrowPolicy,
 } from "../core/bulk";
 import { advById, adventureBuff, choiceBlocked, resolveAdventure } from "../core/modes/adventure";
@@ -529,11 +529,28 @@ export class App {
     const ch = planChanges(s, p.best);
     const n = p.now.tries, a = p.now.wins, b = p.best.wins;
     const apply = `<button class="gold small" data-act="applyplan">套用</button>`;
+    const tr = p.train ? this.trainHtml(p) : "";
+    if (tr) return ch.length ? `${this.planLine(p, ch)}${tr}` : tr;
     if (!ch.length) return `<div class="plan"><b>沒有明顯更好的打法，維持現在的陣容</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? "差的是戰力，先做下面的養成。" : a >= (n * 3) / 4 ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}</div>`;
     const what = esc(ch.join("，"));
     if (b > a) return `<div class="plan"><b>${what}</b><span class="up">模擬 ${n} 場：贏 ${a} 場 → ${b} 場</span>${apply}</div>`;
     if (b === 0) return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場都還贏不了，但能打得更遠。差的主要是戰力，先做下面的養成。</span>${apply}</div>`;
     return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場一樣贏 ${b} 場，但剩血更多、打得更快</span>${apply}</div>`;
+  }
+
+  /** the plan line alone (used above the 培養後備 line) */
+  private planLine(p: PlanAdvice, ch: string[]): string {
+    const n = p.now.tries, a = p.now.wins, b = p.best.wins;
+    return `<div class="plan"><b>${esc(ch.join("，"))}</b><span class="up">模擬 ${n} 場：贏 ${a} 場 → ${b} 場</span><button class="gold small" data-act="applyplan">套用</button></div>`;
+  }
+  /** 培養後備: raise a bench god with 傳功＋煉魂, then field it (benchPlan found it wins clearly more) */
+  private trainHtml(p: PlanAdvice): string {
+    const tr = p.train!, s = this.se.state;
+    const nm = esc(heroById.get(tr.id)?.name ?? tr.id);
+    const steps = [tr.level[1] > tr.level[0] ? `傳功 Lv${tr.level[0]} → Lv${tr.level[1]}` : "", tr.star[1] > tr.star[0] ? `煉魂 ★${tr.star[0]} → ★${tr.star[1]}` : ""].filter(Boolean).join("、");
+    const cost = [tr.gold ? `${fmt(tr.gold)} 靈石` : "", tr.dew ? `${fmt(tr.dew)} 仙露` : ""].filter(Boolean).join("＋");
+    const ch = planChanges(s, tr.plan);
+    return `<div class="plan"><b>先培養後備的${nm}</b>：${steps}（花 ${cost}），再${esc(ch.join("，"))}<span class="up">模擬 ${p.now.tries} 場：贏 ${Math.max(p.now.wins, p.best.wins)} 場 → ${tr.plan.wins} 場</span><button class="gold small" data-act="trainplan">培養並套用</button></div>`;
   }
 
   /** Combined, clean, scannable stage intel + tactical focus card (no wall of prose!) */
@@ -1087,7 +1104,15 @@ export class App {
         if (t instanceof HTMLButtonElement) { t.disabled = true; t.textContent = "模擬中…"; }
         const stage = s.cleared + 1;
         // about half a second of fights: let the button repaint first
-        setTimeout(() => { this.plan = { ...bestPlan(this.se.state), key: this.planKey(stage) }; this.renderPanel(); }, 30);
+        // then the bench: a god worth 傳功＋煉魂 first (another second of fights, only while today's gods still lose some)
+        setTimeout(() => { const p = bestPlan(this.se.state); const train = benchPlan(this.se.state, p) ?? undefined; this.plan = { ...p, train, key: this.planKey(stage) }; this.renderPanel(); }, 30);
+        break;
+      }
+      case "trainplan": {
+        const p = this.planFor(s.cleared + 1);
+        if (!p?.train) { this.renderPanel(); break; }
+        const tr = p.train;
+        let m = ""; this.fmApply(() => { const g = trainBench(s, tr.id); const r = applyPlan(s, tr.plan); m = [g.ok ? g.lines.join("，") : "", r.msg].filter(Boolean).join("；"); return r; }); if (m) this.toast(m);
         break;
       }
       case "applyplan": {

@@ -12,7 +12,7 @@ import { Rng } from "./rng";
 import { DEFAULT_FORMATION, FORMATIONS, arrange, formationById, isUnlocked } from "./formation";
 import { teamPower } from "./formulas";
 import { teamGear } from "./game";
-import { catchUpHero } from "./bulk";
+import { catchUpHero, trainBench } from "./bulk";
 import { FOCUS_POLICIES } from "./types";
 import type { FocusPolicy, GameState, Role } from "./types";
 
@@ -152,7 +152,9 @@ function refineBySim(s: GameState, team: Team, owned: string[], solo: Map<string
 
 /** a whole way to fight the wall stage: who, in which formation, aiming at whom, and how often it won in 8 tries */
 export interface Plan { stage: number; team: Team; formation: string; focus: FocusPolicy; wins: number; tries: number }
-export interface PlanAdvice { now: Plan; best: Plan }
+/** 培養後備: a bench god worth raising first (傳功＋煉魂), with the plan that fields it and what the training costs */
+export interface Train { id: string; plan: Plan; gold: number; dew: number; level: [number, number]; star: [number, number] }
+export interface PlanAdvice { now: Plan; best: Plan; train?: Train }
 
 const PLAN_SEEDS = [11, 23, 37, 41];
 /** how much more team power fields new gods while today's set-up already wins every fight */
@@ -255,6 +257,33 @@ export function bestPlan(s: GameState): PlanAdvice {
   // (the exception is fielding stronger gods when today's already wins every time: the fights cannot tell those apart)
   const stronger = nowFresh.wins >= VERIFY_SEEDS.length && bestFresh.wins >= nowFresh.wins;
   return bestFresh.wins > nowFresh.wins || stronger ? { now: nowFresh, best: bestFresh } : { now: nowFresh, best: nowFresh };
+}
+
+/** when the best set-up of today's gods still loses some fights: raise each of the few strongest
+ *  bench gods on a copy (trainBench), search again, and keep the one whose plan fields that god and wins the most fresh fights (at least 2 more than the best plan without it).
+ *  Eighth playtest: walls of 0/12 for days with 15 Lv1 SSRs on the bench, which 傳功＋煉魂 took to 11–12/12. About 1–2 s. */
+export function benchPlan(s: GameState, advice: PlanAdvice, max = 3): Train | null {
+  const n = advice.now, bar = Math.max(n.wins, advice.best.wins) + 2;
+  if (bar > n.tries) return null;
+  const inTeam = new Set(s.team.filter(Boolean));
+  const worst = Math.min(...[...inTeam].map((id) => soloScore(s, id as string)));
+  const cands: { id: string; c: GameState; sc: number }[] = [];
+  for (const id of Object.keys(s.heroes)) {
+    if (inTeam.has(id) || !heroById.has(id)) continue;
+    const c = structuredClone(s);
+    if (!trainBench(c, id).ok) continue;
+    const sc = soloScore(c, id);
+    if (sc > worst) cands.push({ id, c, sc });
+  }
+  cands.sort((a, b) => b.sc - a.sc || a.id.localeCompare(b.id));
+  let best: Train | null = null;
+  for (const { id, c } of cands.slice(0, max)) {
+    const p = bestPlan(c).best;
+    if (!p.team.includes(id) || p.wins < bar) continue;
+    if (best && (p.wins < best.plan.wins || (p.wins === best.plan.wins && s.gold - c.gold >= best.gold))) continue;
+    best = { id, plan: p, gold: s.gold - c.gold, dew: s.dew - c.dew, level: [s.heroes[id]!.level, c.heroes[id]!.level], star: [s.heroes[id]!.star, c.heroes[id]!.star] };
+  }
+  return best;
 }
 
 export const FOCUS_NAME: Record<FocusPolicy, string> = { front: "前排優先", back: "後排優先", weak: "殘血優先", threat: "威脅優先" };
