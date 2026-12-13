@@ -131,7 +131,7 @@ export class App {
         if (reward.dew) bits.push(`仙露 +${reward.dew}`);
         if (reward.ticket) bits.push(`天命符 +${reward.ticket}`);
         for (const u of reward.unlocked) bits.push(`解鎖「${u}」`);
-        if ((stage + 1) % 10 === 0 && this.se.state.autoPush) this.toast(`⚠ 下一關是第 ${stage + 1} 關 Boss：先看「戰況」裡的 Boss 情報`);
+        if ((stage + 1) % 10 === 0 && this.se.state.autoPush) this.toast(`⚠ 下一關是第 ${stage + 1} 關 Boss：先看「征戰」頁裡的 Boss 情報`);
         this.pushLog(bits.join("　"));
         if (reward.unlocked.length) this.toast(`解鎖：${reward.unlocked.join("、")}`);
       } else if (!won) this.pushLog(`第 ${stage} 關失敗，退回刷上一關。強化隊伍後可再「挑戰」`);
