@@ -31,3 +31,10 @@ describe("妖物招式 come up early in each wave", () => {
     expect(early).toBeGreaterThan(0); // the old timing (cd × 0.6) gave 0 named moves in the first 3 s here; now about 12
   });
 });
+
+describe("a boss's first move", () => {
+  it("keeps 60% of its cooldown", () => {
+    expect(firstMoveAt(10, 0, "boss")).toBe(6);
+    expect(firstMoveAt(10, 0, "brute")).toBe(1);
+  });
+});

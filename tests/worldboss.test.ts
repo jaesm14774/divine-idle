@@ -186,3 +186,11 @@ describe("一鍵日常 and 世界王", () => {
     expect(s.worldBoss.best).toBeGreaterThan(0);
   });
 });
+
+describe("world boss strength", () => {
+  it("is set at 85% of the record stage", async () => {
+    const { wbStageEq } = await import("../src/core/modes/worldboss");
+    const s = createState(1, 10 * DAY); s.maxCleared = 200; s.cleared = 200;
+    expect(wbStageEq(s)).toBe(170);
+  });
+});

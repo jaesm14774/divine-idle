@@ -15,7 +15,10 @@ export const wbUnlocked = (s: GameState) => s.maxCleared >= W.minStage;
 /** which chapter boss is the world boss on `now`'s day (rotates through the five chapters) */
 export const wbBossId = (now: number): string => (CHAPTERS[((dayKey(now) % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length] as { boss: string }).boss;
 /** the strength the day is played at: frozen at the first attempt of the day, so targets and rewards do not move under you when a stage clear raises maxCleared */
-export const wbStageEq = (s: GameState) => s.worldBoss.eq > 0 ? s.worldBoss.eq : Math.max(W.minStage, s.maxCleared);
+// fought at 85% of the record stage (the rift's rule): a team that is stuck at its record cannot beat one stage boss there, so the
+// boss at the record itself wiped late teams in 10–16 s for 0–1 tiers (playtest round 5); at 85% they last ~20–35 s for 1–4 tiers
+export const wbEqFor = (s: GameState) => Math.max(W.minStage, Math.round(s.maxCleared * W.stageScale));
+export const wbStageEq = (s: GameState) => s.worldBoss.eq > 0 ? s.worldBoss.eq : wbEqFor(s);
 /** one ordinary stage boss's HP at this strength: the unit the tiers are measured in */
 // counted with the campaign's HP and late toughness, the same as the boss you actually fight: bare stats made every tier a formality
 export const wbUnit = (s: GameState) => Math.floor(enemyStats("boss", wbStageEq(s)).hp * B.campaignHp * B.campaignTough(wbStageEq(s)));
@@ -47,7 +50,7 @@ export const wbTierReward = (s: GameState, i: number) => {
 export function prepareWorldBoss(s: GameState, now: number, _rng: Rng): MResult<Challenge> {
   if (!wbUnlocked(s)) return mfail(`通關第 ${W.minStage} 關後開放世界王`);
   if (wbAttemptsLeft(s, now) <= 0) return mfail("今日挑戰次數已用完");
-  if (s.worldBoss.eq <= 0) s.worldBoss.eq = Math.max(W.minStage, s.maxCleared);
+  if (s.worldBoss.eq <= 0) s.worldBoss.eq = wbEqFor(s);
   s.worldBoss.used++;
   const dayAtStart = s.worldBoss.day;
   const id = wbBossId(now);

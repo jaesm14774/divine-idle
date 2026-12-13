@@ -108,6 +108,8 @@ export const B = {
    *  `tiers[i].x` is a multiple of an ordinary stage boss's HP at the player's strength; each tier can be claimed once per day. */
   worldBoss: {
     attempts: 3, limit: 60, strength: 1.6, minStage: 8,
+    /** the boss and its tiers are set at this share of the record stage */
+    stageScale: 0.85,
     /** unused attempts carry over to the next day, up to this many (one day's base): a missed day is not lost */
     carryMax: 3,
     tiers: [
