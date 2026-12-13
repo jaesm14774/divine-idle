@@ -17,6 +17,7 @@ import type { DomainState, Faction, Role, Vein, VeinKind } from "../core/types";
 import { ensureWar, warUnlocked } from "../core/modes/war";
 import { defaultWarUi, renderPeak, renderWar, warAct, type WarUiState } from "./war-panel";
 import { art } from "./art";
+import { mmss } from "./panel-badges";
 
 export type StratSub = "domain" | "nbrs" | "duel" | "war" | "peak" | "log";
 const SUBS: [StratSub, string][] = [["domain", "洞天"], ["nbrs", "鄰居"], ["duel", "論道"], ["war", "爭鋒"], ["peak", "巔峰"], ["log", "記事"]];
@@ -31,35 +32,7 @@ const KIND_ICON: Record<VeinKind, string> = {
   talisman: `<path d="M7 3h10v15l-5 3-5-3z"/><path d="M10 7h4M9.500 10.500h5M12 7v9"/>`,
   crystal: `<path d="M12 2 19 9 12 22 5 9z"/><path d="M5 9h14M12 2 9 9l3 13 3-13z"/>`,
 };
-const mmss = (ms: number) => { if (!Number.isFinite(ms)) return "—"; const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)} 時 ${Math.floor((s % 3600) / 60)} 分` : s >= 60 ? `${Math.floor(s / 60)} 分 ${s % 60} 秒` : `${s} 秒`; };
 const ago = (ms: number) => { const m = Math.floor(ms / 60000); return m < 1 ? "剛剛" : m < 60 ? `${m} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : `${Math.floor(m / 1440)} 天前`; };
-
-/** red dot on the 謀略 tab: someone is on the way, something came in while away, or war alert */
-export function stratDot(se: Session): boolean {
-  const s = se.state;
-  const dom = domainUnlocked(s) && (s.domain.inc.length > 0 || reportHasNews(s.domain) || s.domain.plots.some((p) => p.foe));
-  const wb = warUnlocked(s) && s.war.body ? (s.war.body as { marches?: unknown[]; lastSeason?: { claimed?: boolean } }) : null;
-  const warAlert = !!wb && ((wb.marches?.length ?? 0) > 0 || (!!wb.lastSeason && !wb.lastSeason.claimed));
-  return dom || warAlert;
-}
-/** changes whenever the panel's structure does (a vein finished, someone arrived, a draft step happened) */
-export function stratSig(se: Session, now: number): string {
-  const d = se.state.domain, r = se.state.duel.run;
-  const wb = warUnlocked(se.state) ? ensureWar(se.state, now) : null;
-  const ws = wb ? `${wb.marches.length}.${wb.decls}.${wb.scouts}.${wb.log.length}` : "";
-  return [d.lv, d.log[0]?.at ?? 0, d.log.length, d.inc.map((x) => x.id).join("."), d.plots.map((p) => `${p.vein ? p.vein.grade + p.vein.kind[0]! : "-"}${p.foe ? "f" : ""}${p.units.length}`).join(""),
-    d.nbrs.map((n) => n.veins.map((v) => `${v.left > 0 ? v.grade : 0}${v.units.length}`).join("")).join("|"), Object.keys(d.shock).filter((k) => isShocked(d, k, now)).length, d.ward > now ? 1 : 0,
-    d.raids, d.gifts, r ? r.step : -1, se.challenge ? 1 : 0, reportHasNews(d) ? 1 : 0, ws, se.state.peak?.run ? 1 : 0].join("/");
-}
-/** refresh countdowns and progress bars in place */
-export function stratTick(root: ParentNode, now: number): void {
-  root.querySelectorAll<HTMLElement>("[data-until]").forEach((e) => { e.textContent = mmss(Number(e.dataset.until) - now); });
-  root.querySelectorAll<HTMLElement>("[data-prog]").forEach((e) => {
-    const [left, total, speed, at] = (e.dataset.prog ?? "").split(",").map(Number) as [number, number, number, number];
-    const l = Math.max(0, left - speed * ((now - at) / 1000));
-    e.style.width = `${Math.min(100, (1 - l / total) * 100).toFixed(1)}%`;
-  });
-}
 
 export function renderStrategy(se: Session, now: number, st: StratState): string {
   const s = se.state;

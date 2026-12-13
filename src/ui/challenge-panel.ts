@@ -21,6 +21,7 @@ import { EXTRA, buyExtra } from "../core/premium";
 import { extraBought } from "../core/vip";
 import { ULTS, ultOf } from "../core/divine";
 import { art } from "./art";
+import { hasDailyClaim } from "./panel-badges";
 
 export type Sub = "rift" | "tower" | "dungeon" | "arena" | "boss" | "daily";
 const SUBS: [Sub, string][] = [["rift", "秘境"], ["tower", "試煉之塔"], ["dungeon", "副本"], ["arena", "競技場"], ["boss", "世界王"], ["daily", "每日"]];
@@ -129,15 +130,6 @@ function rift(se: Session, now: number): string {
     + box + `<div class="card rmap">${map}</div>`;
 }
 
-export function hasClaimable(se: Session, now = Date.now()): boolean {
-  const s = se.state;
-  return hasDailyClaim(se) || wbReady(s, now).length > 0;
-}
-function hasDailyClaim(se: Session): boolean {
-  const s = se.state;
-  return B.daily.tasks.some((t) => (s.daily.progress[t.id] ?? 0) >= t.need && !s.daily.done.includes(t.id))
-    || B.daily.milestones.some((m) => points(s) >= m.pts && !s.daily.milestones.includes(m.pts));
-}
 
 function tower(se: Session, ps: PanelState): string {
   const s = se.state;
