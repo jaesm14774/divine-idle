@@ -49,6 +49,8 @@ export class Session {
   lastClear: ClearReward | null = null;
   /** 戰報 of the last finished campaign stage fight (not saved) */
   lastReport: (BattleReport & { stage: number }) | null = null;
+  /** the last loss on the frontier stage (not saved): shown as 卡關 while you farm below it */
+  lastWall: (BattleReport & { stage: number }) | null = null;
   ev: SessionEvents = {};
   /** 天降祥瑞 currently flying over the campaign battle (not saved) */
   omens: ActiveOmen[] = [];
@@ -164,6 +166,8 @@ export class Session {
       }
       this.lastClear = reward;
       this.lastReport = { ...battleReport(b), stage: b.stage };
+      // the wall stays on screen while you farm the stage before it (auto-push off), until it falls
+      if (b.result === "lose" && b.stage > this.state.maxCleared) this.lastWall = this.lastReport;
       afterBattle(this.state, won);
       this.ev.onStageEnd?.(won, b.stage, reward);
       this.restartBattle();

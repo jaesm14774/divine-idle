@@ -62,6 +62,15 @@ describe("UI smoke run", () => {
     bt!.click(); vi.advanceTimersByTime(500); app.render();
     expect(se.state.team.filter(Boolean)).toHaveLength(5);
     console.log("best team:", se.state.team.join(","));
+    // 卡關 card: after a loss on the frontier, farming the stage below keeps the wall's advice on screen
+    expect(se.lastReport).not.toBeNull();
+    const wallStage = se.state.maxCleared + 1;
+    se.lastWall = { ...se.lastReport!, result: "lose", stage: wallStage };
+    se.lastReport = { ...se.lastReport!, result: "win", stage: wallStage - 1 };
+    se.state.autoPush = false;
+    (document.querySelector('[data-act="tab"][data-id="battle"]') as HTMLElement | null)?.click(); app.render();
+    expect(document.body.textContent).toContain(`卡在第 ${wallStage} 關`);
+    expect(document.querySelector('.report [data-act="auto"]')).not.toBeNull();
     console.error = origErr;
     console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);
     expect(errors).toEqual([]);

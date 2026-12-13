@@ -419,8 +419,17 @@ export class App {
 
   /** 戰報: who dealt / took / healed what in the last finished stage fight; opens by itself after a loss */
   private reportCard(): string {
+    if (this.se.challenge) return "";
+    const w = this.se.lastWall;
+    const wall = w && w.stage > this.se.state.maxCleared ? w : null;
     const r = this.se.lastReport;
-    if (!r || this.se.challenge) return "";
+    // farming below the wall: keep the wall's report, not the easy win's, so the advice does not vanish
+    if (wall && (!r || r.stage < wall.stage)) {
+      return `<details class="card report lost"><summary><span class="rp-k">卡關</span><span class="rp-h">卡在第 ${wall.stage} 關・上次撐了 ${wall.time}s，停在第 ${wall.wave}/${wall.waves} 波</span><i class="chev">▾</i></summary>
+        ${this.se.state.autoPush ? "" : `<div class="bar"><button class="gold small" data-act="auto">開自動推關，再挑戰第 ${wall.stage} 關</button></div>`}
+        ${this.stuckAdvice(wall.stage)}</details>`;
+    }
+    if (!r) return "";
     const lost = r.result === "lose";
     const top = Math.max(1, ...r.heroes.map((h) => Math.max(h.dealt, h.taken, h.heal + h.shield)));
     const bar = (v: number, cls: string) => `<i class="${cls}" style="width:${Math.max(v > 0 ? 2 : 0, (v / top) * 100).toFixed(1)}%"></i>`;
