@@ -8,27 +8,40 @@ import type { Faction } from "../core/types";
 import { Vfx, burst, flare, floorRing, ramp, shockRing, type Pt } from "./vfx/engine";
 import { ULT } from "../core/divine";
 import { FPAL, RECIPES, basicBolt, basicSlash, castCircleFx, deathFx, dotFx, healFx, hitFx, petFx, shieldFx, stunFx, ultFx, type FxCtx } from "./vfx/recipes";
-import { Vfx3D } from "./vfx/vfx3d";
-import {
-  RECIPES_3D,
-  basicBolt3D,
-  basicSlash3D,
-  castCircle3D,
-  chargeFx3D,
-  coinFx3D,
-  deathFx3D,
-  dotFx3D,
-  healFx3D,
-  hitFx3D,
-  interruptFx3D,
-  petFx3D,
-  phaseFx3D,
-  shieldFx3D,
-  stunFx3D,
-  ultFx3D,
-  type Fx3DCtx,
-} from "./vfx/recipes3d";
-import { LiveSpriteStage } from "./vfx/live-sprite";
+import type { Vfx3D } from "./vfx/vfx3d";
+import type { Fx3DCtx } from "./vfx/recipes3d";
+import type { LiveSpriteStage, RigSpec } from "./vfx/live-sprite";
+
+type Layer3D = typeof import("./vfx/layer3d");
+let layer3d: Promise<Layer3D> | null = null;
+/** three.js and the WebGL layers arrive in their own chunk; start fetching it as soon as a battle view exists */
+const loadLayer3D = (): Promise<Layer3D> => (layer3d ??= import("./vfx/layer3d"));
+
+/** Stand-in for the WebGL effects layer until its chunk has loaded: never ready, so every 3D path is skipped. */
+class Off3D {
+  readonly ready = false;
+  quality = 1;
+  ambient: string | null = null;
+  attach(): void {}
+  clear(): void {}
+  update(): void {}
+  render(): void {}
+  setAmbientColor(c: string): void { this.ambient = c; }
+}
+/** Stand-in for the 2.5D sprite layer: remembers the units it was asked for, so they appear once the real one loads. */
+class OffLive {
+  readonly ready = false;
+  readonly units = new Map<number, RigSpec>();
+  attach(): void {}
+  clear(): void { this.units.clear(); }
+  ensureUnit(o: RigSpec): boolean { this.units.set(o.uid, o); return false; }
+  removeUnit(uid: number): void { this.units.delete(uid); }
+  trigger(): void {}
+  dash(): void {}
+  syncUnitRect(): void {}
+  update(): void {}
+  render(): void {}
+}
 
 export const FACTION_COLOR: Record<Faction, string> = { tian: "#f5c852", fan: "#f29d42", xuan: "#44ccf8", you: "#b86eff", yao: "#ff5c48" };
 const RANGED = new Set(["support", "controller", "caster"]);
@@ -61,8 +74,10 @@ export class ArenaView {
   private timers: Timed[] = [];
   private icons = new Map<string, HTMLImageElement>();
   private vfx = new Vfx();
-  private vfx3d = new Vfx3D();
-  private live = new LiveSpriteStage();
+  private vfx3d: Vfx3D | Off3D = new Off3D();
+  /** the Three.js module once loaded (only touched behind vfx3d.ready, which the stand-in never is) */
+  private m3: Layer3D | null = null;
+  private live: LiveSpriteStage | OffLive = new OffLive();
   /** damage / healing the sim has already applied but the presentation has not shown yet, per unit */
   private held = new Map<number, { hp: number; max: number; n: number }>();
   private lastCutin = -1e9;
@@ -125,12 +140,25 @@ export class ArenaView {
       const n = (e.target as HTMLElement).closest(".unit.enemy[data-uid]") as HTMLElement | null;
       if (n && !n.classList.contains("dead") && !this.holding()) this.opt.onFocus?.(Number(n.dataset.uid));
     });
+    void loadLayer3D().then((m) => this.upgrade3D(m), (e) => console.warn("3D layer unavailable", e));
     this.vfx.seed(Math.floor(Math.random() * 1e9));
     this.vfx.hooks = {
       shake: (px, ms) => this.shake(px, ms),
       flash: (a, c) => this.screenFlash(a, c),
       freeze: (ms) => { if (this.speed <= 1 && !this.reduced && this.effects)this.freezeUntil = Math.max(this.freezeUntil, this.now() + ms); },
     };
+  }
+
+  /** swap the stand-ins for the real WebGL layers once three.js has arrived */
+  private upgrade3D(m: Layer3D): void {
+    const off3 = this.vfx3d as Off3D, offLive = this.live as OffLive;
+    const v3 = new m.Vfx3D(); v3.quality = off3.quality;
+    if (off3.ambient) v3.setAmbientColor(off3.ambient);
+    const live = new m.LiveSpriteStage();
+    this.m3 = m; this.vfx3d = v3; this.live = live;
+    this.rw = -1; // attach both to the canvases on the next resize
+    if (this.inner.isConnected) this.resize();
+    for (const [uid, spec] of offLive.units) if (this.els.has(uid)) live.ensureUnit(spec);
   }
 
   /** true while the finished battle is still being shown (its last hit is landing) and the next one is already live */
@@ -491,7 +519,7 @@ export class ArenaView {
     const tPts = targets.map((u) => this.center(u.uid)).filter((p): p is Pt => !!p);
     const hPts = healers.map((u) => this.center(u.uid)).filter((p): p is Pt => !!p);
     if (this.vfx3d.ready) {
-      ultFx3D(this.vfx3d, fac, tPts, hPts, this.cw || 800, this.ch || 480);
+      this.m3!.ultFx3D(this.vfx3d as Vfx3D, fac, tPts, hPts, this.cw || 800, this.ch || 480);
     } else {
       ultFx(this.vfx, fac, tPts, hPts, this.cw || 800, this.ch || 480);
       const rampOf = FPAL[fac] ?? FPAL.tian;
@@ -620,7 +648,7 @@ export class ArenaView {
     const landAll = () => { for (let i = 0; i < groups.length; i++) land(i); if (!groups.length && !landed.has(-1)) { landed.add(-1); finish(); } };
     const skillId = e.icon || src.skill?.def.id || "";
     const isPersonalUlt = e.amt === 2;
-    const recipe3d = skill && this.effects && this.vfx3d.ready ? RECIPES_3D[skillId] : undefined;
+    const recipe3d = skill && this.effects && this.vfx3d.ready ? this.m3?.RECIPES_3D[skillId] : undefined;
     const recipe = !recipe3d && skill && this.effects ? RECIPES[skillId] : undefined;
     const hasCustomRecipe = !!(recipe3d || recipe);
     // a queued skill (another big one is still playing) shows its pose / banner / cut-in together with its effect
@@ -649,7 +677,7 @@ export class ArenaView {
       const wait = queued;
       const run = (): void => {
         const ctx3: Fx3DCtx = {
-          v3: this.vfx3d, from, tgts, foes: foes.length ? foes : tgts, mates: mates.length ? mates : [from],
+          v3: this.vfx3d as Vfx3D, from, tgts, foes: foes.length ? foes : tgts, mates: mates.length ? mates : [from],
           faction: src.faction, dir, W: this.cw, H: this.ch,
           land: (i) => land(i), dash: (to, ms) => this.dash(src.uid, from, to, ms),
           shake: (px, ms) => this.shake(px, ms), flash: (a, col) => this.screenFlash(a, col),
@@ -688,11 +716,11 @@ export class ArenaView {
       const flight = lead / Math.max(1, this.speed);
       if (!skill) this.live.trigger(src.uid, "attack", Math.max(0.42, this.dur(460) / 1000));
       if (this.vfx3d.ready) {
-        basicBolt3D(this.vfx3d, from, first, src.faction, flight, () => {
-          for (const t of tgts.slice(1)) hitFx3D(this.vfx3d, t, src.faction, false);
+        this.m3!.basicBolt3D(this.vfx3d as Vfx3D, from, first, src.faction, flight, () => {
+          for (const t of tgts.slice(1)) this.m3!.hitFx3D(this.vfx3d as Vfx3D, t, src.faction, false);
           landAll();
         });
-        if (skill) for (const t of tgts.slice(1)) basicBolt3D(this.vfx3d, from, t, src.faction, lead, () => {});
+        if (skill) for (const t of tgts.slice(1)) this.m3!.basicBolt3D(this.vfx3d as Vfx3D, from, t, src.faction, lead, () => {});
       } else {
         basicBolt(v, from, first, src.faction, flight, () => { for (const t of tgts.slice(1)) hitFx(v, t, src.faction, false, dir); landAll(); });
         if (skill) for (const t of tgts.slice(1)) basicBolt(v, from, t, src.faction, lead, () => {});
@@ -703,7 +731,7 @@ export class ArenaView {
       this.dash(src.uid, from, first, 300);
       this.later(this.dur(110), () => {
         const crit = groups.some((g) => g.evs.some((x) => x.kind === "crit"));
-        if (this.vfx3d.ready) basicSlash3D(this.vfx3d, first, src.faction, dir, crit);
+        if (this.vfx3d.ready) this.m3!.basicSlash3D(this.vfx3d as Vfx3D, first, src.faction, dir, crit);
         else basicSlash(v, first, src.faction, dir, crit);
         landAll();
       });
@@ -726,13 +754,13 @@ export class ArenaView {
         if (!p) return;
         if (dot) {
           if (withFx && this.effects && s) {
-            if (this.vfx3d.ready) dotFx3D(this.vfx3d, p, s.faction);
+            if (this.vfx3d.ready) this.m3!.dotFx3D(this.vfx3d as Vfx3D, p, s.faction);
             else dotFx(this.vfx, p, s.faction);
           }
           return;
         }
         if (withFx && this.effects && s) {
-          if (this.vfx3d.ready) hitFx3D(this.vfx3d, p, s.faction, crit);
+          if (this.vfx3d.ready) this.m3!.hitFx3D(this.vfx3d as Vfx3D, p, s.faction, crit);
           else hitFx(this.vfx, p, s.faction, crit, dir);
         }
         this.hitReact(e.dst, s, crit);
@@ -744,7 +772,7 @@ export class ArenaView {
         if ((e.amt ?? 0) <= 0) return;
         this.text(e.dst, "+" + fmtN(e.amt ?? 0), "heal");
         if (p && withFx && this.effects) {
-          if (this.vfx3d.ready) healFx3D(this.vfx3d, p);
+          if (this.vfx3d.ready) this.m3!.healFx3D(this.vfx3d as Vfx3D, p);
           else healFx(this.vfx, p);
         }
         break;
@@ -752,7 +780,7 @@ export class ArenaView {
       case "shield": {
         this.text(e.dst, "護盾", "shield");
         if (p && withFx && this.effects) {
-          if (this.vfx3d.ready) shieldFx3D(this.vfx3d, p);
+          if (this.vfx3d.ready) this.m3!.shieldFx3D(this.vfx3d as Vfx3D, p);
           else shieldFx(this.vfx, p);
         }
         break;
@@ -760,7 +788,7 @@ export class ArenaView {
       case "stun": {
         this.text(e.dst, "眩暈", "skill");
         if (p && this.effects) {
-          if (this.vfx3d.ready) stunFx3D(this.vfx3d, p);
+          if (this.vfx3d.ready) this.m3!.stunFx3D(this.vfx3d as Vfx3D, p);
           else stunFx(this.vfx, p);
         }
         break;
@@ -842,7 +870,7 @@ export class ArenaView {
     if (faction) {
       const p = this.center(uid);
       if (p) {
-        if (this.vfx3d.ready) castCircle3D(this.vfx3d, p, faction);
+        if (this.vfx3d.ready) this.m3!.castCircle3D(this.vfx3d as Vfx3D, p, faction);
         else castCircleFx(this.vfx, p, faction);
       }
     }
@@ -890,7 +918,7 @@ export class ArenaView {
     if (!p || !this.effects) return;
     const dur = (e.amt ?? 1.5) / Math.max(1, this.speed);
     if (this.vfx3d.ready) {
-      chargeFx3D(this.vfx3d, p, dur);
+      this.m3!.chargeFx3D(this.vfx3d as Vfx3D, p, dur);
     } else {
       floorRing(this.vfx, p.x, p.y + 30, 70, 14, warnRamp, dur, 4);
       floorRing(this.vfx, p.x, p.y + 30, 40, 8, warnRamp, dur * 0.8, 3, 0.8, dur * 0.2);
@@ -911,7 +939,7 @@ export class ArenaView {
     const p = this.center(e.dst);
     if (p && this.effects) {
       this.vfx.hooks.freeze(140);
-      if (this.vfx3d.ready) phaseFx3D(this.vfx3d, p, idx === 1);
+      if (this.vfx3d.ready) this.m3!.phaseFx3D(this.vfx3d as Vfx3D, p, idx === 1);
       else { floorRing(this.vfx, p.x, p.y + 30, 10, 120, warnRamp, 0.7, 6); floorRing(this.vfx, p.x, p.y + 30, 10, 80, coinRamp, 0.5, 4, 0.8, 0.15); }
     }
     void b;
@@ -932,7 +960,7 @@ export class ArenaView {
     const p = this.center(e.dst);
     if (p && this.effects) {
       this.vfx.hooks.freeze(60);
-      if (this.vfx3d.ready) interruptFx3D(this.vfx3d, p);
+      if (this.vfx3d.ready) this.m3!.interruptFx3D(this.vfx3d as Vfx3D, p);
       else floorRing(this.vfx, p.x, p.y + 30, 6, 66, coinRamp, 0.4, 5);
     }
   }
@@ -942,7 +970,7 @@ export class ArenaView {
     const u = this.unit(b, e.dst); const p = this.center(e.dst);
     if (!p || !u) return;
     if (this.effects) {
-      if (this.vfx3d.ready) deathFx3D(this.vfx3d, p, u.faction, u.arch === "boss");
+      if (this.vfx3d.ready) this.m3!.deathFx3D(this.vfx3d as Vfx3D, p, u.faction, u.arch === "boss");
       else deathFx(this.vfx, p, u.faction, u.arch === "boss");
     }
     if (u.arch === "boss") { this.shake(10, 420); this.screenFlash(0.4); }
@@ -951,7 +979,7 @@ export class ArenaView {
   /** gold drops fly from the dead enemy */
   coin(uid: number, gold: number): void {
     const p = this.center(uid); if (!p || !this.effects || this.speed > 4) return;
-    if (this.vfx3d.ready) coinFx3D(this.vfx3d, p);
+    if (this.vfx3d.ready) this.m3!.coinFx3D(this.vfx3d as Vfx3D, p);
     else for (let i = 0; i < 5; i++) this.vfx.emit({ kind: "spark", x: p.x, y: p.y, vx: (Math.random() - 0.3) * 80, vy: -90 - Math.random() * 60, ay: 330, drag: 0.5, life: 0.9, size: 3.2, col: coinRamp });
     this.textAt(p.x, p.y - 26, `+${fmtN(gold)}`, "coin");
   }
@@ -961,7 +989,7 @@ export class ArenaView {
     const target = b.enemies.find((x) => x.alive);
     const to = target ? this.center(target.uid) : null;
     if (to && this.effects) {
-      if (this.vfx3d.ready) petFx3D(this.vfx3d, { x: 20, y: 60 }, to, () => this.shake(4, 180));
+      if (this.vfx3d.ready) this.m3!.petFx3D(this.vfx3d as Vfx3D, { x: 20, y: 60 }, to, () => this.shake(4, 180));
       else petFx(this.vfx, { x: -20, y: 60 }, to, () => this.shake(3, 160));
     }
   }
@@ -990,7 +1018,7 @@ export class ArenaView {
   private domainAt(e: BEvent): void {
     const domId = e.icon ?? "pureland";
     const dur = e.amt ?? 10;
-    if (this.vfx3d.ready) this.vfx3d.setDomain(domId, dur);
+    if (this.vfx3d.ready) (this.vfx3d as Vfx3D).setDomain(domId, dur);
     const dv = this.host.querySelector("#domveil") as HTMLElement | null;
     if (dv) dv.className = `domain-veil on dom-${domId}`;
     const t = this.host.querySelector("#bigtitle") as HTMLElement;
