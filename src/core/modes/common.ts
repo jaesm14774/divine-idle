@@ -15,12 +15,15 @@ export interface ChallengeResult { won: boolean; title: string; lines: string[];
 export interface Challenge { setup: BattleSetup; title: string; onEnd: (won: boolean, battle?: Battle) => ChallengeResult }
 
 /** a monster scaled to a campaign-stage-equivalent strength (so every mode shares the campaign's calibration) */
-export function monsterFoe(defId: string, stageEq: number, strength = 1): FoeSpec {
+export function monsterFoe(defId: string, stageEq: number, strength = 1, campaign = true): FoeSpec {
   const def = enemyById.get(defId);
   if (!def) throw new Error(`unknown enemy ${defId}`);
   const st = enemyStats(def.arch, stageEq);
-  // the same threat as the campaign at that depth: monsters that cannot hurt make every mode a formality
-  const s = { ...st, hp: Math.floor(st.hp * strength), atk: Math.floor(st.atk * strength * B.campaignAtk(stageEq)), def: Math.floor(st.def * strength) };
+  // the same threat as the campaign at that depth (its HP and late toughness too): monsters that cannot hurt make every mode a formality.
+  // `campaign = false` keeps the bare stats for a mode tuned on them (爬塔).
+  const tough = campaign ? B.campaignTough(stageEq) : 1;
+  const hpK = campaign ? B.campaignHp * tough : 1;
+  const s = { ...st, hp: Math.floor(st.hp * strength * hpK), atk: Math.floor(st.atk * strength * B.campaignAtk(stageEq) * tough), def: Math.floor(st.def * strength) };
   return { defId, name: def.name, faction: def.faction, arch: def.arch, role: def.arch, stats: s, img: "enemies", skill: monsterSkill(def.arch, defId) };
 }
 
@@ -50,12 +53,12 @@ export function monsterWaves(stageEq: number, strength: number, boss: boolean, p
  * (who first? which skill?) instead of rolling a random mix.
  */
 export interface Theme { id: string; name: string; tip: string; waves: [string, string, string] }
-export function themedWaves(stageEq: number, strength: number, boss: boolean, theme: Theme): FoeSpec[][] {
+export function themedWaves(stageEq: number, strength: number, boss: boolean, theme: Theme, campaign = true): FoeSpec[][] {
   const ch = chapterOf(Math.max(1, Math.round(stageEq)));
   const at = (l: string) => ch.enemies[l.charCodeAt(0) - 65] as string;
   return theme.waves.map((letters, w) => {
-    if (w === 2 && boss) return [monsterFoe(ch.boss, stageEq, strength), ...[0, 1].map(() => monsterFoe(ch.enemies[0] as string, stageEq, strength))];
-    return [...letters].map((l) => monsterFoe(at(l), stageEq, strength));
+    if (w === 2 && boss) return [monsterFoe(ch.boss, stageEq, strength, campaign), ...[0, 1].map(() => monsterFoe(ch.enemies[0] as string, stageEq, strength, campaign))];
+    return [...letters].map((l) => monsterFoe(at(l), stageEq, strength, campaign));
   });
 }
 /** the traits a theme brings at this strength (for the panel) */

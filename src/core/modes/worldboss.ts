@@ -16,7 +16,8 @@ export const wbBossId = (now: number): string => (CHAPTERS[((dayKey(now) % CHAPT
 /** the strength the day is played at: frozen at the first attempt of the day, so targets and rewards do not move under you when a stage clear raises maxCleared */
 export const wbStageEq = (s: GameState) => s.worldBoss.eq > 0 ? s.worldBoss.eq : Math.max(W.minStage, s.maxCleared);
 /** one ordinary stage boss's HP at this strength: the unit the tiers are measured in */
-export const wbUnit = (s: GameState) => enemyStats("boss", wbStageEq(s)).hp;
+// counted with the campaign's HP and late toughness, the same as the boss you actually fight: bare stats made every tier a formality
+export const wbUnit = (s: GameState) => Math.floor(enemyStats("boss", wbStageEq(s)).hp * B.campaignHp * B.campaignTough(wbStageEq(s)));
 export const wbTarget = (s: GameState, i: number) => Math.floor(wbUnit(s) * (W.tiers[i] as { x: number }).x);
 
 /** a new day gives back the attempts and clears the claim list; the clock only ever moves forward (the same rule as the quick patrol).
