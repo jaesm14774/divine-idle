@@ -111,9 +111,14 @@ describe("輪迴 hint, round 8", () => {
     let c = 151;
     for (; c < 200; c++) { s.maxCleared = s.cleared = c; const r = rebirthBoost(s), x = (1 + r.after) / (1 + r.before); if (x >= B.rebirthHintLong && x < B.rebirthHintStalled) break; }
     expect(c).toBeLessThan(200);
-    s.recordAt = 1_000_000;
+    s.recordAt = 1_000_000; s.prestige.climb = { at: 0, to: 150, ms: 3600_000 };
     expect(rebirthWorth(s, 1_000_000 + B.rebirthStallMs)).toBe(false);
     expect(rebirthWorth(s, 1_000_000 + B.rebirthLongStallMs)).toBe(true);
+    // round 9: only when the last climb back was quick; a slow one (or none on record) keeps the small step quiet
+    s.prestige.climb.ms = 10 * 3600_000;
+    expect(rebirthWorth(s, 1_000_000 + B.rebirthLongStallMs)).toBe(false);
+    delete s.prestige.climb;
+    expect(rebirthWorth(s, 1_000_000 + B.rebirthLongStallMs)).toBe(false);
   });
 
   it("a rebirth records the climb back, and the save keeps it", () => {

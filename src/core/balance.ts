@@ -110,6 +110,10 @@ export const B = {
   // stuck longer: a smaller step is worth it (eighth playtest: late steps of ×1.04–1.09 got no hint while the climb back took 2 h and
   // ended past the wall; rebirthing at ×1.03 after an hour reached 419 by day 5 against 361 for the hint rule)
   rebirthHintLong: 1.03, rebirthLongStallMs: 2 * 3600_000,
+  /** the ×1.03 step is offered only when the last climb back took at most this long (ninth playtest: small steps took 5–24 hours to climb back) */
+  rebirthLongClimbMs: 3 * 3600_000,
+  /** even a big step waits until the wall has held this long (ninth playtest: the hint showed at minute 13 on a wall that fell on the next try) */
+  rebirthBigStallMs: 10 * 60_000,
   /** after a wall loss: farm wins before trying the wall again (doubles with each loss in a row, up to ×8), or a 戰力 rise of this much */
   wallRetryWins: 15, wallRetryPower: 1.03,
   /** 仙露煉魂: late-game dew sink. Owned gods buy their own 魂魄碎片 with 仙露 once the account has cleared this stage */
