@@ -19,7 +19,8 @@ export function monsterFoe(defId: string, stageEq: number, strength = 1): FoeSpe
   const def = enemyById.get(defId);
   if (!def) throw new Error(`unknown enemy ${defId}`);
   const st = enemyStats(def.arch, stageEq);
-  const s = { ...st, hp: Math.floor(st.hp * strength), atk: Math.floor(st.atk * strength), def: Math.floor(st.def * strength) };
+  // the same threat as the campaign at that depth: monsters that cannot hurt make every mode a formality
+  const s = { ...st, hp: Math.floor(st.hp * strength), atk: Math.floor(st.atk * strength * B.campaignAtk(stageEq)), def: Math.floor(st.def * strength) };
   return { defId, name: def.name, faction: def.faction, arch: def.arch, role: def.arch, stats: s, img: "enemies", skill: monsterSkill(def.arch, defId) };
 }
 

@@ -34,7 +34,7 @@ export function faction(a: Faction, b: Faction): number {
 
 /** Permanent bonus from every dao fruit ever earned (held + spent): what makes a rebirth worth its reset. */
 export function daoPower(state: GameState): number {
-  return B.daoPowerPer * (state.dao + state.prestige.daoSpent);
+  return daoCurve(state.dao + state.prestige.daoSpent);
 }
 
 export function talentValue(state: GameState, stat: string): number {
@@ -195,3 +195,10 @@ export function offlineCapHours(state: GameState): number {
 
 export { SKILLS, PETS, talentById, setById };
 export type { Slot };
+
+/** 道果 power: +1% per point up to 100, then it grows with the square root (14 000 道果 was +140x attack, which flattened every fight) */
+export function daoCurve(total: number): number {
+  const d = Math.max(0, total);
+  const knee = 1 / B.daoPowerPer; // 100
+  return d <= knee ? B.daoPowerPer * d : Math.sqrt(d / knee);
+}

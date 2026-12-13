@@ -311,7 +311,8 @@ export class Battle {
     const make = (id: string): Unit => {
       const def = enemyById.get(id)!;
       const stats = enemyStats(def.arch, this.stage);
-      stats.hp = Math.floor(stats.hp * B.campaignHp * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
+      stats.hp = Math.floor(stats.hp * B.campaignHp * B.campaignTough(this.stage) * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
+      stats.atk = Math.floor(stats.atk * B.campaignAtk(this.stage) * B.campaignTough(this.stage) * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
       const eskill = monsterSkill(def.arch, id);
       return {
         uid: this.nextUid++, side: "enemy", defId: id, name: def.name, faction: def.faction, slot: slot++, depth: 0, lane: 1,
