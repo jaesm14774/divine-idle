@@ -1,4 +1,5 @@
 // 挑戰 hub: tower / dungeons / arena / daily. Pure HTML builders plus one action handler.
+import { PUSH_MAX, dungeonPushOpen, pushDungeons, pushTower, towerPushOpen } from "../core/modes/push";
 import { B } from "../core/balance";
 import { heroById } from "../core/data";
 import { teamPower } from "../core/formulas";
@@ -147,14 +148,16 @@ function tower(se: Session, ps: PanelState): string {
     <div class="towerhero">${isTowerBoss(sel) ? "👹" : "🗼"} 第 ${sel} 層${isTowerBoss(sel) ? "（Boss）" : ""}</div>
     ${themeBox(towerTheme(sel), towerStageEq(sel))}
     <div class="meta">${first ? `首次通關獎勵：${rewardText({ dew: r.dew, gold: r.gold, ticket: r.ticket, gear: r.gear ? 1 : 0 })}` : "已通關過的樓層沒有獎勵"}</div>
-    <div class="bar"><button class="primary grow" data-act="towergo" data-id="${sel}">挑戰第 ${sel} 層</button></div></div>
+    <div class="bar"><button class="primary grow" data-act="towergo" data-id="${sel}">挑戰第 ${sel} 層</button>${towerPushOpen(s) ? `<button class="gold" data-act="towerpush" title="用目前的陣容、陣法和戰術瞬間連打新樓層，輸了就停，最多 ${PUSH_MAX} 層">⏩ 連闖到輸</button>` : ""}</div>
+    ${towerPushOpen(s) ? "" : `<div class="meta">親自打過第 1 層後，可以「連闖到輸」一次推很多層。</div>`}</div>
     <div class="card"><h3>近期樓層</h3>${rows.join("")}</div>`;
 }
 
 function dungeons(se: Session, ps: PanelState): string {
   const s = se.state;
   const anySweep = B.dungeons.some((d) => entriesLeft(s, d.id) > 0 && (s.dungeon.cleared[d.id] ?? 0) >= 1);
-  const head = `<div class="card"><div class="bar"><button class="gold grow" data-act="sweepall" ${anySweep ? "" : "disabled"}>⚡ 一鍵掃蕩全部副本</button></div><div class="meta">把每個已通關副本的剩餘次數全部用完，領走所有獎勵。</div></div>`;
+  const canPush = dungeonPushOpen(s);
+  const head = `<div class="card"><div class="bar"><button class="gold grow" data-act="sweepall" ${anySweep ? "" : "disabled"}>⚡ 一鍵掃蕩全部副本</button><button class="primary" data-act="dgpush" ${canPush ? "" : "disabled"}>⏩ 新層連闖到輸</button></div><div class="meta">掃蕩：把每個已通關副本的剩餘次數用完。連闖：每個打過第 1 層的副本瞬間連打新層，輸了就停，新層不扣次數。</div></div>`;
   return head + B.dungeons.map((d) => {
     const un = unlockedLevel(s, d.id);
     const sel = Math.min(Math.max(1, ps.dgSel[d.id] ?? un), un);
@@ -297,6 +300,8 @@ export function challengeAct(act: string, id: string, c: ActCtx): boolean {
     case "arenarefresh": { const r = refreshFoes(s); if (!r.ok) c.toast(r.msg); c.rerender(); return true; }
     case "wbgo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareWorldBoss(s, c.now, c.se.rng)); return true;
     case "wbclaim": { const r = claimWbTier(s, c.now, Number(id)); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
+    case "towerpush": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = pushTower(s, c.se.rng); if (!r.ok) c.toast(r.lines[0] ?? "沒有可連闖的樓層"); else { c.ps.towerSel = s.tower.best + 1; c.result("試煉之塔・連闖", r.lines); } c.se.save(); c.rerender(); return true; }
+    case "dgpush": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = pushDungeons(s, c.se.rng); if (!r.ok) c.toast(r.lines[0] ?? "沒有可連闖的新層"); else { for (const d of B.dungeons) delete c.ps.dgSel[d.id]; c.result("副本・新層連闖", r.lines); } c.se.save(); c.rerender(); return true; }
     case "wbquick": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = quickWorldBoss(s, c.now, c.se.rng); if (!r.ok) c.toast(r.msg); else c.result("世界王・快速挑戰", r.lines); c.se.save(); c.rerender(); return true; }
     case "wbclaimall": { const r = claimWbAll(s, c.now); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
     case "wkgo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareWeekly(s, c.now)); return true;

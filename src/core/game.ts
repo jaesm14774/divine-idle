@@ -8,7 +8,7 @@ import { addPassXp, defaultPremium } from "./premium";
 import { defaultDomain } from "./modes/domain";
 import { defaultAdventure, defaultPeak, defaultWar } from "./modes/v11-state";
 import { extraBought, perks } from "./vip";
-import { DEFAULT_FORMATION, arrange, formationById, isUnlocked } from "./formation";
+import { DEFAULT_FORMATION, FORMATIONS, arrange, formationById, isUnlocked } from "./formation";
 import { Rng } from "./rng";
 import { FOCUS_POLICIES, type GameState, type GearItem, type HeroState, type Slot } from "./types";
 
@@ -366,6 +366,8 @@ export function onStageWin(s: GameState, stage: number, rng: Rng): ClearReward {
   if (boss) addPassXp(s, 10);
   s.premium.loseStreak = 0;
   const unlocked = syncUnlocks(s);
+  // a formation opens on its stage's first clear: say so, or the player never learns 陣法 exist (playtest round 3)
+  if (first) for (const f of FORMATIONS) if (f.unlock > 0 && f.unlock === stage) unlocked.push(`陣法・${f.name}`);
   void rng;
   return { first, dew, ticket, unlocked };
 }
