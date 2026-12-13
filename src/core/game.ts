@@ -535,6 +535,8 @@ export function applyOffline(s: GameState, now: number, rng: Rng): IdleReward | 
 }
 
 export const quickUnlocked = (s: GameState) => s.maxCleared >= B.quickMinStage;
+/** hours one patrol pays: fewer in the first chapters, so a new player's first minutes are not skipped by three taps */
+export const quickHours = (s: GameState) => (s.maxCleared < B.quickEarlyStage ? B.quickEarlyHours : B.quickClaimHours);
 /** today's patrol limit: base + VIP / lifetime card + extra patrols bought with 仙玉 */
 export const quickMax = (s: GameState, now: number) => B.quickClaimMax + perks(s).quick + extraBought(s, "quick", now);
 export function quickClaimsLeft(s: GameState, now: number): number {
@@ -548,7 +550,7 @@ export function claimQuick(s: GameState, now: number, rng: Rng, ignoreCooldown =
   if (!ignoreCooldown && now - s.quick.lastAt < B.quickClaimCooldownMs) return fail("巡遊冷卻中，請稍候");
   s.quick.used++; s.quick.lastAt = now;
   track(s, "patrol");
-  return ok(grantIdle(s, B.quickClaimHours, rng, 1));
+  return ok(grantIdle(s, quickHours(s), rng, 1));
 }
 
 export { heroById, TALENTS, heroGear };

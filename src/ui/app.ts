@@ -18,7 +18,7 @@ import {
 import {
   autoEquip, buyTalent, canPrestige, incenseUnlocked, offerIncense, challengeNext, claimQuick, equipGear, levelCap, levelUpHero,
   levelUpMount, levelUpPet, mergeGear, pendingDao, daoNextStage, prestige, rebirthBoost, rebirthWorth, wallRetryLeft, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
-  quickMax, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
+  quickMax, quickHours, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
   type IdleReward, type PullResult,
   teamGear,
 } from "../core/game";
@@ -618,7 +618,7 @@ export class App {
            <button data-act="autocast" class="${this.se.autoCast ? "on" : ""}" title="自動施放主動技能">${this.se.autoCast ? "自動技" : "手動技"}</button>
            <button data-act="fx" class="icon-ctl ${this.view.effects ? "on" : ""}" title="切換華麗特效演出">${this.view.effects ? "✦" : "✧"}</button>
            ${!s.autoPush ? `<button data-act="challenge" class="primary">挑戰 ${s.cleared + 1}</button>` : ""}
-           <button data-act="quick" class="gold" ${quickUnlocked(s) ? "" : "disabled"} title="${quickUnlocked(s) ? "領取 2 小時 100% 放置收益" : `通關第 ${B.quickMinStage} 關開放巡遊`}">${quickUnlocked(s) ? `巡遊 ${left}/${quickMax(s, this.clock())}` : `巡遊 🔒${B.quickMinStage}`}</button>
+           <button data-act="quick" class="gold" ${quickUnlocked(s) ? "" : "disabled"} title="${quickUnlocked(s) ? `領取 ${quickHours(s) < 1 ? `${quickHours(s) * 60} 分鐘` : `${quickHours(s)} 小時`} 100% 放置收益` : `通關第 ${B.quickMinStage} 關開放巡遊`}">${quickUnlocked(s) ? `巡遊 ${left}/${quickMax(s, this.clock())}` : `巡遊 🔒${B.quickMinStage}`}</button>
            ${left > 1 && quickUnlocked(s) ? `<button data-act="quickall" class="gold" title="一次領完所有巡遊">全領</button>` : ""}
            ${this.root.dataset.focus === "1" ? `<button data-act="oneclickgrow" class="primary">⚡ 養成</button><button data-act="oneclickdaily" class="gold">☀ 日常</button>` : ""}`;
       if (this.ctlHtml !== h) { this.ctlHtml = h; ctl.innerHTML = h; }

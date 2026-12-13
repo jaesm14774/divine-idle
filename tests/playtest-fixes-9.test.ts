@@ -36,3 +36,16 @@ describe("playtest fixes, round 9", () => {
     expect(seen).toBeGreaterThan(0);
   });
 });
+
+describe("early spikes, round 9", () => {
+  it("a patrol in the first chapters pays half an hour, and 周天試煉 opens later", async () => {
+    const { claimQuick } = await import("../src/core/game");
+    const { Rng } = await import("../src/core/rng");
+    const { idleRatePerHour } = await import("../src/core/formulas");
+    const s = createState(3, 0); s.maxCleared = s.cleared = 21;
+    const g0 = s.gold;
+    expect(claimQuick(s, 1e9, new Rng(1)).ok).toBe(true);
+    expect(s.gold - g0).toBeLessThanOrEqual(idleRatePerHour(s, 21).gold * B.quickEarlyHours * 1.01 + 1);
+    expect(B.weekly.minStage).toBeGreaterThanOrEqual(60);
+  });
+});
