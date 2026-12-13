@@ -378,12 +378,14 @@ export function rebirthBoost(s: GameState): { before: number; after: number; big
   const t = s.dao + s.prestige.daoSpent, before = daoCurve(t), after = daoCurve(t + pendingDao(s));
   return { before, after, big: after > before && (1 + after) / (1 + before) >= B.rebirthHint };
 }
-/** worth suggesting now: a big step, or a smaller one (×B.rebirthHintStalled) after B.rebirthStallMs without a new stage */
+/** worth suggesting now: a big step, a smaller one (×B.rebirthHintStalled) after B.rebirthStallMs without a new stage, or a small
+ *  one (×B.rebirthHintLong) after B.rebirthLongStallMs */
 export function rebirthWorth(s: GameState, now: number): boolean {
   const r = rebirthBoost(s);
   if (r.big) return true;
-  const stalled = s.recordAt !== undefined && now - s.recordAt >= B.rebirthStallMs;
-  return stalled && r.after > r.before && (1 + r.after) / (1 + r.before) >= B.rebirthHintStalled;
+  if (s.recordAt === undefined || r.after <= r.before) return false;
+  const stuck = now - s.recordAt, step = (1 + r.after) / (1 + r.before);
+  return (stuck >= B.rebirthStallMs && step >= B.rebirthHintStalled) || (stuck >= B.rebirthLongStallMs && step >= B.rebirthHintLong);
 }
 /** the first stage whose clear makes a rebirth pay at least one 道果 */
 export function daoNextStage(s: GameState): number {
@@ -393,11 +395,13 @@ export function daoNextStage(s: GameState): number {
   return c;
 }
 
-export function prestige(s: GameState): Result<number> {
+/** `now` records the climb (prestige.climb) so the next hint can say how long getting back took */
+export function prestige(s: GameState, now?: number): Result<number> {
   if (!canPrestige(s)) return fail(`需先通關第 ${B.prestigeMinStage} 關`);
   const gain = pendingDao(s);
   if (gain <= 0) return fail(`這一世還沒超過上次輪迴的第 ${s.prestige.best} 關，輪迴結不出新道果（通關第 ${daoNextStage(s)} 關起才有）`);
   s.dao += gain;
+  if (now !== undefined) s.prestige.climb = { at: now, to: s.cleared };
   s.prestige.best = Math.max(s.prestige.best, s.cleared);
   s.prestige.count++;
   s.gold = 100; s.stage = 1; s.cleared = 0; s.autoPush = true; s.wallRetry = null; delete s.recordAt;

@@ -1,6 +1,7 @@
 // Fixes from the eighth playtest round (2026-12-13); each test pins one fix.
 import { describe, expect, it } from "vitest";
-import { createState, refineCost } from "../src/core/game";
+import { createState, prestige, rebirthBoost, rebirthWorth, refineCost } from "../src/core/game";
+import { deserialize, serialize } from "../src/core/save";
 import { dewReserve, oneClickGrow, refineTeam, sweepAll } from "../src/core/bulk";
 import { growthAdvice } from "../src/core/advisor";
 import { catchUpFields } from "../src/core/autoteam";
@@ -96,5 +97,39 @@ describe("培養後備 (benchPlan)", () => {
     const s = createState(3, 0);
     const plan = { stage: 1, team: s.team, formation: s.formation, focus: s.tactic.focus, wins: 11, tries: 12 };
     expect(benchPlan(s, { now: plan, best: plan })).toBeNull();
+  });
+});
+
+describe("輪迴 hint, round 8", () => {
+  it("after two hours stuck, a step of ×1.03 is enough", () => {
+    const s = createState(3, 0); s.prestige.best = 150; s.dao = 300;
+    let c = 151;
+    for (; c < 200; c++) { s.maxCleared = s.cleared = c; const r = rebirthBoost(s), x = (1 + r.after) / (1 + r.before); if (x >= B.rebirthHintLong && x < B.rebirthHintStalled) break; }
+    expect(c).toBeLessThan(200);
+    s.recordAt = 1_000_000;
+    expect(rebirthWorth(s, 1_000_000 + B.rebirthStallMs)).toBe(false);
+    expect(rebirthWorth(s, 1_000_000 + B.rebirthLongStallMs)).toBe(true);
+  });
+
+  it("a rebirth records the climb back, and the save keeps it", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = 130;
+    expect(prestige(s, 5_000).ok).toBe(true);
+    expect(s.prestige.climb).toEqual({ at: 5_000, to: 130 });
+    s.prestige.climb!.ms = 600_000;
+    const back = deserialize(serialize(s), 10_000);
+    expect(back?.prestige.climb).toEqual({ at: 5_000, to: 130, ms: 600_000 });
+    const bad = JSON.parse(serialize(s)); bad.prestige.climb = { at: "x" };
+    expect(deserialize(JSON.stringify(bad), 10_000)?.prestige.climb).toBeUndefined();
+  });
+
+  it("the climb time is set when the new life reaches the old stage", async () => {
+    const { Session } = await import("../src/core/session");
+    const { MemorySaveStore } = await import("../src/core/save");
+    let now = 100_000;
+    const se = new Session(new MemorySaveStore(), () => now, 1);
+    se.state.prestige.climb = { at: 40_000, to: 1 };
+    for (let i = 0; i < 3000 && se.state.cleared < 1; i++) { now += 100; se.update(0.1, 1); }
+    expect(se.state.cleared).toBeGreaterThanOrEqual(1);
+    expect(se.state.prestige.climb!.ms).toBeGreaterThan(60_000);
   });
 });
