@@ -337,8 +337,8 @@ export function teamGear(s: GameState, team: (string | null)[]): GameState["equi
 // ---------------- pets / mounts ----------------
 export function syncUnlocks(s: GameState): string[] {
   const got: string[] = [];
-  for (const p of PETS) if (!s.pets[p.id] && s.maxCleared >= p.unlock.stage) { s.pets[p.id] = { level: 1 }; got.push(p.name); if (!s.activePet) s.activePet = p.id; }
-  for (const m of MOUNTS) if (!s.mounts[m.id] && s.maxCleared >= m.unlock.stage) { s.mounts[m.id] = { level: 1 }; got.push(m.name); }
+  for (const p of PETS) if (!s.pets[p.id] && s.maxCleared >= p.unlock.stage) { s.pets[p.id] = { level: 1 }; got.push(`神獸・${p.name}`); if (!s.activePet) s.activePet = p.id; }
+  for (const m of MOUNTS) if (!s.mounts[m.id] && s.maxCleared >= m.unlock.stage) { s.mounts[m.id] = { level: 1 }; got.push(`坐騎・${m.name}`); }
   return got;
 }
 export function levelUpPet(s: GameState, id: string): Result<number> {

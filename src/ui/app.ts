@@ -33,6 +33,7 @@ import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
 import { TAB_UNLOCK, lockReason, nextUnlock, tabUnlocked } from "../core/unlocks";
+import { warUnlocked } from "../core/modes/war";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
   GROW_POLICY_NAME, buyTalents, catchUpCost, catchUpHero, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
@@ -352,7 +353,7 @@ export class App {
     const bossHtml = showBoss ? `<div class="card boss"><h3>魔王預警・第 ${nextBoss} 關</h3><div class="bossprev"><img src="${art("enemies", bossDef?.id ?? "")}" alt=""><div><b>${bossDef?.name ?? ""}</b>　<span class="meta">${kit.title}</span>
         <div class="meta"><b style="color:#ff9a7a">${kit.skill.name}</b>（蓄力 2s／每 ${kit.skill.cd}s）${kit.skill.desc}</div></div></div>
         <details class="compact-det"><summary>三階段機制</summary><div class="phases">${BOSS_PHASES.map((p) => `<div><b>${Math.round(p.at * 100)}%</b><span><u>${p.name}</u>　${p.desc}</span></div>`).join("")}</div></details></div>` : "";
-    const polBtns = (["team", "even", "squads"] as GrowPolicy[]).map((p) => `<button class="mini-pill ${this.growPolicy === p ? "on" : ""}" data-act="growpol" data-id="${p}">${GROW_POLICY_NAME[p]}</button>`).join("");
+    const polBtns = (["team", "even", ...(warUnlocked(s) ? ["squads"] : [])] as GrowPolicy[]).map((p) => `<button class="mini-pill ${this.growPolicy === p ? "on" : ""}" data-act="growpol" data-id="${p}">${GROW_POLICY_NAME[p]}</button>`).join("");
     return `${this.adventureCard()}
       <div class="card hero-hub">
         <div class="hub-head">

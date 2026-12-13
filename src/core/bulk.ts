@@ -261,6 +261,10 @@ export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkRep
   if (r.lv) lines.push(`神明共升 ${r.lv} 級`);
   if (r.rk) lines.push(`進階 ${r.rk} 次`);
   if (r.st) lines.push(`升星 ${r.st} 次`);
+  // stars cost only that god's own shards, so bench gods get theirs too instead of piling shards up
+  let bench = 0;
+  for (const id of Object.keys(s.heroes)) if (!ids.includes(id)) while (starUpHero(s, id).ok) bench++;
+  if (bench) lines.push(`候補神明升星 ${bench} 次`);
   if (r.gear) lines.push(`穿戴法器共升 ${r.gear} 級`);
   for (const x of [growPets(s), growMounts(s), s.dao > 0 ? buyTalents(s) : none("")]) if (x.ok) lines.push(...x.lines);
   return lines.length ? rep(lines) : none("資源不足，沒有可養成的項目");

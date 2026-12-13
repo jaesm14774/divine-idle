@@ -142,10 +142,14 @@ export interface WarBody {
   nextMarch: number;
   lastSeason: { season: number; rank: number; score: number; jade: number; ticket: number; title: string; claimed: boolean } | null;
   log: WarLog[];
+  /** the absolute season this player's war began in, so the panel counts seasons from 1 */
+  firstSeason?: number;
 }
 
 const dayOf = (now: number) => Math.floor(now / 86_400_000);
 export const warSeasonOf = (now: number) => Math.floor(dayOf(now) / WAR.seasonDays) + 1;
+/** the player's own season count: 1 for their first season (the absolute number counts from 1970) */
+export const warSeasonNo = (b: WarBody, season: number) => Math.max(1, season - (b.firstSeason ?? season) + 1);
 export const warUnlocked = (s: GameState) => s.maxCleared >= WAR.unlock;
 export const warPassActive = (s: GameState, now: number) => ((s.premium as unknown as { warPassSeason?: number })?.warPassSeason ?? 0) === warSeasonOf(now);
 export const scoutsPerDay = (s: GameState, now: number) => WAR.scoutsPerDay + (warPassActive(s, now) ? 1 : 0);
@@ -201,12 +205,14 @@ export function ensureWar(s: GameState, now: number): WarBody {
   if (!s.war.body || !Array.isArray((s.war.body as unknown as WarBody).nodes) || (s.war.body as unknown as WarBody).nodes.length !== WAR_NODES.length) {
     s.war.season = curSeason;
     const b = freshBody(now, s.rngState || 1);
+    b.firstSeason = curSeason;
     s.war.body = b as unknown as Record<string, unknown>;
     if (s.war.squads.every((sq) => sq.filter(Boolean).length === 0)) autoFillSquads(s);
     return b;
   }
   const b = s.war.body as unknown as WarBody;
   if (!s.war.season) s.war.season = curSeason;
+  if (!b.firstSeason) b.firstSeason = s.war.season;
   return b;
 }
 
@@ -324,6 +330,7 @@ export function advanceWar(s: GameState, now: number): void {
     s.war.season = curSeason;
     const fresh = freshBody(now, (rng.state ^ curSeason * 2654435761) >>> 0);
     fresh.lastSeason = b.lastSeason;
+    fresh.firstSeason = b.firstSeason ?? s.war.season;
     fresh.log = b.log.slice(0, 15);
     s.war.body = fresh as unknown as Record<string, unknown>;
     return;
@@ -345,7 +352,7 @@ function settleSeason(s: GameState, b: WarBody, endedSeason: number, now: number
   const jade = Math.round(rew.jade * mult);
   const ticket = Math.round(rew.ticket * mult);
   b.lastSeason = { season: endedSeason, rank, score: Math.floor(b.scores.me), jade, ticket, title: rew.title, claimed: false };
-  note(b, now, "season", `第 ${endedSeason} 季結算：第 ${rank} 名「${rew.title}」（積分 ${Math.floor(b.scores.me)}），可領仙玉 ${jade}、天命符 ${ticket}`);
+  note(b, now, "season", `第 ${warSeasonNo(b, endedSeason)} 季結算：第 ${rank} 名「${rew.title}」（積分 ${Math.floor(b.scores.me)}），可領仙玉 ${jade}、天命符 ${ticket}`);
 }
 
 export function claimWarSeasonReward(s: GameState, now: number): MResult<string[]> {
@@ -355,7 +362,7 @@ export function claimWarSeasonReward(s: GameState, now: number): MResult<string[
   b.lastSeason.claimed = true;
   s.premium.jade += b.lastSeason.jade;
   s.ticket += b.lastSeason.ticket;
-  return mok([`第 ${b.lastSeason.season} 季第 ${b.lastSeason.rank} 名「${b.lastSeason.title}」`, `仙玉 +${b.lastSeason.jade}`, `天命符 +${b.lastSeason.ticket}`]);
+  return mok([`第 ${warSeasonNo(b, b.lastSeason.season)} 季第 ${b.lastSeason.rank} 名「${b.lastSeason.title}」`, `仙玉 +${b.lastSeason.jade}`, `天命符 +${b.lastSeason.ticket}`]);
 }
 
 function tickWar(s: GameState, b: WarBody, t: number, rng: Rng): void {
