@@ -54,6 +54,14 @@ describe("UI smoke run", () => {
       const eb = document.querySelector("#ebanner");
       if (eb?.classList.contains("show") && eb.textContent) enemyMoves.add(eb.querySelector("b")?.textContent ?? "");
     }
+    // 一鍵最佳陣容 from the 佈陣 panel: with a full bench the team gets five gods and the page shows no error
+    for (const id of ["h_athena", "h_guanyin", "h_laojun", "h_nezha", "h_zeus", "h_mazu"]) se.state.heroes[id] ??= { level: 60, rank: 1, star: 0, shards: 0 };
+    (document.querySelector('[data-act="tab"][data-id="form"]') as HTMLElement | null)?.click(); app.render();
+    const bt = document.querySelector<HTMLElement>('[data-act="bestteam"]');
+    expect(bt).not.toBeNull();
+    bt!.click(); vi.advanceTimersByTime(500); app.render();
+    expect(se.state.team.filter(Boolean)).toHaveLength(5);
+    console.log("best team:", se.state.team.join(","));
     console.error = origErr;
     console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);
     expect(errors).toEqual([]);

@@ -28,6 +28,7 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
+import { applyBestTeam, newHeroForTeam } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
 import { TAB_UNLOCK, lockReason, nextUnlock, tabUnlocked } from "../core/unlocks";
@@ -374,7 +375,7 @@ export class App {
       ${this.reportCard()}
       ${bossHtml}
       <div class="card squad-card">
-        <div class="sq-head"><h3>出戰陣容</h3><button class="small ghost" data-act="tab" data-id="form">佈陣 ▸</button></div>
+        <div class="sq-head"><h3>出戰陣容</h3><button class="small gold" data-act="bestteam" title="從所有神明挑出最適合下一關的五位">⚡ 最佳陣容</button><button class="small ghost" data-act="tab" data-id="form">佈陣 ▸</button></div>
         <div class="slots" id="slots"></div>
         <div class="syn" id="syn"></div>
       </div>
@@ -585,7 +586,7 @@ export class App {
   private pHeroes(): string {
     const s = this.se.state;
     const sorted = [...HEROES].sort((a, b) => Number(!!s.heroes[b.id]) - Number(!!s.heroes[a.id]) || ["SSR", "SR", "R"].indexOf(a.rarity) - ["SSR", "SR", "R"].indexOf(b.rarity));
-    const top = `<div class="card"><div class="bar" style="padding-top:0"><button class="primary grow" data-act="growteam">⚡ 出戰隊伍升級</button><button class="small" data-act="growall">全部升級</button></div></div>`;
+    const top = `<div class="card"><div class="bar" style="padding-top:0"><button class="gold" data-act="bestteam" title="從所有神明挑出最適合下一關的五位，並排好站位">⚡ 最佳陣容</button><button class="primary grow" data-act="growteam">⚡ 出戰隊伍升級</button><button class="small" data-act="growall">全部升級</button></div></div>`;
     return top + sorted.map((d) => {
       const h = s.heroes[d.id];
       const color = FACTION_COLOR[d.faction];
@@ -842,7 +843,7 @@ export class App {
       return `<div class="item ${inTeam.has(id) ? "used" : ""}" data-act="fmbench" data-id="${id}">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}${esc(d.name.slice(0, 4))}<br>${ROLE_NAME[d.role]}</div>`;
     }).join("");
     const selHero = this.fmSel != null && s.team[this.fmSel];
-    return `<div class="fmwrap"><div class="fmhead"><h3>佈陣：${f.name}</h3><div class="pickrow"><button class="small primary" data-act="fmarr">一鍵最佳站位</button>${selHero ? `<button class="small" data-act="fmoff">移出</button>` : ""}</div></div>
+    return `<div class="fmwrap"><div class="fmhead"><h3>佈陣：${f.name}</h3><div class="pickrow"><button class="small gold" data-act="bestteam" title="從所有神明挑出最適合下一關的五位，並排好站位">⚡ 最佳陣容</button><button class="small primary" data-act="fmarr">一鍵最佳站位</button>${selHero ? `<button class="small" data-act="fmoff">移出</button>` : ""}</div></div>
       <div class="board ${f.pos ? "" : "flat"}">${cols}<span class="enemy-hint">敵 方</span>${nodes}</div>
       <div class="meta fmhint">點一個座位再點另一個（或拖曳）互換；點下方神明放進選中的座位。✓＝站得適合自己的職責。</div>
       <div class="meta">${esc(f.desc)}</div>
@@ -942,6 +943,7 @@ export class App {
       }
       case "fmoff": if (this.fmSel != null) { const a = this.fmSel; this.fmApply(() => setTeamSlot(s, a, null)); }; break;
       case "fmarr": this.fmApply(() => arrangeTeam(s), "已排出最佳站位"); break;
+      case "bestteam": { this.closeModal(); let m = ""; this.fmApply(() => { const r = applyBestTeam(s); m = r.msg; return r; }); if (m) this.toast(m); break; }
       case "slotpick": this.pickHero(Number(id)); break;
       case "slotset": { const [slot, hid] = id.split(":"); const r = setTeamSlot(s, Number(slot), hid === "-" ? null : (hid as string)); if (!r.ok) { this.toast(r.msg); break; } this.closeModal(); this.se.restartBattle(); this.afterAct(); break; }
       case "expand": this.expandedHero = this.expandedHero === id ? null : id; this.renderPanel(); break;
@@ -1085,6 +1087,14 @@ export class App {
     this.afterAct();
   }
 
+  /** after a summon: if the best line-up would field a god just drawn, offer to put them in */
+  private pullPrompt(list: PullResult[]): string {
+    const fresh = [...new Set(list.filter((p) => p.isNew).map((p) => p.heroId))];
+    const id = fresh.length ? newHeroForTeam(this.se.state, fresh) : null;
+    if (!id) return "";
+    return `<div class="pull-hint">✦ ${esc(heroById.get(id)!.name)}能讓隊伍更強<button class="gold small" data-act="bestteam">換上新神明</button></div>`;
+  }
+
   // ---------------------------------------------------------------- modals
   private modal(html: string, actions = ""): void {
     this.closeModal();
@@ -1099,7 +1109,7 @@ export class App {
     this.modal(`<h2 style="text-align:center">✦ 天命祈願・諸神降臨 ✦</h2>${summary.length ? `<div class="kv" style="margin:6px 0">${summary.map((l) => `<span>${esc(l)}</span>`).join("")}</div>` : ""}<div class="pulls ${list.length === 1 ? "single" : ""}">${list.map((p, i) => {
       const d = heroById.get(p.heroId)!;
       return `<div class="pull ${p.rarity}" style="--fc:${FACTION_COLOR[d.faction]};animation-delay:${i * 75}ms"><span class="pr-rar">${p.rarity}</span><div class="pr-art">${pic("heroes", d.id, d.name, FACTION_COLOR[d.faction])}</div><b>${shortName(d.name, 6)}</b><small>${p.isNew ? "✦ 新神明" : `碎片 +${p.shards}`}</small></div>`;
-    }).join("")}</div>`);
+    }).join("")}</div>${this.pullPrompt(list)}`);
   }
 
   private showOffline(r: IdleReward, title: string): void {
