@@ -202,67 +202,67 @@
     },
     "hero_h_banruo": {
       "file": "public/assets/heroes/h_banruo.png",
-      "sha256": "84e19a86fe4f92bd4c62433e16def5ad1581665ea3ce9ec558d298ed8bd58fe8"
+      "sha256": "f9dfb4784dc6ba27d6302fc743182b844f98f16aa26486ab22ad58cc1fa571aa"
     },
     "hero_h_chiyan": {
       "file": "public/assets/heroes/h_chiyan.png",
-      "sha256": "2b531f3bf058bb6d801c035f8c16fb4930f401440ce6199e4990572be9d1157e"
+      "sha256": "9233d2f62374f6c89969c30743353288f6d15f3532640bc02acf10765673ebed"
     },
     "hero_h_danlu": {
       "file": "public/assets/heroes/h_danlu.png",
-      "sha256": "a6b96c00991ca88fe4abe5c607e4f6586bee0e5eacac9b2c9714191a8ca8cebd"
+      "sha256": "3280bda56e5c8e1ddf47335b446a5a7e8f08c14ee772577efbf3f88b71d483d3"
     },
     "hero_h_duee": {
       "file": "public/assets/heroes/h_duee.png",
-      "sha256": "dfa17efb1ae5ff29a27a970e123d51e71c0937bd30b18b91e23efa9a8aeec812"
+      "sha256": "e9048fadd52cf755d52e91bc74f5d03de6d49b845e97f61dfad77f294bc00b69"
     },
     "hero_h_fenyu": {
       "file": "public/assets/heroes/h_fenyu.png",
-      "sha256": "19dbfd4767fd2a2524efd77996c75b6cc51db4785528d7b938e6e2696f506b7f"
+      "sha256": "7341c0bb679458e480e6ff144baec064dd957b6b2768341f2e7a51a681a0c261"
     },
     "hero_h_fulu": {
       "file": "public/assets/heroes/h_fulu.png",
-      "sha256": "b785c6cbeb2972d67d4c4ba6d8362237b45a182486ac297b95592af8e9a822e9"
+      "sha256": "b2dd6ec8acd1e07693cd41d77f1073f4b93746976a11d0114b25ba8f4200b2e7"
     },
     "hero_h_fumo": {
       "file": "public/assets/heroes/h_fumo.png",
-      "sha256": "055266303b262dd8cf5ae0c97f81770780d0083dcc52abdffbedd56511db3137"
+      "sha256": "75da78abae1cd0e144332354b942437f2d711d06b9c4e18fb3b3ba018406ad37"
     },
     "hero_h_leiding": {
       "file": "public/assets/heroes/h_leiding.png",
-      "sha256": "2274d0ea7e17024ea60ff34adeff1229dd13c6c73220e3c0f92d0e66cd853ad1"
+      "sha256": "5c9f144bbe5fa740e165a6ae6706132fac451e172ab7d819719a15b96df631c0"
     },
     "hero_h_lingui": {
       "file": "public/assets/heroes/h_lingui.png",
-      "sha256": "81485c1e4e87affded81b1191fb31d3f190cf0d0e210d905b771befd26f3af81"
+      "sha256": "1121114a10cf103504960d3ed3632d72332ffcdf8692df7a8572c01affe1156c"
     },
     "hero_h_panguan": {
       "file": "public/assets/heroes/h_panguan.png",
-      "sha256": "877230ee1592ece0ea0f90bef55303ca2893b06059061263b754d05c04e5db5b"
+      "sha256": "e0a376612183ab4882fe4fabb5b8b4ac3b11bd291859e08a9ae09c524212fd32"
     },
     "hero_h_puti": {
       "file": "public/assets/heroes/h_puti.png",
-      "sha256": "fb3e3c9c7e873d2198a92f77757cf914b98335955ded0945079cf34531b093be"
+      "sha256": "983bac4aa1aa2c53df29967e537234fa773fc48fb0aaa2d49c953a9e6aec7015"
     },
     "hero_h_yaochi": {
       "file": "public/assets/heroes/h_yaochi.png",
-      "sha256": "0dfd7a40ce57caf5a1db7e4adaaa2e595fe23f2c2c7a352e6d92edb507c2278f"
+      "sha256": "168dce33d400891c2c33ed58be89a6ae08603a3d7227a23ec073f5292160a59a"
     },
     "hero_h_yecha": {
       "file": "public/assets/heroes/h_yecha.png",
-      "sha256": "dffbe98a19ee49e303b623df97a6a374cd5b1de3da449045d81e37c5c6001f37"
+      "sha256": "d8262b9c96b5e2246aef69e45855047ec2fbdbd5bd8e37d7de07d761a7d17cc6"
     },
     "hero_h_yinhun": {
       "file": "public/assets/heroes/h_yinhun.png",
-      "sha256": "506a0909ed5ee82c3d3365d65fe33882d769299d913d7e41e0af9091db9625cb"
+      "sha256": "823b3bf76f45c2ba967a49fbe97bea72dbdb90e26d4bd08010a61542a9b9259d"
     },
     "hero_h_yujian": {
       "file": "public/assets/heroes/h_yujian.png",
-      "sha256": "732ba3d09b9f92ebb2387bf733e1db32d91e6ca40c2572f2bc6a77cd450e4026"
+      "sha256": "b314885b3763532af29d85f92d1c0ccbaf2df55f620457674df04aeb5e687c63"
     },
     "hero_h_yunjie": {
       "file": "public/assets/heroes/h_yunjie.png",
-      "sha256": "f9eeb4be440d84892948a7d908f64c7e9218a5824b3c981e3b1e9cda7cb06a34"
+      "sha256": "cade6a610e7869b6e1f603cb7b6ca5e52fcc0808c642891f8eb34b362818f348"
     },
     "logo": {
       "file": "public/assets/ui/logo.png",
@@ -534,7 +534,7 @@
     },
     "hero_h_nezha": {
       "file": "public/assets/heroes/h_nezha.png",
-      "sha256": "2ef96c3b5704dd2e05d57232af63e190fe443f667d0b9051723b66b42355bac1"
+      "sha256": "72388498fc6b9702031ea75edd9569b4e8a453eec25837dd3790e7e60289ef84"
     },
     "skill_basic_h_nezha": {
       "file": "public/assets/skills/basic_h_nezha.png",
@@ -542,7 +542,7 @@
     },
     "hero_h_guanyu": {
       "file": "public/assets/heroes/h_guanyu.png",
-      "sha256": "2ec8e7b6bc2523eb857a242ad6eb82fc2bb43b74404824300354e99fb906c004"
+      "sha256": "6f28de3d7c9735e613a50d5fbfde6fa27a7c4306c596c1d57f87078e24a7ecf5"
     },
     "skill_basic_h_guanyu": {
       "file": "public/assets/skills/basic_h_guanyu.png",
@@ -550,7 +550,7 @@
     },
     "hero_h_mazu": {
       "file": "public/assets/heroes/h_mazu.png",
-      "sha256": "5e8d2c90e865cd6818241cad82acef78d435eae47301922b3e3db4632fff6a3e"
+      "sha256": "bd0f02b6b0e4adaed3b6876378b0de07f99182caae8001796aba2a50aabbb912"
     },
     "skill_basic_h_mazu": {
       "file": "public/assets/skills/basic_h_mazu.png",
@@ -558,7 +558,7 @@
     },
     "hero_h_zeus": {
       "file": "public/assets/heroes/h_zeus.png",
-      "sha256": "d29cdb00622eee447dd81b19e5ad7be2034f9d3dee44d1c71e919b396356d685"
+      "sha256": "c23f782d1ce4757d916dfc3ed694b53e04354d375cbb33f9e51e06bfd9f1863c"
     },
     "skill_basic_h_zeus": {
       "file": "public/assets/skills/basic_h_zeus.png",
@@ -566,7 +566,7 @@
     },
     "hero_h_amaterasu": {
       "file": "public/assets/heroes/h_amaterasu.png",
-      "sha256": "07e11933eb6a54afcbd9bd57474ecf5df9ec6b5653d88ed13329bf140f6d8229"
+      "sha256": "2649f755eca6e8fffe3c9a626b72eb0601acaf91ff28ecc2045c9617760b8f8d"
     },
     "skill_basic_h_amaterasu": {
       "file": "public/assets/skills/basic_h_amaterasu.png",
@@ -574,7 +574,7 @@
     },
     "hero_h_wukong": {
       "file": "public/assets/heroes/h_wukong.png",
-      "sha256": "5c2a4990a2a0ce8484079adb2552ba9eb0ea32c93e1d4ff6b1b67d1f832005f6"
+      "sha256": "0325130543f575f68b2cb27aeaf37046ad5d3be11e46a96ba608bc559f00970e"
     },
     "skill_basic_h_wukong": {
       "file": "public/assets/skills/basic_h_wukong.png",
@@ -582,7 +582,7 @@
     },
     "hero_h_guanyin": {
       "file": "public/assets/heroes/h_guanyin.png",
-      "sha256": "b61948673057b83f2c0c70fa7bb00ded36319f39f72b797796364262557f461c"
+      "sha256": "58bdcfe42366fdade7f6338d89fde771449e324784d69ae457473952a339323c"
     },
     "skill_basic_h_guanyin": {
       "file": "public/assets/skills/basic_h_guanyin.png",
@@ -590,7 +590,7 @@
     },
     "hero_h_dizang": {
       "file": "public/assets/heroes/h_dizang.png",
-      "sha256": "c31b3a55ea45f790ce313908292577b51939983f91e5f483ed0b8bee52688f97"
+      "sha256": "41685a243a4031684ef41d9b23662964278f82eeafdf3eac7b8e35a89aaac1f7"
     },
     "skill_basic_h_dizang": {
       "file": "public/assets/skills/basic_h_dizang.png",
@@ -598,7 +598,7 @@
     },
     "hero_h_athena": {
       "file": "public/assets/heroes/h_athena.png",
-      "sha256": "ad776d75be20bd2bb57c3b78d6d4140b2b42dbcc5272f4fca6236b37226cda27"
+      "sha256": "1435336e2bc0a49deeca48adbda436300f8be24e0ea0ebaa4ee800f904d25756"
     },
     "skill_basic_h_athena": {
       "file": "public/assets/skills/basic_h_athena.png",
@@ -606,7 +606,7 @@
     },
     "hero_h_laojun": {
       "file": "public/assets/heroes/h_laojun.png",
-      "sha256": "885bdc002f2f5185c7ef39ef6597f578713c43e6314cc6e41efba76a1d8c2e24"
+      "sha256": "6585e7596811d34a8f1672aa55148a8a62b37926bfbc47ffb15079f74f313f26"
     },
     "skill_basic_h_laojun": {
       "file": "public/assets/skills/basic_h_laojun.png",
@@ -614,7 +614,7 @@
     },
     "hero_h_tongtian": {
       "file": "public/assets/heroes/h_tongtian.png",
-      "sha256": "11f7d716255a3835874daa3773fafd809aabca52295fd4c0b2d757ce821c9a80"
+      "sha256": "dc690e32bbf3359d9c9257695fd4b12c4c7fc9aa86ed6b140ddc5737218db0b1"
     },
     "skill_basic_h_tongtian": {
       "file": "public/assets/skills/basic_h_tongtian.png",
@@ -622,7 +622,7 @@
     },
     "hero_h_odin": {
       "file": "public/assets/heroes/h_odin.png",
-      "sha256": "e0d14a6bbcf9681a1abafa165a097dabb7c98b028033168b3289bb3bb3f33f73"
+      "sha256": "6439af43156d93632c834fe74f5d8603c2cc5fb2b03f159379c3b672aff74e4e"
     },
     "skill_basic_h_odin": {
       "file": "public/assets/skills/basic_h_odin.png",
@@ -630,7 +630,7 @@
     },
     "hero_h_susanoo": {
       "file": "public/assets/heroes/h_susanoo.png",
-      "sha256": "0cc37694c618172d47801b95153467647dbd925231d2b5725823c3473acdd9bf"
+      "sha256": "b6635877f86dec882a8fbd23462cfaad62c2f25600c5856bc36124b7ab3d6459"
     },
     "skill_basic_h_susanoo": {
       "file": "public/assets/skills/basic_h_susanoo.png",
@@ -638,7 +638,7 @@
     },
     "hero_h_yanluo": {
       "file": "public/assets/heroes/h_yanluo.png",
-      "sha256": "8ebac329fb33f411be2946706781c64c225cf503962abd55ef4e93f47aca7cef"
+      "sha256": "31f84e2925a8461e499f35c9962516be4b1165010722ecaa3a12272088717755"
     },
     "skill_basic_h_yanluo": {
       "file": "public/assets/skills/basic_h_yanluo.png",
@@ -646,7 +646,7 @@
     },
     "hero_h_wuchang": {
       "file": "public/assets/heroes/h_wuchang.png",
-      "sha256": "133704e2ee5fa5afd3f04152a7544b65c8e2a5ea277f125d163725c31b1f10f7"
+      "sha256": "8ac5ade5392eab2c2845db4372285839ecbf2a181115c49c42ee7183f6053466"
     },
     "skill_basic_h_wuchang": {
       "file": "public/assets/skills/basic_h_wuchang.png",
@@ -654,7 +654,7 @@
     },
     "hero_h_anubis": {
       "file": "public/assets/heroes/h_anubis.png",
-      "sha256": "52e5f8a665e74377034d67a086b0bb87160dff9b09e69262313c7f36ff8e6c5d"
+      "sha256": "bea2869949e903a681f679b222e79be0979a1790424b76523f04ba841c70521c"
     },
     "skill_basic_h_anubis": {
       "file": "public/assets/skills/basic_h_anubis.png",
@@ -662,7 +662,7 @@
     },
     "hero_h_thor": {
       "file": "public/assets/heroes/h_thor.png",
-      "sha256": "2326d6bd32699f08dd1eae9ad40f57daf140c01dde244cba522a0ede84cad5c8"
+      "sha256": "73c521971951f67e85b530698d3c0434244313a0e5e469ac408db7974034b94e"
     },
     "skill_basic_h_thor": {
       "file": "public/assets/skills/basic_h_thor.png",
@@ -670,7 +670,7 @@
     },
     "hero_h_niumowang": {
       "file": "public/assets/heroes/h_niumowang.png",
-      "sha256": "853b7a16337de8043a2f42c82bd3fce21a5422400284a7b72aa7ce1d21fb6cc0"
+      "sha256": "7a8d58c2fe07c90c88c3350f97de753eb44a6cf9ef9aaaa1fac2acb4d0357a87"
     },
     "skill_basic_h_niumowang": {
       "file": "public/assets/skills/basic_h_niumowang.png",
@@ -678,7 +678,7 @@
     },
     "hero_h_xingtian": {
       "file": "public/assets/heroes/h_xingtian.png",
-      "sha256": "52d93c046e4640c7693feaa7b552084da054d798769917d754c30ada8749690a"
+      "sha256": "b80f67b5c2072509f75c50d4df516e92e514d04c9cbdcf2f0011071aedfd1e0a"
     },
     "skill_basic_h_xingtian": {
       "file": "public/assets/skills/basic_h_xingtian.png",
@@ -686,7 +686,7 @@
     },
     "hero_h_daji": {
       "file": "public/assets/heroes/h_daji.png",
-      "sha256": "5305dfe195963a8258ab3f9b24341cd5d7c7138aa2e087dc71ee5a76e39c4302"
+      "sha256": "3ea7a3c7bd270362972b9012381d1e343198189d6500d98e0a3b6a395e18d678"
     },
     "skill_basic_h_daji": {
       "file": "public/assets/skills/basic_h_daji.png",
