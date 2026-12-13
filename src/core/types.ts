@@ -82,6 +82,9 @@ export interface GameState {
   cleared: number;     // highest cleared stage this run
   maxCleared: number;  // highest ever (all runs)
   autoPush: boolean;
+  /** set when a wall fight is lost and the team falls back to farming: farm wins since, and 戰力 at the loss. The wall is tried
+   *  again by itself after enough wins or a 戰力 rise (wallRetryDue). Cleared when the player turns 自動推關 on or off by hand. */
+  wallRetry?: { wins: number; power: number } | null;
   gold: number; dew: number; ticket: number; dao: number;
   heroes: Record<string, HeroState>;
   team: (string | null)[];
