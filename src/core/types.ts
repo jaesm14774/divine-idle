@@ -85,6 +85,8 @@ export interface GameState {
   /** set when a wall fight is lost and the team falls back to farming: farm wins since, and 戰力 at the loss. The wall is tried
    *  again by itself after enough wins or a 戰力 rise (wallRetryDue). Cleared when the player turns 自動推關 on or off by hand. */
   wallRetry?: { wins: number; power: number } | null;
+  /** wall-clock time this life last cleared a new stage (session clock); how long the player has been stuck, for the 輪迴 hint */
+  recordAt?: number;
   gold: number; dew: number; ticket: number; dao: number;
   heroes: Record<string, HeroState>;
   team: (string | null)[];

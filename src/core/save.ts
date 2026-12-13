@@ -232,6 +232,7 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
   s.gold = Math.max(0, num(s.gold, 0)); s.dew = Math.max(0, num(s.dew, 0));
   s.ticket = Math.max(0, num(s.ticket, 0)); s.dao = Math.max(0, num(s.dao, 0));
   s.stage = Math.min(1e6, Math.max(1, Math.floor(num(s.stage, 1)))); s.cleared = Math.min(1e6, Math.max(0, Math.floor(num(s.cleared, 0))));
+  if (s.recordAt !== undefined) { const r = Number(s.recordAt); if (Number.isFinite(r)) s.recordAt = Math.min(Math.max(0, r), now); else delete s.recordAt; }
   // quick.day used to be a string; anything that is not a finite number restarts the daily counter
   // a day or timestamp in the future (clock was set ahead, then corrected) would lock the daily quota
   s.quick.day = Math.min(Math.max(0, num(Number(s.quick.day), 0)), Math.floor(now / 86_400_000));

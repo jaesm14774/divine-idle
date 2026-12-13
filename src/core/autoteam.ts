@@ -244,12 +244,16 @@ export function bestPlan(s: GameState): PlanAdvice {
     }
   }
   // the odds shown come from fights the search never saw: picking the best of many on the same 8 seeds overstates them
-  // (playtest round 6: 「8/8」 that won 23 of 40 fresh fights). A plan that does worse than today's on those fights is dropped.
+  // (playtest round 6: 「8/8」 that won 23 of 40 fresh fights). A plan that does worse than today's on those fights is dropped,
   const fresh = (p: Plan) => trial(s, p.team, stage, VERIFY_SEEDS, { formation: p.formation, focus: p.focus }).wins;
   const nowFresh: Plan = { ...now, wins: fresh(now), tries: VERIFY_SEEDS.length };
   if (best === now) return { now: nowFresh, best: nowFresh };
   const bestFresh: Plan = { ...best, wins: fresh(best), tries: VERIFY_SEEDS.length };
-  return bestFresh.wins < nowFresh.wins ? { now: nowFresh, best: nowFresh } : { now: nowFresh, best: bestFresh };
+  // and one that wins no more of them than today's is dropped too: on a hard wall the search kept swapping formations
+  // back and forth on 0/12 → 0/12 (seventh playtest), which only teaches the player that the button is random
+  // (the exception is fielding stronger gods when today's already wins every time: the fights cannot tell those apart)
+  const stronger = nowFresh.wins >= VERIFY_SEEDS.length && bestFresh.wins >= nowFresh.wins;
+  return bestFresh.wins > nowFresh.wins || stronger ? { now: nowFresh, best: bestFresh } : { now: nowFresh, best: nowFresh };
 }
 
 export const FOCUS_NAME: Record<FocusPolicy, string> = { front: "前排優先", back: "後排優先", weak: "殘血優先", threat: "威脅優先" };

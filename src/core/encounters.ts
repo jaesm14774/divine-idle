@@ -6,7 +6,7 @@
 // Notation: A / B / C are the chapter's three ordinary monsters in data order (see CHAPTERS[i].enemies; a chapter may add a fourth, D);
 // each wave is a string like "AAB" (waves hold 3, 4, 5 monsters; stages 1-12 are trimmed by trimCrowd, see 新手坡道 below). A chapter has 9 puzzles:
 //   0-2 teach ONE trait each, 3-5 pair two traits, 6-8 use all three. Stages 1-9 walk through them in that order.
-import { CHAPTERS, LAST_CHAPTER, STAGES_PER_CHAPTER, bossOf, chapterIndexOf, chapterOf, enemyById, isBossStage, isEndless } from "./data";
+import { CHAPTERS, LAST_CHAPTER, STAGES_PER_CHAPTER, bossOf, chapterIndexOf, chapterOf, endlessToughOf, enemyById, isBossStage, isEndless } from "./data";
 import { B } from "./balance";
 import { TRAIT_OF, TRAITS, type TraitDef } from "./traits";
 import { moveOf, type EnemyMove } from "./enemy-moves";
@@ -139,7 +139,7 @@ export function puzzleOf(stage: number): Puzzle {
   const pz = set[puzzleIndex(inCh)] as Puzzle;
   const mix = endlessMix(stage);
   if (!mix) return pz;
-  const up = Math.round((B.endlessTough(chapterIndexOf(stage)) - 1) * 100);
+  const up = Math.round((endlessToughOf(stage, B) - 1) * 100);
   const t = TRAIT_OF[mix];
   const who = enemyById.get(mix)?.name ?? "";
   return { ...pz, tip: `${pz.tip}第三波還混進一隻${who}${t ? `（${TRAITS[t].name}）` : ""}。回潮妖物攻血 +${up}%。` };
