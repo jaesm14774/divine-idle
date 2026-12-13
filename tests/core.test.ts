@@ -172,6 +172,11 @@ describe("Battle and session", () => {
     afterBattle(s, false);
     expect(s.stage).toBe(5);
     expect(s.autoPush).toBe(false);
+    // losing the farm stage too steps back one more, so an idle team cannot lose the same farm stage forever
+    afterBattle(s, false);
+    expect(s.stage).toBe(4);
+    afterBattle(s, true);
+    expect(s.stage).toBe(4);
     challengeNext(s);
     expect(s.stage).toBe(6);
   });

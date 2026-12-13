@@ -1058,7 +1058,7 @@ export class App {
           const r = prestige(s); res(r, r.ok ? `輪迴完成，獲得 ${r.value} 道果` : undefined); this.se.restartBattle();
         }
         break;
-      case "giveup": if (confirm("放棄挑戰？今日次數不會退還。")) { this.se.abandonChallenge(); } break;
+      case "giveup": if (confirm(this.lastCh?.act === "towergo" ? "放棄這一層？爬塔不限次數，隨時可以重打。" : "放棄挑戰？今日次數不會退還。")) { this.se.abandonChallenge(); } break;
       case "close": if (performance.now() - this.modalAt > 400) this.closeModal(); break;
       default: {
         // a button inside a result box closes the box first, then does its job (e.g. 「下一層」 starts the next fight)
@@ -1084,7 +1084,7 @@ export class App {
       se: this.se, now: this.clock(), st: this.st, toast: (m) => this.toast(m, 2600), confirm: (m) => confirm(m),
       result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0;grid-template-columns:1fr">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
       rerender: () => this.afterAct(),
-    })) { if (!had && this.se.challenge && act === "duelgo") this.lastCh = { act, id }; return; }
+    })) { if (!had && this.se.challenge) this.lastCh = act === "duelgo" ? { act, id } : null; return; }
     if (P.mallAct(act, id, {
       se: this.se, now: this.clock(), ms: this.ms, toast: (m) => this.toast(m),
       result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
@@ -1095,7 +1095,8 @@ export class App {
       result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
       watch: () => { /* the stage is always visible: nothing to switch */ }, rerender: () => this.afterAct(),
     });
-    if (!had && this.se.challenge && (act === "towergo" || act === "dggo" || act === "arenago" || act === "wkgo")) { this.lastCh = { act, id }; this.afterAct(); }
+    // whatever starts a challenge replaces the last one: a 世界魔王 result used to offer the arena's 「再戰這位」 (playtest round 4)
+    if (!had && this.se.challenge) { this.lastCh = act === "towergo" || act === "dggo" || act === "arenago" || act === "wkgo" ? { act, id } : null; this.afterAct(); }
   }
 
   /** what the player last started, so the result box can offer 「再戰」 and 「下一層」 without a trip back through the menus */
