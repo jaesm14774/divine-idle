@@ -328,18 +328,22 @@ function merge(lines: string[]): string[] {
 export function checkOffers(s: GameState, now: number): Offer[] {
   const p = s.premium;
   const met: Record<string, boolean> = {
-    o_boss: s.stage % 10 === 0 && s.stage > s.cleared,
+    o_boss: s.stage % 10 === 0 && s.stage > s.cleared && s.stage >= B.offerMinStage,
     o_stuck: p.loseStreak >= 3,
     o_gacha: s.gacha.sinceSSR >= 50,
     o_rift: s.rift.wins > 0,
     o_ch2: s.maxCleared >= 30,
   };
   const fresh: Offer[] = [];
+  // ninth playtest: two gift offers by minute 3 read as a shop, not a game. None before `offerMinStage`, and one at a time:
+  // a trigger met while another offer is still up waits (it is not marked seen) until that one is bought or gone
+  if (s.maxCleared < B.offerMinStage || liveOffers(s, now).length > 0) return fresh;
   for (const o of OFFERS) {
     if (!met[o.id] || p.offerSeen.includes(o.id)) continue;
     p.offerSeen.push(o.id);
     p.offers.push({ id: o.id, until: now + OFFER_MS, bought: false });
     fresh.push(o);
+    break;
   }
   return fresh;
 }
