@@ -121,6 +121,7 @@ export class App {
     this.buildShell();
     this.se.ev.onBattleEvents = (ev, b) => this.onEvents(ev, b);
     this.se.ev.onChallengeEnd = (r) => { this.challengeResult(r); this.afterAct(); };
+    this.se.ev.onOmen = (o) => { try { this.view.showOmens(o.map((x) => x.kind), (i) => this.catchOmen(i)); } catch (e) { console.error(e); } };
     this.se.ev.onKillCoin = (uid, gold) => { try { this.view.coin(uid, gold); } catch (e) { console.error(e); } }; // presentation must never stop the sim
     this.se.ev.onStageEnd = (won, stage, reward) => {
       if (won && reward) {
@@ -1134,6 +1135,15 @@ export class App {
   }
 
   private modalAt = 0;
+  /** 天降祥瑞 tapped */
+  private catchOmen(i: number): boolean {
+    const r = this.se.claimOmen(i);
+    if (!r) return false;
+    this.toast(`✦ ${r.title}：${r.lines.join("、")}`, 2400);
+    this.hud();
+    return true;
+  }
+
   private toastT = 0;
   private codexReady = 0;
   private cardT = 0;

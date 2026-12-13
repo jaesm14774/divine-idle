@@ -7,6 +7,7 @@ import { chapterOf, heroById } from "../core/data";
 import type { Faction } from "../core/types";
 import { Vfx, burst, flare, floorRing, ramp, shockRing, type Pt } from "./vfx/engine";
 import { ULT } from "../core/divine";
+import { OMEN, OMENS, type OmenKind } from "../core/modes/omen";
 import { ALL_RECIPES } from "./vfx/recipes-x";
 import { hitTier } from "./vfx/feel";
 import { FPAL, basicBolt, basicSlash, castCircleFx, deathFx, dotFx, healFx, hitFx, petFx, shieldFx, stunFx, ultFx, type FxCtx } from "./vfx/recipes";
@@ -1047,6 +1048,52 @@ export class ArenaView {
     void t.offsetWidth; t.classList.add("show");
     this.screenFlash(0.32, "#fff0c4");
     this.shake(8, 360);
+  }
+
+  // ------------------------------------------------------------------ 天降祥瑞
+  private omenEls: HTMLElement[] = [];
+
+  /** show the spirits now flying over the field (an empty list sends any left over away) */
+  showOmens(kinds: OmenKind[], pick: (i: number) => boolean): void {
+    for (const el of this.omenEls) { el.classList.add("leave"); window.setTimeout(() => el.remove(), 600); }
+    this.omenEls = [];
+    if (!kinds.length) return;
+    const pair = kinds.length > 1;
+    kinds.forEach((kind, i) => {
+      const d = OMENS[kind];
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = `omen k-${kind}${i % 2 ? " rtl" : ""}`;
+      el.style.setProperty("--life", `${OMEN.life}s`);
+      el.style.top = `${pair ? (i ? 30 : 12) : 16 + Math.random() * 14}%`;
+      el.setAttribute("aria-label", `${d.name}：${d.desc}`);
+      el.innerHTML = `<i class="trail"></i><b>${d.glyph}</b><span>${d.name}</span><em>${d.desc}</em>`;
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (!this.omenEls.includes(el)) return;
+        const r = el.getBoundingClientRect(), base = this.inner.getBoundingClientRect();
+        const x = (r.left + r.width / 2 - base.left) / this.k, y = (r.top + r.height / 2 - base.top) / this.k;
+        this.omenEls = this.omenEls.filter((x) => x !== el);
+        if (!pick(i)) { el.remove(); return; }
+        el.classList.add("caught"); window.setTimeout(() => el.remove(), 700);
+        this.omenCaught(kind, { x, y });
+      });
+      this.inner.appendChild(el);
+      this.omenEls.push(el);
+    });
+    if (pair) {
+      const h = document.createElement("div");
+      h.className = "omen-hint"; h.textContent = "雙祥並現・只能留住一隻";
+      this.inner.appendChild(h); this.omenEls.push(h);
+    }
+  }
+
+  private omenCaught(kind: OmenKind, p: Pt): void {
+    this.textAt(p.x, p.y - 8, `✦ ${OMENS[kind].name}`, "skill");
+    this.screenFlash(0.18, "#fff4c8");
+    if (!this.effects) return;
+    if (this.vfx3d.ready) this.m3!.omenFx3D(this.vfx3d as Vfx3D, p, kind);
+    else burst(this.vfx, p.x, p.y, 18, { speed: 160, life: 0.7, size: 3, col: coinRamp });
   }
 
   /** letterbox bars, a greyed-out background and a slow push-in: the screen says "something big is happening" */

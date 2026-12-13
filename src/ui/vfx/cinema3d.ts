@@ -174,3 +174,19 @@ export function finisherFx(v3: Vfx3D, pt: Pt, fac: Faction, boss: boolean): void
   v3.burst(c, boss ? 70 : 40, { speed: boss ? 7 : 5, life: 0.9, size: 0.32, color: "#fff6d8", colorEnd: pal.main, gravity: -4, floorY: v3.toWorld(pt.x, pt.y + 34).y });
   v3.cameraKick(boss ? 0.6 : 0.35, boss ? 1.2 : 0.8, boss ? 0.55 : 0.4);
 }
+
+const OMEN_COL: Record<string, [string, string]> = {
+  ult: ["#ffb347", "#ff4a2a"], spirit: ["#e8fbff", "#5fd6ff"], gold: ["#fff1a0", "#ffb81f"], dew: ["#d9fff4", "#36d3b0"],
+};
+
+/** a 天降祥瑞 caught: it bursts into light that rains down on the team */
+export function omenFx3D(v3: Vfx3D, pt: Pt, kind: string): void {
+  if (!v3.ready) return;
+  const [hot, main] = OMEN_COL[kind] ?? OMEN_COL.gold!;
+  const s = v3.pxScale();
+  const c = v3.toWorld(pt.x, pt.y);
+  v3.flashSphere(c, 4 * s, 60 * s, hot, 0.3);
+  v3.shockRing(c, 6 * s, 80 * s, main, 0.5, { tiltX: 0, tiltY: 0, thickness: 0.05 });
+  v3.burst(c, 36, { speed: 4.2, life: 1.1, size: 0.3, color: hot, colorEnd: main, shape: 1, gravity: -3.5 });
+  v3.burst(c, 18, { speed: 1.4, life: 1.4, size: 0.22, color: "#ffffff", colorEnd: hot, gravity: -6, swirl: 3 });
+}

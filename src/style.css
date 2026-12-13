@@ -439,6 +439,50 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
   100% { transform: translate(-50%, -16px) scale(1.05) rotate(-8deg); opacity: 0; }
 }
 
+/* 天降祥瑞: a lucky spirit crossing the sky, tap to catch */
+.omen {
+  position: absolute; left: 0; z-index: 9; pointer-events: auto; cursor: pointer;
+  width: calc(64px * var(--ku)); height: calc(64px * var(--ku)); padding: 0; border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #fff 0 18%, var(--oc, #ffd36a) 44%, rgba(255, 255, 255, 0) 70%);
+  box-shadow: 0 0 22px 6px var(--oc, #ffd36a), 0 0 60px 14px color-mix(in srgb, var(--oc, #ffd36a) 45%, transparent);
+  animation: omen-fly var(--life, 6.5s) linear forwards, omen-bob 1.1s ease-in-out infinite alternate;
+  -webkit-tap-highlight-color: transparent;
+}
+.omen.rtl { animation-name: omen-fly-rtl, omen-bob; }
+.omen b {
+  position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif);
+  font-size: calc(28px * var(--ku)); color: #3a1a00; text-shadow: 0 0 6px #fff, 0 0 2px #fff;
+}
+.omen span, .omen em {
+  position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 4px #000, 0 1px 1px #000; font-style: normal;
+}
+.omen span { top: 104%; font-size: calc(13px * var(--ku)); font-weight: 900; color: #fff6dc; }
+.omen em { top: calc(104% + 16px * var(--ku)); font-size: calc(11px * var(--ku)); color: var(--oc, #ffd36a); }
+.omen .trail {
+  position: absolute; top: 50%; right: 70%; width: calc(90px * var(--ku)); height: calc(10px * var(--ku)); margin-top: calc(-5px * var(--ku));
+  border-radius: 6px; background: linear-gradient(90deg, transparent, var(--oc, #ffd36a)); opacity: .75; filter: blur(2px);
+}
+.omen.rtl .trail { right: auto; left: 70%; transform: scaleX(-1); }
+.omen.k-ult { --oc: #ff8a3a; }
+.omen.k-spirit { --oc: #7fe3ff; }
+.omen.k-gold { --oc: #ffcf3a; }
+.omen.k-dew { --oc: #4fe0bf; }
+.omen.caught { pointer-events: none; animation: omen-caught .6s ease-out forwards; }
+.omen.leave { pointer-events: none; animation-play-state: paused; opacity: 0; transition: opacity .45s; }
+.omen-hint {
+  position: absolute; left: 50%; top: 6%; transform: translateX(-50%); z-index: 9; pointer-events: none;
+  font-family: var(--serif); font-size: calc(15px * var(--ku)); color: #fff1c4; letter-spacing: .08em;
+  text-shadow: 0 0 8px rgba(255, 190, 60, .9), 0 1px 1px #000; animation: omen-hint 1.2s ease-in-out infinite alternate;
+}
+.omen-hint.leave { opacity: 0; transition: opacity .4s; animation: none; }
+@keyframes omen-fly { from { left: -10%; } to { left: 104%; } }
+@keyframes omen-fly-rtl { from { left: 104%; } to { left: -10%; } }
+@keyframes omen-bob { from { margin-top: -10px; } to { margin-top: 10px; } }
+@keyframes omen-caught { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.8); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes omen-hint { from { opacity: .7; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .omen { animation: omen-fly var(--life, 6.5s) linear forwards; } .omen.rtl { animation-name: omen-fly-rtl; } .omen-hint { animation: none; } }
+
 /* cinematic: letterbox bars and a greyed background while a 神通 or a personal ultimate plays */
 .cine { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
 .cine .cb { position: absolute; left: 0; right: 0; height: 9%; background: #020104; transform: scaleY(0); transition: transform .22s cubic-bezier(.3, .9, .3, 1); }
