@@ -1,5 +1,5 @@
 import { B } from "./balance";
-import { CHAPTERS, ENEMIES, STAGES_PER_CHAPTER, chapterOf, enemyById, heroById, isBossStage, skillById } from "./data";
+import { CHAPTERS, ENEMIES, STAGES_PER_CHAPTER, chapterIndexOf, chapterOf, enemyById, heroById, isBossStage, isEndless, skillById } from "./data";
 import { attackInterval, calcDamage, enemyStats, faction, type UnitStats } from "./formulas";
 import { Rng } from "./rng";
 import type { Arch, DomainId, Effect, Faction, GameState, PetDef, SkillDef, StatKey, Target } from "./types";
@@ -322,8 +322,9 @@ export class Battle {
     const make = (id: string): Unit => {
       const def = enemyById.get(id)!;
       const stats = enemyStats(def.arch, this.stage);
-      stats.hp = Math.floor(stats.hp * B.campaignHp * B.campaignTough(this.stage) * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
-      stats.atk = Math.floor(stats.atk * B.campaignAtk(this.stage) * B.campaignTough(this.stage) * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
+      const tough = B.campaignTough(this.stage) * (isEndless(this.stage) ? B.endlessTough(chapterIndexOf(this.stage)) : 1);
+      stats.hp = Math.floor(stats.hp * B.campaignHp * tough * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
+      stats.atk = Math.floor(stats.atk * B.campaignAtk(this.stage) * tough * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
       const eskill = monsterSkill(def.arch, id);
       return {
         uid: this.nextUid++, side: "enemy", defId: id, name: def.name, faction: def.faction, slot: slot++, depth: 0, lane: 1,
