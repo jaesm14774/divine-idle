@@ -12,6 +12,7 @@ import { Battle } from "../src/core/battle";
 import { isNewFloor, prepareDungeon, unlockedLevel } from "../src/core/modes/dungeon";
 import { sweepAll } from "../src/core/bulk";
 import { rollDays } from "../src/core/modes/daily";
+import { bestTeam } from "../src/core/autoteam";
 
 /** A reasonable player: spends everything every few minutes. */
 /** the sim's own clock (the Session clock is frozen at 0): runHours advances it so daily limits reset like real days */
@@ -35,7 +36,9 @@ export function playerTurn(se: Session): void {
   const ids = Object.keys(s.heroes).sort((a, b) => rank(b) - rank(a)).slice(0, 5);
   // keep a guard in front if available
   const guards = ids.filter((i) => HEROES.find((h) => h.id === i)!.role === "guard");
-  const ordered = [...guards.slice(0, 1), ...ids.filter((i) => !guards.slice(0, 1).includes(i))];
+  let ordered = [...guards.slice(0, 1), ...ids.filter((i) => !guards.slice(0, 1).includes(i))];
+  // BOT_TEAM=auto: pick like the in-game 一鍵最佳隊伍 does (role mix, counters), without the battle sims
+  if (process.env.BOT_TEAM === "auto") ordered = bestTeam(s, { sim: false }).filter((x): x is string => !!x);
   ordered.forEach((id, i) => setTeamSlot(s, i, id));
   // BOT_FORMATION=free (default) | best (the newest unlocked formation) | <formation id>: the balance numbers must be checked both ways
   const want = process.env.BOT_FORMATION ?? "free";
