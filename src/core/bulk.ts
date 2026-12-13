@@ -10,10 +10,11 @@ import { claimWeeklyAll } from "./modes/weekly";
 import { claimArenaChest } from "./modes/arena";
 import { B } from "./balance";
 import { fmtNum } from "./fmt";
+import { idleRatePerHour } from "./formulas";
 import { TALENTS, heroById } from "./data";
 import { GEAR } from "./data";
 import {
-  autoEquip, buyTalent, claimQuick, incenseUnlocked, levelCap, offerIncense, refineCost, refineShards, levelUpHero, levelUpMount, levelUpPet, mergeGear,
+  addMerit, autoEquip, buyTalent, claimQuick, convertOverflow, refineOpen, incenseUnlocked, levelCap, offerIncense, refineCost, refineShards, levelUpHero, levelUpMount, levelUpPet, mergeGear,
   quickClaimsLeft, quickUnlocked, rankUpHero, smeltGear, starUpHero, summon, upgradeGear,
 } from "./game";
 import { claimMilestone, claimSignin, claimTask, signedToday } from "./modes/daily";
@@ -293,6 +294,25 @@ export function quickAll(s: GameState, now: number, rng: Rng): BulkReport {
  * 一鍵養成: wear the best gear, then spread stones over the team and worn gear, dew over ranks, pets and mounts.
  * It never touches prestige, smelting or the gacha, and it only spends what the single-step buttons would.
  */
+/** ninth playtest: late saves threw away most pulled shards and sat on millions of 仙露. Shards past 5★ become 仙露; once every
+ *  god owned is at 5★ (nothing left for 仙露 to buy), 仙露 above a couple of hours' income is offered to 香火 as 功德 */
+export function spendLeftovers(s: GameState, ids: string[]): string[] {
+  const out: string[] = [];
+  let dew = 0;
+  for (const id of Object.keys(s.heroes)) dew += convertOverflow(s, id);
+  if (dew) out.push(`滿星後多出的碎片化為仙露 ${fmtNum(dew)}`);
+  if (!incenseUnlocked(s) || !refineOpen(s) || !lineupTopped(s, ids)) return out;
+  if (Object.keys(s.heroes).some((id) => heroById.has(id) && s.heroes[id]!.star < B.maxStar)) return out;
+  const rate = idleRatePerHour(s, Math.max(1, s.maxCleared));
+  if (!(rate.dew > 0)) return out;
+  const extra = Math.floor(s.dew - rate.dew * B.meritDewKeepHours);
+  if (extra <= 0) return out;
+  s.dew -= extra;
+  const lv = addMerit(s, extra * (rate.gold / rate.dew) * B.meritDewRate);
+  out.push(`多餘仙露 ${fmtNum(extra)} 供奉為香火功德${lv ? `，香火升 ${lv} 級` : ""}`);
+  return out;
+}
+
 export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkReport {
   const lines: string[] = [];
   if (s.gear.length > 0) { const n = autoEquip(s); if (n) lines.push(`換上最佳法器 ${n} 件`); }
@@ -318,6 +338,7 @@ export function oneClickGrow(s: GameState, policy: GrowPolicy = "team"): BulkRep
     const bench = Object.keys(s.heroes).filter((id) => !ids.includes(id) && heroById.has(id)).sort((a, b) => rank(a) - rank(b) || (s.heroes[b]!.star - s.heroes[a]!.star) || a.localeCompare(b));
     for (const id of bench) { const r = refineTeam(s, [id]); if (r.ok) lines.push(`候補${heroById.get(id)!.name}${r.lines[0]}`); if (!s.dew) break; }
   }
+  lines.push(...spendLeftovers(s, ids));
   return lines.length ? rep(lines) : none("資源不足，沒有可養成的項目");
 }
 

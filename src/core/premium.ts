@@ -11,6 +11,7 @@ import { HEROES, heroById } from "./data";
 import type { Rng } from "./rng";
 import type { GameState, PremiumState } from "./types";
 import { track } from "./modes/daily";
+import { convertOverflow } from "./game";
 
 export type PResult<T = unknown> = { ok: true; value: T } | { ok: false; msg: string };
 const ok = <T>(value: T): PResult<T> => ({ ok: true, value });
@@ -395,7 +396,7 @@ export function setFocus(s: GameState, id: string, now: number): PResult<null> {
 }
 export const focusOf = (s: GameState, now: number) => { const f = featured(now); return s.premium.banner.focus && f.includes(s.premium.banner.focus) ? s.premium.banner.focus : (f[0] as string); };
 
-export interface BannerPull { heroId: string; rarity: "R" | "SR" | "SSR"; isNew: boolean; shards: number; focus: boolean }
+export interface BannerPull { heroId: string; rarity: "R" | "SR" | "SSR"; isNew: boolean; shards: number; focus: boolean; dew?: number }
 export function bannerPull(s: GameState, count: 1 | 10, rng: Rng, now: number): PResult<BannerPull[]> {
   const cost = count === 10 ? JADE_COST.banner10 : JADE_COST.banner;
   if (s.premium.jade < cost) return fail("仙玉不足");
@@ -418,7 +419,7 @@ export function bannerPull(s: GameState, count: 1 | 10, rng: Rng, now: number): 
     if (isFocus) bn.pity = 0;
     const owned = s.heroes[heroId];
     if (!owned) { s.heroes[heroId] = { level: 1, star: 0, rank: 0, shards: 0 }; out.push({ heroId, rarity, isNew: true, shards: 0, focus: isFocus }); }
-    else { const sh = B.dupShards[rarity]; owned.shards += sh; out.push({ heroId, rarity, isNew: false, shards: sh, focus: isFocus }); }
+    else { const sh = B.dupShards[rarity]; owned.shards += sh; const dew = convertOverflow(s, heroId); out.push({ heroId, rarity, isNew: false, shards: sh, focus: isFocus, ...(dew ? { dew } : {}) }); }
   }
   return ok(out);
 }

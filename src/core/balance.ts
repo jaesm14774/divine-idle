@@ -21,6 +21,10 @@ export const B = {
    *  by incenseStep, and costs incenseGrowth times the last. Kept through 輪迴, so spending the gold before a rebirth pays. */
   incenseUnlock: 240, incenseBase: 1e8, incenseGrowth: 1.07, incenseStep: 1.01,
   incenseCost(level: number): number { return Math.round(this.incenseBase * Math.pow(this.incenseGrowth, level)); },
+  /** 香火功德 (ninth playtest: late saves wasted ~97% of pulled shards, sat on millions of 仙露 and lost up to 8.7B 靈石 at each rebirth):
+   *  a shard past a god's 5★ becomes this many minutes of idle 仙露; once every god owned is at 5★, 仙露 beyond `meritDewKeepHours` of
+   *  idle income is offered to 香火 at `meritDewRate` of its 靈石 worth (idle 靈石 per 仙露); a rebirth offers `rebirthGoldMerit` of the 靈石 left */
+  overflowDewMinutes: 1, meritDewRate: 0.5, meritDewKeepHours: 2, rebirthGoldMerit: 0.5,
   starShards: [10, 20, 40, 80, 160], // shards required for star n -> n+1
   dupShards: { R: 8, SR: 12, SSR: 20 },
   baseCrit: 0.05,

@@ -1,11 +1,13 @@
 // Fixes from the ninth playtest round (2026-12-13); each test pins one fix.
 import { describe, expect, it } from "vitest";
-import { createState, rebirthBoost, rebirthWorth } from "../src/core/game";
+import { addMerit, convertOverflow, createState, levelCap, incenseDue, offerIncense, prestige, rebirthBoost, rebirthWorth, summon } from "../src/core/game";
+import { HEROES } from "../src/core/data";
+import { Rng } from "../src/core/rng";
 import { B } from "../src/core/balance";
 import * as fs from "fs";
 import { normalize } from "../src/core/save";
 import { catchUpSeat, trial } from "../src/core/autoteam";
-import { catchUpHero } from "../src/core/bulk";
+import { catchUpHero, spendLeftovers } from "../src/core/bulk";
 
 describe("playtest fixes, round 9", () => {
   it("a big 輪迴 step still waits until the wall has held for a while", () => {
@@ -47,5 +49,60 @@ describe("early spikes, round 9", () => {
     expect(claimQuick(s, 1e9, new Rng(1)).ok).toBe(true);
     expect(s.gold - g0).toBeLessThanOrEqual(idleRatePerHour(s, 21).gold * B.quickEarlyHours * 1.01 + 1);
     expect(B.weekly.minStage).toBeGreaterThanOrEqual(60);
+  });
+  it("shards past 5★ turn into 仙露 instead of piling up", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = 200;
+    const id = Object.keys(s.heroes)[0]!;
+    s.heroes[id]!.star = B.maxStar; s.heroes[id]!.shards = 50;
+    const dew0 = s.dew;
+    expect(convertOverflow(s, id)).toBeGreaterThan(0);
+    expect(s.heroes[id]!.shards).toBe(0);
+    expect(s.dew).toBeGreaterThan(dew0);
+    // a god below 5★ keeps every shard it can still use
+    s.heroes[id]!.star = 3; s.heroes[id]!.shards = 300;
+    convertOverflow(s, id);
+    expect(s.heroes[id]!.shards).toBe((B.starShards[3] as number) + (B.starShards[4] as number));
+  });
+  it("a pulled duplicate of a 5★ god shows the 仙露 it made", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = 200; s.ticket = 200;
+    for (const h of HEROES) s.heroes[h.id] = { level: 1, star: B.maxStar, rank: 0, shards: 0 };
+    const r = summon(s, 10, new Rng(5));
+    expect(r.ok).toBe(true);
+    if (r.ok) for (const p of r.value) { expect(p.isNew).toBe(false); expect(p.dew).toBeGreaterThan(0); }
+    for (const h of HEROES) expect(s.heroes[h.id]!.shards).toBe(0);
+  });
+  it("香火功德 pays toward the next level and the leftover 靈石 of a rebirth is not all lost", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = B.incenseUnlock + 10;
+    const full = incenseDue(s);
+    expect(addMerit(s, full * 0.4)).toBe(0);
+    expect(incenseDue(s)).toBe(Math.ceil(full * 0.6));
+    s.gold = incenseDue(s);
+    expect(offerIncense(s).ok).toBe(true);
+    expect(s.gold).toBe(0); expect(s.prestige.merit).toBe(0); expect(s.prestige.incense).toBe(1);
+    // several levels at once
+    expect(addMerit(s, B.incenseCost(1) + B.incenseCost(2) + 5)).toBe(2);
+    expect(s.prestige.merit).toBe(5);
+    // a rebirth offers half of the 靈石 left
+    const lv = s.prestige.incense!;
+    s.gold = B.incenseCost(lv) * 4;
+    prestige(s, 0);
+    expect(s.prestige.incense!).toBeGreaterThan(lv);
+  });
+  it("nothing goes to 香火 before it opens", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = 30;
+    expect(addMerit(s, 1e12)).toBe(0);
+    expect(s.prestige.merit ?? 0).toBe(0);
+  });
+  it("once every god is at 5★, 仙露 above two hours of income becomes 功德", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = 300;
+    for (const h of HEROES) s.heroes[h.id] = { level: 1, star: B.maxStar, rank: 0, shards: 0 };
+    const ids = s.team.filter(Boolean) as string[];
+    s.dew = 1e9;
+    expect(spendLeftovers(s, ids)).toEqual([]); // the line-up is not at its top level and rank yet: 仙露 stays
+    expect(s.dew).toBe(1e9);
+    for (const id of ids) { const h = s.heroes[id]!; h.rank = B.maxRank; h.level = levelCap(h); }
+    expect(spendLeftovers(s, ids).length).toBe(1);
+    expect(s.dew).toBeLessThan(1e9); expect(s.dew).toBeGreaterThan(0);
+    expect((s.prestige.merit ?? 0) + (s.prestige.incense ?? 0)).toBeGreaterThan(0);
   });
 });

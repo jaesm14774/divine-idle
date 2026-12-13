@@ -20,7 +20,7 @@ import {
   levelUpMount, levelUpPet, mergeGear, pendingDao, daoNextStage, prestige, rebirthBoost, rebirthWorth, wallRetryLeft, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
   quickMax, quickHours, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
   type IdleReward, type PullResult,
-  teamGear,
+  teamGear, incenseDue,
 } from "../core/game";
 import { gearMainValue, heroStats, idleRatePerHour, offlineCapHours, petAura, teamPower, mountBonus, daoPower } from "../core/formulas";
 import type { Session } from "../core/session";
@@ -907,10 +907,11 @@ export class App {
   private incenseCard(): string {
     const s = this.se.state;
     if (!incenseUnlocked(s)) return "";
-    const lv = s.prestige.incense ?? 0, cost = B.incenseCost(lv);
+    const lv = s.prestige.incense ?? 0, cost = incenseDue(s), merit = s.prestige.merit ?? 0, full = B.incenseCost(lv);
     const now = ((Math.pow(B.incenseStep, lv) - 1) * 100).toFixed(1);
+    const meritLine = merit > 0 ? `<div class="meta">香火功德 ${fmt(merit)} / ${fmt(full)}（${Math.floor((merit / full) * 100)}%），下一級只要再 ${fmt(cost)} 靈石。</div>` : "";
     return `<div class="card"><h3>香火（Lv${lv}）</h3>
-      <div class="meta">用靈石供香火，沒有上限：每級全體神明攻擊、生命再 ×${B.incenseStep}（目前 +${now}%），下一級 ${fmt(cost)} 靈石，每級貴 ${Math.round((B.incenseGrowth - 1) * 100)}%。輪迴不會歸零，所以輪迴前把靈石花在這裡最划算。隊伍全部滿級滿階後，「一鍵養成」也會把剩下的靈石供香火。</div>
+      <div class="meta">用靈石供香火，沒有上限：每級全體神明攻擊、生命再 ×${B.incenseStep}（目前 +${now}%），下一級 ${fmt(cost)} 靈石，每級貴 ${Math.round((B.incenseGrowth - 1) * 100)}%。輪迴不會歸零。輪迴時剩下的靈石有一半會化為香火功德，所有神明都滿星後，「一鍵養成」也會把多出的仙露供奉成功德。</div>${meritLine}
       <div class="bar"><button class="small" data-act="incense" ${s.gold < cost ? "disabled" : ""}>上香一次（${fmt(cost)}）</button><button class="gold grow" data-act="incenseall" ${s.gold < cost ? "disabled" : ""}>⚡ 用光靈石上香</button></div></div>`;
   }
 
@@ -1157,7 +1158,7 @@ export class App {
       case "quickall": this.bulk("一鍵巡遊", quickAll(s, this.clock(), this.se.rng)); break;
       case "prestige":
         // 靈石 is lost on rebirth but 香火 is kept: say so while the gold can still buy a level
-        if (confirm(`輪迴後關卡、神明等級與境界、靈石會重置（神明、星級、法器、神獸坐騎、仙露、香火保留），可得 ${pendingDao(s)} 道果。${incenseUnlocked(s) && s.gold >= B.incenseCost(s.prestige.incense ?? 0) ? `\n\n你還有 ${fmt(s.gold)} 靈石，輪迴後會歸零。可以先到「香火」把靈石換成永久加成。` : ""}確定？`)) {
+        if (confirm(`輪迴後關卡、神明等級與境界、靈石會重置（神明、星級、法器、神獸坐騎、仙露、香火保留），可得 ${pendingDao(s)} 道果。${incenseUnlocked(s) && s.gold >= incenseDue(s) ? `\n\n你還有 ${fmt(s.gold)} 靈石，輪迴時只有一半會化為香火功德。先到「香火」上香可以全部換成永久加成。` : ""}確定？`)) {
           const r = prestige(s, this.clock()); res(r, r.ok ? `輪迴完成，獲得 ${r.value} 道果` : undefined); this.se.restartBattle();
         }
         break;
@@ -1281,7 +1282,7 @@ export class App {
   private showPulls(list: PullResult[], summary: string[] = []): void {
     this.modal(`<h2 style="text-align:center">✦ 天命祈願・諸神降臨 ✦</h2>${summary.length ? `<div class="kv" style="margin:6px 0">${summary.map((l) => `<span>${esc(l)}</span>`).join("")}</div>` : ""}<div class="pulls ${list.length === 1 ? "single" : ""}">${list.map((p, i) => {
       const d = heroById.get(p.heroId)!;
-      return `<div class="pull ${p.rarity}" style="--fc:${FACTION_COLOR[d.faction]};animation-delay:${i * 75}ms"><span class="pr-rar">${p.rarity}</span><div class="pr-art">${pic("heroes", d.id, d.name, FACTION_COLOR[d.faction])}</div><b>${shortName(d.name, 6)}</b><small>${p.isNew ? "✦ 新神明" : `碎片 +${p.shards}`}</small></div>`;
+      return `<div class="pull ${p.rarity}" style="--fc:${FACTION_COLOR[d.faction]};animation-delay:${i * 75}ms"><span class="pr-rar">${p.rarity}</span><div class="pr-art">${pic("heroes", d.id, d.name, FACTION_COLOR[d.faction])}</div><b>${shortName(d.name, 6)}</b><small>${p.isNew ? "✦ 新神明" : p.dew ? `滿星，化為仙露 ${fmt(p.dew)}` : `碎片 +${p.shards}`}</small></div>`;
     }).join("")}</div>${this.pullPrompt(list)}`);
   }
 
