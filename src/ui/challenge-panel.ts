@@ -243,7 +243,7 @@ function worldBoss(se: Session, now: number): string {
   return `<div class="card"><h3>世界王　今日：${esc(def?.name ?? id)}</h3>
     <div class="wbhero"><img src="${art("enemies", id)}" alt=""><div><div class="meta">血量沒有上限，限時 ${B.worldBoss.limit} 秒；結果是你打出的總傷害。每天換一隻章節 Boss，次日 0 點（UTC）重置獎勵；沒用完的次數會留到隔天（最多多存 ${B.worldBoss.carryMax} 次）。</div>
     <div class="meta">今日最佳 <b>${fmt(wb.best)}</b>（${(wb.best / unit).toFixed(1)} 隻同級 Boss）　歷史最佳 ${fmt(wb.top)}　剩餘 ${left}/${wbAttemptsMax(se.state, now)} 次${wb.carry ? `（含之前留下的 ${wb.carry} 次）` : ""}</div></div></div>
-    <div class="puzzle">${wbFactionTip(s, def?.faction)}<div class="tip">打法提示：Boss 的「魔威」蓄力 ${2} 秒後全體受傷，用眩暈打斷它；盾與治療能讓隊伍撐滿 60 秒，輸出技能轉好就放。</div></div>
+    <div class="puzzle">${wbFactionTip(s, def?.faction)}<div class="tip">打法提示：Boss 的「魔威」蓄力 ${2} 秒後全體受傷，用眩暈或沉默打斷它；盾與治療能讓隊伍撐滿 60 秒，輸出技能轉好就放。</div></div>
     <div class="bar"><button class="primary grow" data-act="wbgo" ${left > 0 ? "" : "disabled"}>挑戰世界王（${left}/${wbAttemptsMax(se.state, now)}）</button>${wbQuickOpen(s) ? `<button class="grow" data-act="wbquick" ${left > 0 ? "" : "disabled"}>⏩ 快速挑戰全部</button>` : ""}<button class="gold grow" data-act="wbclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
     <div class="card"><h3>傷害獎勵（每階每天領一次）</h3>${rows}</div>`;
 }

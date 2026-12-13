@@ -16,6 +16,9 @@ import { GAZE_NAME, moveOf } from "./enemy-moves";
 import { adventureBuff } from "./modes/adventure";
 import type { Mods } from "./formation";
 
+/** stun and silence both break a monster's charge */
+const breaksCharge = (e: { type: string }) => e.type === "stun" || e.type === "silence";
+
 export interface Unit {
   uid: number; side: "ally" | "enemy"; defId: string; name: string; faction: Faction;
   slot: number;
@@ -480,7 +483,7 @@ export class Battle {
       case "enemy_all": return foes;
       case "enemy_one": {
         // 自動斷招: a single-target stun always goes to a charging enemy first
-        if (u.side === "ally" && u.skill?.def.effects?.some((e) => e.type === "stun")) { const ch = foes.find((f) => f.windup); if (ch) return [ch]; }
+        if (u.side === "ally" && u.skill?.def.effects?.some(breaksCharge)) { const ch = foes.find((f) => f.windup); if (ch) return [ch]; }
         const f = this.pickFoe(u, foes); return f ? [f] : [];
       }
       case "enemy_back": {
@@ -734,6 +737,10 @@ export class Battle {
           break;
         case "silence":
           t.silenceUntil = Math.max(t.silenceUntil ?? 0, this.t + e.dur);
+          if (t.windup) { // silence breaks a charge like a stun does (the 沉默 gods were useless against telegraphs)
+            t.windup = 0; t.nextAct = Math.min(t.nextAct, this.t + 0.5);
+            this.events.push({ t: this.t, kind: "interrupt", dst: t.uid, text: "打斷！" });
+          }
           if (t.skill) t.skill.cdUntil = Math.max(t.skill.cdUntil, this.t) + e.dur * 0.7;
           this.mark(t, `沉默 ${e.dur}秒`);
           break;
@@ -804,7 +811,7 @@ export class Battle {
         this.events.push({ t: this.t, kind: "charge", src: u.uid, text: sk.def.name, amt: w });
         // 自動斷招: allies with a ready stun react at once instead of waiting for their turn. Holding stuns back for a
         // charge (the old 「留暈斷招」 tactic) lost about half the fights it should have won in the sims, so nobody holds.
-        if (u.side === "enemy") for (const a of this.allies) if (a.alive && a.skill && a.skill.def.effects?.some((e) => e.type === "stun") && this.t >= a.skill.cdUntil && a.stunUntil <= this.t) a.nextAct = Math.min(a.nextAct, this.t + 0.1);
+        if (u.side === "enemy") for (const a of this.allies) if (a.alive && a.skill && a.skill.def.effects?.some(breaksCharge) && this.t >= a.skill.cdUntil && a.stunUntil <= this.t) a.nextAct = Math.min(a.nextAct, this.t + 0.1);
         return;
       }
       u.windup = 0; u.forceCast = false;
