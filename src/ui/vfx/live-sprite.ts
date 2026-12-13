@@ -22,6 +22,19 @@ interface AfterimageGhost {
   dur: number;
 }
 
+/**
+ * Size of the sprite quad inside its DOM box, like CSS object-fit: contain.
+ * The quad used to fill the whole box, which stretched every portrait whose shape is not the box's (a 0.6-wide Q-version
+ * hero in a near-square box came out 1.6x too wide). Until the image has loaded the box is used as is.
+ */
+export function containSize(tex: { image?: unknown } | null | undefined, boxW: number, boxH: number): [number, number] {
+  const img = tex?.image as { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number } | undefined;
+  const iw = img?.naturalWidth || img?.width || 0, ih = img?.naturalHeight || img?.height || 0;
+  if (!iw || !ih || boxW <= 0 || boxH <= 0) return [boxW, boxH];
+  const a = iw / ih;
+  return a > boxW / boxH ? [boxW, boxW / a] : [boxH * a, boxH];
+}
+
 interface UnitRig {
   uid: number;
   defId: string;
@@ -448,7 +461,8 @@ export class LiveSpriteStage {
         });
         const mesh = new THREE.Mesh(this.sharedGeo, mat);
         mesh.position.set(rig.cx + dxPx * frac, -(rig.bottomY + dyPx * frac), 0);
-        mesh.scale.set(rig.flipX ? -rig.w : rig.w, rig.h, 1);
+        const [gw, gh] = containSize(tex, rig.w, rig.h);
+        mesh.scale.set(rig.flipX ? -gw : gw, gh, 1);
         mesh.renderOrder = Math.round(rig.bottomY + dyPx * frac) - 1;
         this.scene.add(mesh);
         this.ghosts.push({ mesh, mat, born: this.t + frac * 0.09, dur: 0.28 });
@@ -536,7 +550,8 @@ export class LiveSpriteStage {
 
       // Orthographic coordinates: x right, y down is negative
       rig.mesh.position.set(rig.cx + ox, -(rig.bottomY + oy), 0);
-      rig.mesh.scale.set(rig.w, rig.h, 1);
+      const [qw, qh] = containSize(desiredTex, rig.w, rig.h);
+      rig.mesh.scale.set(qw, qh, 1);
       rig.mesh.renderOrder = Math.round(rig.bottomY + oy);
       rig.mesh.visible = rig.fade > 0.01 && rig.w > 2;
     }
