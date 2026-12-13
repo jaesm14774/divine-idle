@@ -925,7 +925,7 @@ export class App {
       道果之力：全隊攻血靈石 +${(daoPower(s) * 100).toFixed(0)}% ・ 已輪迴 ${s.prestige.count} 次。</div>
       <div class="meta">${this.daoLine(s)}</div>
       <div class="bar"><button class="primary grow" data-act="prestige" ${canPrestige(s) && pendingDao(s) > 0 ? "" : "disabled"}>輪迴重修${pendingDao(s) > 0 ? `（+${pendingDao(s)} 道果）` : ""}</button></div></div></div>
-      <div class="card"><h3>天命（持有道果 ${s.dao}）</h3><div class="bar"><button class="primary grow" data-act="talentall" ${s.dao < 1 ? "disabled" : ""}>⚡ 一鍵購買天命（輪流升級）</button></div>${talents}</div>
+      <div class="card"><h3>天命（持有道果 ${s.dao}）</h3>${TALENTS.every((t) => (s.prestige.talents[t.id] ?? 0) >= t.max) ? `<div class="meta">天命都點滿了；沒花的道果一樣算進道果之力，輪迴照樣變強。</div>` : ""}<div class="bar"><button class="primary grow" data-act="talentall" ${s.dao < 1 ? "disabled" : ""}>⚡ 一鍵購買天命（輪流升級）</button></div>${talents}</div>
       ${this.incenseCard()}
       <div class="card"><h3>離線收益</h3><div class="meta">離線上限 ${offlineCapHours(s)} 小時，效率 ${B.offlineEfficiency * 100}%。每小時約：靈石 ${fmt(rate.gold)}、仙露 ${rate.dew}、天命符 ${rate.ticket.toFixed(1)}、法器 ${rate.gear} 件。快速巡遊一次 = ${B.quickClaimHours} 小時（以 100% 效率結算，不受離線效率影響；每日 ${quickMax(s, this.clock())} 次）。</div></div>`;
   }
