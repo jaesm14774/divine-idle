@@ -110,6 +110,8 @@ export interface GameState {
   /** carry: attempts saved from earlier days (capped by B.worldBoss.carryMax) */
   worldBoss: { day: number; used: number; best: number; claimed: number[]; top: number; eq: number; carry: number };
   dungeon: { day: number; used: Record<string, number>; cleared: Record<string, number> };
+  /** 周天試煉 (added after v11; normalize fills it in): this week's best score, frozen strength, claimed tiers, all-time top and past weeks */
+  weekly: { week: number; eq: number; best: number; tries: number; claimed: number[]; top: number; history: { week: number; rule: string; best: number }[] };
   /** carry: tickets saved from earlier days (capped by B.arena.carryMax) */
   arena: { rating: number; best: number; day: number; used: number; refresh: number; wins: number; losses: number; rewardDay: number; carry: number };
   daily: { day: number; progress: Record<string, number>; done: string[]; milestones: number[]; signin: { streak: number; lastDay: number } };

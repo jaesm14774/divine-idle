@@ -28,6 +28,7 @@ import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
 import { dailyAgenda } from "../core/agenda";
+import { weeklyReady } from "../core/modes/weekly";
 import { TAB_UNLOCK, lockReason, nextUnlock, tabUnlocked } from "../core/unlocks";
 import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
 import {
@@ -1036,7 +1037,7 @@ export class App {
       result: (title, lines) => { this.modal(`<h2>${esc(title)}</h2><div class="kv" style="font-size:15px;margin:10px 0">${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`); this.afterAct(); },
       watch: () => { /* the stage is always visible: nothing to switch */ }, rerender: () => this.afterAct(),
     });
-    if (!had && this.se.challenge && (act === "towergo" || act === "dggo" || act === "arenago")) { this.lastCh = { act, id }; this.afterAct(); }
+    if (!had && this.se.challenge && (act === "towergo" || act === "dggo" || act === "arenago" || act === "wkgo")) { this.lastCh = { act, id }; this.afterAct(); }
   }
 
   /** what the player last started, so the result box can offer 「再戰」 and 「下一層」 without a trip back through the menus */
@@ -1055,6 +1056,7 @@ export class App {
         if (r.won && lv === (s.dungeon.cleared[d as string] ?? 0) && lv < B.dungeonLevels) acts.push(`<button class="primary grow" data-act="dggo" data-id="${d}:${lv + 1}">下一層（第 ${lv + 1} 層）</button>`);
         again("再戰", "dggo", lc.id);
       } else if (lc.act === "arenago") again("再戰這位", "arenago", lc.id);
+      else if (lc.act === "wkgo") { again("再挑戰一次", "wkgo", ""); if (weeklyReady(s, this.clock()).length) acts.push(`<button class="gold grow" data-act="wkclaimall">⚡ 領取分數獎勵</button>`); }
       else if (lc.act === "duelgo") acts.push(`<button class="primary grow" data-act="duelstart">再來一場論道</button>`);
     }
     // 秘境: after a fight the run goes on (pick a blessing, choose the next node) — one tap back to the map

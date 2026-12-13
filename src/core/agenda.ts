@@ -9,11 +9,12 @@ import { quickClaimsLeft, quickUnlocked } from "./game";
 import { entriesLeft } from "./modes/dungeon";
 import { ticketsLeft } from "./modes/arena";
 import { wbAttemptsLeft, wbUnlocked } from "./modes/worldboss";
+import { weeklyReady, weeklyUnlocked } from "./modes/weekly";
 import { Rng } from "./rng";
 import type { GameState } from "./types";
 
 /** the 歷練 sub-panel an item opens (null = handled on the 征戰 screen itself) */
-export type AgendaPanel = "tower" | "dungeon" | "arena" | "boss" | null;
+export type AgendaPanel = "tower" | "dungeon" | "arena" | "boss" | "weekly" | null;
 
 export interface AgendaItem {
   key: string;
@@ -52,6 +53,11 @@ export function dailyAgenda(s: GameState, now: number): Agenda {
   if (trial && dg > 0 && dgEntries > 0) items.push({ key: "dungeon", label: "副本", left: `再 ${Math.min(dg, dgEntries)} 次`, panel: "dungeon" });
   const ar = Math.min(taskLeft(c, "arena"), ticketsLeft(c));
   if (trial && ar > 0) items.push({ key: "arena", label: "競技場", left: `再 ${ar} 次`, panel: "arena" });
+  if (trial && weeklyUnlocked(c)) {
+    const ready = weeklyReady(c, now).length; // rolls the week on the copy
+    if (ready > 0) items.push({ key: "weekly", label: "周天試煉", left: `可領 ${ready} 階`, panel: "weekly" });
+    else if (c.weekly.tries === 0) items.push({ key: "weekly", label: "周天試煉", left: "本週未挑戰", panel: "weekly" });
+  }
   if (tabUnlocked(c, "summon") && taskLeft(c, "summon") > 0) items.push({ key: "summon", label: "祈願", left: "1 次", panel: null });
   const collect = oneClickDaily(structuredClone(s), now, new Rng(1)).ok
     || (quickUnlocked(c) && quickClaimsLeft(c, now) > 0);

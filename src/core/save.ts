@@ -177,6 +177,17 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
   const wbCap = Math.floor(enemyStats("boss", s.worldBoss.eq > 0 ? s.worldBoss.eq : Math.max(B.worldBoss.minStage, s.maxCleared)).hp * 30);
   s.worldBoss.best = Math.min(s.worldBoss.best, wbCap); s.worldBoss.top = Math.min(s.worldBoss.top, Math.max(wbCap, s.worldBoss.best));
   if (s.worldBoss.top < s.worldBoss.best) s.worldBoss.top = s.worldBoss.best;
+  // 周天試煉: a score can never pass a perfect clear, and the week never sits in the future
+  const wk = (s.weekly ?? {}) as unknown as Record<string, unknown>;
+  const wkTop = B.weekly.waves * 1000 + B.weekly.limit * 10;
+  const thisWeek = Math.floor((today + 3) / 7);
+  s.weekly = {
+    week: int(wk.week, 0, thisWeek, thisWeek), eq: int(wk.eq, 0, 1e6, 0), best: int(wk.best, 0, wkTop, 0), tries: int(wk.tries, 0, 1e9, 0), top: int(wk.top, 0, wkTop, 0),
+    claimed: Array.isArray(wk.claimed) ? B.weekly.tiers.map((_, i) => i).filter((i) => (wk.claimed as unknown[]).includes(i)) : [],
+    history: Array.isArray(wk.history) ? (wk.history as unknown[]).filter((h): h is Record<string, unknown> => !!h && typeof h === "object")
+      .map((h) => ({ week: int(h.week, 0, thisWeek, 0), rule: typeof h.rule === "string" ? h.rule.slice(0, 24) : "", best: int(h.best, 0, wkTop, 0) })).slice(0, B.weekly.historyMax) : [],
+  };
+  if (s.weekly.top < s.weekly.best) s.weekly.top = s.weekly.best;
   const tIds = B.daily.tasks.map((t) => t.id);
   const dl = s.daily;
   s.daily = {

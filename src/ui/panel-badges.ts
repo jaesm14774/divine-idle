@@ -1,6 +1,7 @@
 // Small, always-loaded pieces of the side panels: the red dots on the tabs, the 謀略 tab's change signature and
 // in-place countdown refresh, and the jade icon in the header. The panels themselves (challenge / strategy / mall /
 // war) are loaded on first open through ./panels, so their HTML builders are not part of the first download.
+import { weeklyReady } from "../core/modes/weekly";
 import { B } from "../core/balance";
 import { points } from "../core/modes/daily";
 import { wbReady } from "../core/modes/worldboss";
@@ -49,7 +50,7 @@ export function stratTick(root: ParentNode, now: number): void {
 
 export function hasClaimable(se: Session, now = Date.now()): boolean {
   const s = se.state;
-  return hasDailyClaim(se) || wbReady(s, now).length > 0;
+  return hasDailyClaim(se) || wbReady(s, now).length > 0 || weeklyReady(s, now).length > 0;
 }
 export function hasDailyClaim(se: Session): boolean {
   const s = se.state;

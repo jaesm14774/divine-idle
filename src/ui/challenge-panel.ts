@@ -13,6 +13,7 @@ import { towerStageEq } from "../core/modes/common";
 import { claimDailyAll, sweepAll } from "../core/bulk";
 import { claimWbAll, claimWbTier, prepareWorldBoss, wbAttemptsLeft, wbAttemptsMax, wbBossId, wbReady, wbTarget, wbTierReward, wbUnit, wbUnlocked } from "../core/modes/worldboss";
 import { enemyById } from "../core/data";
+import { WEEKLY_RULES, claimWeeklyAll, claimWeeklyTier, prepareWeekly, weekEndsIn, weekKey, weeklyReady, weeklyRule, weeklyTierReward, weeklyUnlocked } from "../core/modes/weekly";
 import {
   BLESSINGS, RARITY_NAME, RIFT, abandonRun, blessingById, chooseEvent, enter, eventById, leave, moves, pickBlessing, prepareFight,
   runReward, runsLeft, shopBuy, spring, startRun, riftStageEq,
@@ -23,8 +24,8 @@ import { ULTS, ultOf } from "../core/divine";
 import { art } from "./art";
 import { hasDailyClaim } from "./panel-badges";
 
-export type Sub = "rift" | "tower" | "dungeon" | "arena" | "boss" | "daily";
-const SUBS: [Sub, string][] = [["rift", "秘境"], ["tower", "試煉之塔"], ["dungeon", "副本"], ["arena", "競技場"], ["boss", "世界王"], ["daily", "每日"]];
+export type Sub = "rift" | "tower" | "dungeon" | "arena" | "boss" | "weekly" | "daily";
+const SUBS: [Sub, string][] = [["rift", "秘境"], ["tower", "試煉之塔"], ["dungeon", "副本"], ["arena", "競技場"], ["boss", "世界王"], ["weekly", "周天"], ["daily", "每日"]];
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (n: number) => (n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "K" : String(Math.floor(n)));
 const rewardText = (r: { gold?: number; dew?: number; ticket?: number; gear?: number }) =>
@@ -41,8 +42,8 @@ export interface PanelState { sub: Sub; dgSel: Record<string, number>; towerSel:
 
 export function renderChallenge(se: Session, now: number, ps: PanelState): string {
   const live = se.challenge ? `<div class="card inch"><h3>挑戰進行中</h3><div class="meta">${esc(se.challenge.title)}　正在左側戰場進行；你可以繼續操作其他分頁，結束後會有結算視窗，可直接「再戰／下一層」。</div><div class="bar"><button class="danger small" data-act="giveup">放棄挑戰</button></div></div>` : "";
-  const pills =`<div class="pills">${SUBS.map(([k, n]) => `<button class="pill ${ps.sub === k ? "on" : ""}" data-act="chsub" data-id="${k}">${n}${(k === "daily" && hasDailyClaim(se)) || (k === "boss" && wbReady(se.state, now).length) ? " <i class=\"dot\"></i>" : ""}</button>`).join("")}</div>`;
-  const body = ps.sub === "rift" ? rift(se, now) : ps.sub === "tower" ? tower(se, ps) : ps.sub === "dungeon" ? dungeons(se, ps) : ps.sub === "arena" ? arena(se) : ps.sub === "boss" ? worldBoss(se, now) : daily(se, now);
+  const pills =`<div class="pills">${SUBS.map(([k, n]) => `<button class="pill ${ps.sub === k ? "on" : ""}" data-act="chsub" data-id="${k}">${n}${(k === "daily" && hasDailyClaim(se)) || (k === "boss" && wbReady(se.state, now).length) || (k === "weekly" && weeklyReady(se.state, now).length) ? " <i class=\"dot\"></i>" : ""}</button>`).join("")}</div>`;
+  const body = ps.sub === "rift" ? rift(se, now) : ps.sub === "tower" ? tower(se, ps) : ps.sub === "dungeon" ? dungeons(se, ps) : ps.sub === "arena" ? arena(se) : ps.sub === "boss" ? worldBoss(se, now) : ps.sub === "weekly" ? weekly(se, now) : daily(se, now);
   return live + pills + body;
 }
 
@@ -231,6 +232,29 @@ function worldBoss(se: Session, now: number): string {
     <div class="card"><h3>傷害獎勵（每階每天領一次）</h3>${rows}</div>`;
 }
 
+/** 周天試煉: this week's rule, the best score, five score tiers (each paid once a week) and the record of past weeks */
+function weekly(se: Session, now: number): string {
+  const s = se.state, W = B.weekly;
+  if (!weeklyUnlocked(s)) return `<div class="card"><h3>周天試煉</h3><div class="meta">通關第 ${W.minStage} 關後開放。每週一換一條特殊規則，打 ${W.waves} 波怪、可以無限重試，依最高分領獎，每週一次。</div></div>`;
+  const ready = weeklyReady(s, now), wk = s.weekly, rule = weeklyRule(wk.week);
+  const left = weekEndsIn(now), days = Math.floor(left / 86_400_000), hours = Math.floor((left % 86_400_000) / 3_600_000);
+  const rows = W.tiers.map((t, i) => {
+    const done = wk.claimed.includes(i), can = ready.includes(i), r = weeklyTierReward(s, i);
+    return `<div class="goal ${done ? "done" : can ? "ready" : ""}"><div class="gtxt"><b>第 ${i + 1} 階　${t.score} 分</b><div class="meta">${t.score >= W.waves * 1000 ? `全部通關且剩 ${(t.score - W.waves * 1000) / 10} 秒以上` : `打到第 ${Math.floor(t.score / 1000) + 1} 波`}　<span class="rw">${esc(rewardText({ gold: r.gold, dew: r.dew, ticket: r.ticket }))}</span></div>
+      <div class="gbar"><i style="width:${Math.min(100, (wk.best / t.score) * 100)}%"></i></div></div>
+      <div class="gside">${done ? `<span class="tick">✔ 已領</span>` : `<button class="small ${can ? "gold" : ""}" data-act="wkclaim" data-id="${i}" ${can ? "" : "disabled"}>領取</button>`}</div></div>`;
+  }).join("");
+  const nextRule = weeklyRule(weekKey(now) + 1);
+  const hist = wk.history.length ? wk.history.map((h) => `<div class="row2"><span style="flex:1">${esc(WEEKLY_RULES.find((x) => x.id === h.rule)?.name ?? "舊規則")}</span><b>${h.best} 分</b></div>`).join("") : `<div class="meta">還沒有紀錄：打完本週，下週一會留在這裡。</div>`;
+  return `<div class="card"><h3>周天試煉　本週：${esc(rule.name)}</h3>
+    <div class="puzzle"><div class="tip"><b>本週規則</b>：${esc(rule.desc)}</div><div class="tip">打法提示：${esc(rule.tip)}</div></div>
+    <div class="meta">${W.waves} 波、限時 ${W.limit} 秒，最後一波有章節 Boss。每清一波 1000 分，倒下的那一波依打掉的血量計分；全部通關再加剩餘秒數 ×10。可以無限重試，只記最高分。</div>
+    <div class="meta">本週最佳 <b>${wk.best}</b> 分　歷史最佳 ${wk.top} 分　已挑戰 ${wk.tries} 次　還剩 ${days} 天 ${hours} 小時換規則（下週：${esc(nextRule.name)}）</div>
+    <div class="bar"><button class="primary grow" data-act="wkgo">挑戰周天試煉</button><button class="gold grow" data-act="wkclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
+    <div class="card"><h3>分數獎勵（每階每週領一次）</h3>${rows}</div>
+    <div class="card"><h3>過去幾週</h3>${hist}</div>`;
+}
+
 export interface ActCtx {
   se: Session; now: number; ps: PanelState;
   toast: (m: string) => void;
@@ -273,6 +297,9 @@ export function challengeAct(act: string, id: string, c: ActCtx): boolean {
     case "wbgo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareWorldBoss(s, c.now, c.se.rng)); return true;
     case "wbclaim": { const r = claimWbTier(s, c.now, Number(id)); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
     case "wbclaimall": { const r = claimWbAll(s, c.now); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
+    case "wkgo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareWeekly(s, c.now)); return true;
+    case "wkclaim": { const r = claimWeeklyTier(s, c.now, Number(id)); if (!r.ok) c.toast(r.msg); else c.result("周天試煉獎勵", r.lines); c.se.save(); c.rerender(); return true; }
+    case "wkclaimall": { const r = claimWeeklyAll(s, c.now); if (!r.ok) c.toast(r.msg); else c.result("周天試煉獎勵", r.lines); c.se.save(); c.rerender(); return true; }
     case "taskclaim": { const r = claimTask(s, id); if (!r.ok) c.toast(r.msg); c.se.save(); c.rerender(); return true; }
     case "mile": { const r = claimMilestone(s, Number(id)); if (!r.ok) c.toast(r.msg); else c.result("活躍度獎勵", r.value); c.se.save(); c.rerender(); return true; }
     case "signin": { const r = claimSignin(s, c.now); if (!r.ok) c.toast(r.msg); else c.result("簽到成功", r.value); c.se.save(); c.rerender(); return true; }
