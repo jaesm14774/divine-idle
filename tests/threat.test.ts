@@ -47,3 +47,19 @@ describe("威脅與節奏", () => {
     expect(daoCurve(1000)).toBeGreaterThan(daoCurve(999));
   });
 });
+
+describe("side modes share the campaign's threat", () => {
+  it("a mode monster has the campaign's HP and late toughness; 爬塔 keeps bare stats", async () => {
+    const { monsterFoe } = await import("../src/core/modes/common");
+    const { enemyStats } = await import("../src/core/formulas");
+    const { enemyById } = await import("../src/core/data");
+    const { B } = await import("../src/core/balance");
+    const id = [...enemyById.keys()][0] as string;
+    const arch = (enemyById.get(id) as { arch: string }).arch as never;
+    const bare = enemyStats(arch, 120);
+    const m = monsterFoe(id, 120, 1);
+    expect(m.stats.hp).toBe(Math.floor(bare.hp * B.campaignHp * B.campaignTough(120)));
+    expect(m.stats.atk).toBe(Math.floor(bare.atk * B.campaignAtk(120) * B.campaignTough(120)));
+    expect(monsterFoe(id, 120, 1, false).stats.hp).toBe(bare.hp);
+  });
+});

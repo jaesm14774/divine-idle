@@ -37,7 +37,7 @@ export function prepareTower(s: GameState, floor: number, rng: Rng): MResult<Cha
   if (floor > s.tower.best + 1) return mfail("需先通關前一層");
   const boss = isTowerBoss(floor);
   const setup = {
-    waves: themedWaves(towerStageEq(floor), B.tower.strength, boss, towerTheme(floor)),
+    waves: themedWaves(towerStageEq(floor), B.tower.strength, boss, towerTheme(floor), false),
     limit: boss ? B.tower.bossLimit : B.tower.limit,
     bgId: "tower", label: `試煉之塔 第 ${floor} 層`, bossPhases: boss,
   };
