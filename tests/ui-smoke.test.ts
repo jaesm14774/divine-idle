@@ -93,9 +93,9 @@ describe("UI smoke run", () => {
     (document.querySelector(`.hero-row[data-act="expand"][data-id="${hid}"]`) as HTMLElement | null)?.click(); app.render();
     const rf = document.querySelector<HTMLButtonElement>(`[data-act="refine"][data-id="${hid}"]`);
     expect(rf).not.toBeNull();
-    const sh0 = se.state.heroes[hid]!.shards;
+    const sh0 = se.state.heroes[hid]!.star * 1000 + se.state.heroes[hid]!.shards;
     rf!.click(); vi.advanceTimersByTime(50); app.render();
-    expect(se.state.heroes[hid]!.shards).toBeGreaterThan(sh0);
+    expect(se.state.heroes[hid]!.star * 1000 + se.state.heroes[hid]!.shards).toBeGreaterThan(sh0);
     expect(se.state.dew).toBeLessThan(50_000);
     console.error = origErr;
     console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);

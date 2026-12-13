@@ -96,7 +96,7 @@ export function starUpHero(s: GameState, id: string): Result<number> {
   return ok(h.star);
 }
 
-/** 仙露煉魂: turn 仙露 into this god's own 魂魄碎片 (up to `refineBatch`, never more than the shards still needed to reach full stars) */
+/** 仙露煉魂: turn 仙露 into this god's own 魂魄碎片 (up to `refineBatch`, never past the next star; a full bar stars up at once) */
 export const refineOpen = (s: GameState) => s.maxCleared >= B.refineOpenStage;
 export function shardsToMax(h: HeroState): number {
   let n = -h.shards;
@@ -105,8 +105,9 @@ export function shardsToMax(h: HeroState): number {
 }
 export function refineCost(s: GameState, id: string): { shards: number; dew: number } | null {
   const h = s.heroes[id], d = heroById.get(id);
-  if (!h || !d || !refineOpen(s)) return null;
-  const shards = Math.min(B.refineBatch, shardsToMax(h));
+  if (!h || !d || !refineOpen(s) || h.star >= B.maxStar) return null;
+  // only up to the next star, at this star's price: buying every shard to 5★ at the 0★ price undercut the rising price (playtest round 4)
+  const shards = Math.min(B.refineBatch, (B.starShards[h.star] as number) - h.shards);
   return shards > 0 ? { shards, dew: Math.round(shards * (B.refineDewPerShard[d.rarity] ?? 400) * (1 + B.refineStarStep * h.star)) } : null;
 }
 export function refineShards(s: GameState, id: string): Result<number> {
@@ -114,9 +115,10 @@ export function refineShards(s: GameState, id: string): Result<number> {
   const h = s.heroes[id];
   if (!h) return fail("尚未獲得此神明");
   const c = refineCost(s, id);
-  if (!c) return fail("碎片已夠升到滿星");
+  if (!c) return fail(h.star >= B.maxStar ? "已滿星" : "碎片已夠升星，請先升星");
   if (s.dew < c.dew) return fail(`仙露不足（需 ${c.dew}）`);
   s.dew -= c.dew; h.shards += c.shards;
+  while (starUpHero(s, id).ok) {/* a full bar stars up at once, so the next press shows the next star's price */}
   return ok(c.shards);
 }
 
@@ -403,9 +405,10 @@ export function afterBattle(s: GameState, won: boolean): void {
     else if (s.stage > s.cleared) s.stage = s.cleared + 1;
     // stay on the same stage when farming (stage <= cleared and autoPush off)
   } else {
-    // lost: fall back to farming the last cleared stage, stop auto pushing
-    if (s.stage > s.cleared) s.premium.loseStreak++;
-    s.stage = Math.max(1, s.cleared);
+    // lost: fall back to farming the last cleared stage, stop auto pushing. Losing while already farming steps back one more
+    // stage, so an idle team never loses the same farm stage forever (one stage lost 162 times in a row in playtest round 4)
+    if (s.stage > s.cleared) { s.premium.loseStreak++; s.stage = Math.max(1, s.cleared); }
+    else s.stage = Math.max(1, s.stage - 1);
     s.autoPush = false;
   }
 }
