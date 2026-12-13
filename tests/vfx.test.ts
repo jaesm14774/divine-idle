@@ -72,6 +72,14 @@ describe("skill VFX recipes", () => {
     }
   });
 
+  it("ultFx with no live target (all foes already dead) does not throw", () => {
+    const v = make();
+    for (const f of ["tian", "fan", "xuan", "you", "yao"] as Faction[]) {
+      expect(() => { ultFx(v, f, [], ally, 400, 380); run(v, 3.5); }).not.toThrow();
+    }
+    expect(v.busy).toBe(false);
+  });
+
   it("is deterministic for a seed", () => {
     const snap = (): string => {
       const v = make();
