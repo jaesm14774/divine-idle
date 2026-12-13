@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { addMerit, convertOverflow, createState, levelCap, incenseDue, offerIncense, prestige, rebirthBoost, rebirthWorth, summon } from "../src/core/game";
 import { HEROES } from "../src/core/data";
+import { checkOffers, liveOffers } from "../src/core/premium";
+import { afterBattle, onStageWin } from "../src/core/game";
 import { Rng } from "../src/core/rng";
 import { B } from "../src/core/balance";
 import * as fs from "fs";
@@ -105,4 +107,28 @@ describe("early spikes, round 9", () => {
     expect(s.dew).toBeLessThan(1e9); expect(s.dew).toBeGreaterThan(0);
     expect((s.prestige.merit ?? 0) + (s.prestige.incense ?? 0)).toBeGreaterThan(0);
   });
+  it("no gift offer before stage 20, and only one at a time", () => {
+    const s = createState(3, 0);
+    s.premium.loseStreak = 3; s.gacha.sinceSSR = 60; s.maxCleared = s.cleared = 12;
+    expect(checkOffers(s, 0)).toEqual([]);
+    s.maxCleared = s.cleared = 30;
+    expect(checkOffers(s, 0).length).toBe(1);
+    expect(checkOffers(s, 1000)).toEqual([]); // the second waits while the first is up
+    const later = 3_600_001;
+    expect(liveOffers(s, later).length).toBe(0);
+    expect(checkOffers(s, later).length).toBe(1);
+  });
+  it("farm wins between wall tries do not end the losing streak", () => {
+    const s = createState(3, 0); s.maxCleared = s.cleared = 25; s.stage = 26; s.autoPush = true;
+    for (let i = 0; i < 3; i++) {
+      afterBattle(s, false); // lost the wall
+      expect(s.stage).toBe(25);
+      onStageWin(s, s.stage, new Rng(i)); afterBattle(s, true); // a farm win
+      s.stage = 26; s.autoPush = true;
+    }
+    expect(s.premium.loseStreak).toBe(3);
+    onStageWin(s, 26, new Rng(9));
+    expect(s.premium.loseStreak).toBe(0);
+  });
 });
+

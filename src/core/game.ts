@@ -478,6 +478,7 @@ export function onKill(s: GameState, stage: number, boss: boolean, rng: Rng): { 
 export interface ClearReward { first: boolean; dew: number; ticket: number; unlocked: string[] }
 export function onStageWin(s: GameState, stage: number, rng: Rng): ClearReward {
   const first = stage > s.maxCleared; // first-ever clear: survives prestige, so ticket rewards are not farmable
+  const pushed = stage > s.cleared; // a new clear in this life (the wall fell)
   let ticket = 0;
   const boss = stage % 10 === 0;
   const dew = Math.floor(B.dewPerWin(stage) * (boss ? 3 : 1) * (1 + talentValue(s, "dew_pct")));
@@ -489,7 +490,8 @@ export function onStageWin(s: GameState, stage: number, rng: Rng): ClearReward {
   s.dew += dew; s.ticket += ticket;
   track(s, "stage");
   if (boss) addPassXp(s, 10);
-  s.premium.loseStreak = 0;
+  // only clearing the wall ends a losing streak: farm wins between tries used to reset it, so 破關助力包 never showed up (ninth playtest)
+  if (pushed) s.premium.loseStreak = 0;
   const unlocked = syncUnlocks(s);
   // a formation opens on its stage's first clear: say so, or the player never learns 陣法 exist (playtest round 3)
   if (first) for (const f of FORMATIONS) if (f.unlock > 0 && f.unlock === stage) unlocked.push(`陣法・${f.name}`);
@@ -501,7 +503,9 @@ export function onStageWin(s: GameState, stage: number, rng: Rng): ClearReward {
 export function wallRetryLeft(s: GameState): number | null {
   const r = s.wallRetry;
   if (!r) return null;
-  const need = B.wallRetryWins * Math.min(8, 2 ** Math.max(0, s.premium.loseStreak - 1));
+  // the back-off by losing streak never grew before the ninth playtest (farm wins reset the streak) and every pacing run went
+  // without it; now that the streak survives farm wins it is capped at twice the count, not 8x (up to 120 farm wins of stall)
+  const need = B.wallRetryWins * Math.min(2, 2 ** Math.max(0, s.premium.loseStreak - 1));
   return teamPower(s) >= r.power * B.wallRetryPower ? 0 : Math.max(0, need - r.wins);
 }
 

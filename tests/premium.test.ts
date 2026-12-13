@@ -113,7 +113,7 @@ describe("天命令 battle pass", () => {
 
 describe("限時禮包 one-hour offers", () => {
   it("three losses in a row trigger 破關助力包 once; it expires after an hour; buying it grants and closes it", () => {
-    const s = fresh();
+    const s = fresh(); s.maxCleared = 30;
     s.premium.loseStreak = 3;
     const got = checkOffers(s, NOW);
     expect(got.map((o) => o.id)).toContain("o_stuck");
@@ -127,7 +127,7 @@ describe("限時禮包 one-hour offers", () => {
   });
 
   it("an expired offer cannot be bought", () => {
-    const s = fresh(); s.premium.loseStreak = 3; checkOffers(s, NOW);
+    const s = fresh(); s.maxCleared = 30; s.premium.loseStreak = 3; expect(checkOffers(s, NOW).length).toBe(1);
     expect(purchase(s, "o_stuck", NOW + OFFER_MS + 5).ok).toBe(false);
   });
 });

@@ -1324,7 +1324,7 @@ export class App {
   private catchOmen(i: number): boolean {
     const r = this.se.claimOmen(i);
     if (!r) return false;
-    this.toast(`✦ ${r.title}：${r.lines.join("、")}`, 2400);
+    this.toast(`✦ ${r.title}：${r.lines.join("、")}`, 1500);
     this.hud();
     return true;
   }
