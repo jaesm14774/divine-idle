@@ -17,7 +17,7 @@ import {
 } from "../core/data";
 import {
   autoEquip, buyTalent, canPrestige, challengeNext, claimQuick, equipGear, levelCap, levelUpHero,
-  levelUpMount, levelUpPet, mergeGear, pendingDao, daoNextStage, prestige, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
+  levelUpMount, levelUpPet, mergeGear, pendingDao, daoNextStage, prestige, rebirthBoost, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
   quickMax, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
   type IdleReward, type PullResult,
 } from "../core/game";
@@ -313,7 +313,7 @@ export class App {
     setDot(this.root.querySelector('.tabs button[data-id="battle"]'), !!s.adventure?.pending);
     setDot(this.root.querySelector('.tabs button[data-id="trial"]'), modeDot || sdot);
     setDot(this.root.querySelector('.tabs button[data-id="summon"]'), md || s.ticket >= 10);
-    setDot(this.root.querySelector('.tabs button[data-id="archive"]'), cdot || canPrestige(s));
+    setDot(this.root.querySelector('.tabs button[data-id="archive"]'), cdot || this.rebirthNow());
     if (this.tab === "trial" && this.trialSub === "strat") { if (stratSig(this.se, nowMs) !== this.stratSigV) this.renderPanel(); else stratTick(el("#panel"), nowMs); }
     // someone is on the way to one of my veins: say so wherever the player is (once per incursion)
     for (const x of s.domain.inc) {
@@ -468,7 +468,9 @@ export class App {
       const alt = c.bench.length ? `仙班裡 ${esc(c.bench.join("、"))} 有，可換上場` : "仙班裡還沒有人有，先靠戰術與養成";
       return `<div class="miss"><b>${esc(c.trait)}</b>　缺${need}：${alt}${fix}</div>`;
     }).join("");
-    return `<div class="stuck">${this.planHtml(stage)}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
+    const rb = stage === s.cleared + 1 ? rebirthBoost(s) : null;
+    const reb = rb?.big ? `<div class="plan"><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。<button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
+    return `<div class="stuck">${this.planHtml(stage)}${reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
       ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以按上面的「模擬找打法」。</div>` : ""}</div>` : ""}</div>`;
   }
 
@@ -479,13 +481,21 @@ export class App {
     return [stage, s.cleared, s.team.join(","), s.formation, s.tactic.focus, Math.floor(teamPower(s))].join("|");
   }
   /** 輪迴 pays only for progress past the rebirth record, so the line says how much now, and how much ten stages later: the timing is the choice */
+  /** a rebirth is worth suggesting: it is a big step (rebirthBoost) and the team just lost at this life's wall */
+  private rebirthNow(): boolean {
+    const s = this.se.state, w = this.se.lastWall;
+    return !!w && w.stage === s.cleared + 1 && rebirthBoost(s).big;
+  }
+
   private daoLine(s: Session["state"]): string {
     const rec = s.prestige.best, now = pendingDao(s);
     const at = (c: number) => Math.max(0, B.daoTotal(c) - B.daoTotal(rec));
     const head = rec > 0 ? `只有超過輪迴紀錄（第 ${rec} 關）的進度才結出道果。` : `通關越遠，輪迴結出的道果越多。`;
     if (!canPrestige(s)) return head;
     if (now <= 0) return `${head}這一世通關到第 ${s.cleared} 關，還沒超過紀錄；通關第 ${daoNextStage(s)} 關起輪迴才有道果。`;
-    return `${head}現在輪迴可得 <b style="color:var(--gold)">${now}</b> 道果；再推 10 關（第 ${s.cleared + 10} 關）可得 ${at(s.cleared + 10)}。早輪迴變強得快，晚輪迴一次拿得多。`;
+    const r = rebirthBoost(s), pct = (x: number) => Math.round(x * 100);
+    const step = `輪迴後全隊攻擊、生命、靈石 <b style="color:var(--gold)">+${pct(r.before)}% → +${pct(r.after)}%</b>（攻擊和生命各 ×${((1 + r.after) / (1 + r.before)).toFixed(2)}），以前的關卡會推得很快。`;
+    return `${head}現在輪迴可得 <b style="color:var(--gold)">${now}</b> 道果；再推 10 關（第 ${s.cleared + 10} 關）可得 ${at(s.cleared + 10)}。${step}${r.big ? "卡關時輪迴通常最划算。" : "這次加成不大，可以再推一段。"}`;
   }
 
   private planFor(stage: number): PlanAdvice | null {
@@ -617,7 +627,7 @@ export class App {
       html = subBar("summonsub", this.summonSub, [["gacha", "天命祈願", s.ticket >= 10], ["shop", "靈石坊"], ["mall", "仙玉閣", mDot]])
         + (this.summonSub === "gacha" ? this.pSummon() : this.summonSub === "shop" ? this.shopCard() : panelsMod ? panelsMod.renderMall(this.se, now, this.ms) : this.waitPanels());
     } else {
-      html = subBar("archivesub", this.archiveSub, [["codex", "圖鑑成就", hasReadyGoal(s)], ["prestige", "輪迴天命", canPrestige(s)]])
+      html = subBar("archivesub", this.archiveSub, [["codex", "圖鑑成就", hasReadyGoal(s)], ["prestige", "輪迴天命", this.rebirthNow()]])
         + (this.archiveSub === "codex" ? this.pCodex() : this.pPrestige());
     }
     p.innerHTML = html;
@@ -1067,7 +1077,7 @@ export class App {
       case "talentall": this.bulk("一鍵購買天命", buyTalents(s)); break;
       case "quickall": this.bulk("一鍵巡遊", quickAll(s, this.clock(), this.se.rng)); break;
       case "prestige":
-        if (confirm(`輪迴後關卡與神明等級重置，可得 ${pendingDao(s)} 道果。確定？`)) {
+        if (confirm(`輪迴後關卡、神明等級與境界、靈石會重置（神明、星級、法器、神獸坐騎、仙露保留），可得 ${pendingDao(s)} 道果。確定？`)) {
           const r = prestige(s); res(r, r.ok ? `輪迴完成，獲得 ${r.value} 道果` : undefined); this.se.restartBattle();
         }
         break;
