@@ -17,9 +17,7 @@ export function fight(se: Session, ch: Challenge) {
 
 const hours = Number(process.argv[2] ?? 8);
 const se = new Session(new MemorySaveStore(), () => 0, 1);
-// TAC=back|weak|threat HOLD=1 : play the whole run with that 戰術 (default: front, no hold)
 if (process.env.TAC) se.state.tactic.focus = process.env.TAC as never;
-if (process.env.HOLD) se.state.tactic.holdStun = true;
 runHours(se, hours, 300, 0);
 const s = se.state;
 console.log(`after ${hours}h: cleared ${s.cleared}, power ${teamPower(s)}`);
