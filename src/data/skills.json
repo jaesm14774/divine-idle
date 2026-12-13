@@ -179,7 +179,7 @@
     "kind": "active",
     "name": "甘露淨瓶",
     "cd": 10,
-    "desc": "對生命比例最低的隊友大量治療、加護盾，並淨化他身上的負面狀態。",
+    "desc": "對生命比例最低的隊友大量治療、加護盾並淨化，甘露灑遍全隊：全隊攻擊 +12%（6 秒）。",
     "effects": [
       {
         "type": "heal",
@@ -189,12 +189,19 @@
       {
         "type": "shield",
         "target": "ally_lowhp",
-        "coef": 0.15,
+        "coef": 0.2,
         "dur": 6
       },
       {
         "type": "cleanse",
         "target": "ally_lowhp"
+      },
+      {
+        "type": "buff",
+        "target": "ally_all",
+        "stat": "atk_pct",
+        "value": 0.12,
+        "dur": 6
       }
     ],
     "icon": "a jade vase pouring sparkling water droplets with a willow twig, emblem style"
@@ -204,7 +211,7 @@
     "hero": "h_duee",
     "kind": "passive",
     "name": "慈悲光環",
-    "desc": "全隊防禦 +6%、生命 +6%。",
+    "desc": "全隊防禦 +6%、生命 +6%、速度 +6%。",
     "mods": [
       {
         "stat": "def_pct",
@@ -213,6 +220,11 @@
       },
       {
         "stat": "hp_pct",
+        "value": 0.06,
+        "scope": "team"
+      },
+      {
+        "stat": "spd_pct",
         "value": 0.06,
         "scope": "team"
       }
@@ -376,18 +388,25 @@
     "hero": "h_fulu",
     "kind": "active",
     "name": "定身符陣",
-    "cd": 10,
-    "desc": "以符陣定住全場敵人 1.5 秒並造成傷害。全部敵人進入「破綻」，隊友這段時間打他們多 20%，正在蓄力的也會被打斷。",
+    "cd": 9,
+    "desc": "以符陣定住全場敵人 1.8 秒、造成傷害並破甲 15%（5 秒）。全部敵人進入「破綻」，隊友這段時間打他們多 20%，正在蓄力的也會被打斷。",
     "effects": [
       {
         "type": "damage",
         "target": "enemy_all",
-        "coef": 0.8
+        "coef": 1.2
       },
       {
         "type": "stun",
         "target": "enemy_all",
-        "dur": 1.5
+        "dur": 1.8
+      },
+      {
+        "type": "debuff",
+        "target": "enemy_all",
+        "stat": "def_pct",
+        "value": -0.15,
+        "dur": 5
       }
     ],
     "icon": "a glowing yellow paper talisman with red runes inside a bagua circle, emblem style"
@@ -397,11 +416,11 @@
     "hero": "h_fulu",
     "kind": "passive",
     "name": "符籙加持",
-    "desc": "全隊攻擊 +6%。",
+    "desc": "全隊攻擊 +10%。",
     "mods": [
       {
         "stat": "atk_pct",
-        "value": 0.06,
+        "value": 0.1,
         "scope": "team"
       }
     ],
@@ -1314,11 +1333,16 @@
     "hero": "h_mazu",
     "kind": "passive",
     "name": "默娘庇佑",
-    "desc": "全隊生命 +10%、治療量 +20%。",
+    "desc": "全隊生命 +10%、速度 +8%（順風護航），自身治療量 +20%。",
     "mods": [
       {
         "stat": "hp_pct",
         "value": 0.1,
+        "scope": "team"
+      },
+      {
+        "stat": "spd_pct",
+        "value": 0.08,
         "scope": "team"
       },
       {

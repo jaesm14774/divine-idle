@@ -219,6 +219,16 @@ export function bestPlan(s: GameState): PlanAdvice {
     const r = trial(s, c.team, stage, CHECK_SEEDS, c.set);
     if (planBeats(r, nowRun, CHECK_SEEDS.length) && r.score > bestSc) { bestSc = r.score; best = { stage, team: c.team, formation: c.set.formation, focus: c.set.focus, wins: r.wins, tries: CHECK_SEEDS.length }; }
   }
+  // the winner's seats were tuned under one focus: try the other focuses on the same seats too, or a second press could still
+  // find 「戰術改為…」 on top of the first one's plan (seen on a test save after a balance change: 0 → 7/8, then 7 → 8/8)
+  if (best !== now) {
+    const w = best;
+    for (const focus of FOCUS_POLICIES) {
+      if (focus === w.focus) continue;
+      const r = trial(s, w.team, stage, CHECK_SEEDS, { formation: w.formation, focus });
+      if (planBeats(r, nowRun, CHECK_SEEDS.length) && r.score > bestSc) { bestSc = r.score; best = { ...w, focus, wins: r.wins }; }
+    }
+  }
   return { now, best };
 }
 
