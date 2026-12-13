@@ -15,6 +15,9 @@ function stubCanvas(): void {
   (Element.prototype as unknown as { animate: unknown }).animate = function () { return { cancel() {}, finish() {}, addEventListener() {}, onfinish: null }; };
   window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as never;
   (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
+  // jsdom lays nothing out: give elements a phone-sized box, so the arena draws every cast instead of skipping (it skips when it has no width)
+  for (const [k, v] of [["clientWidth", 390], ["clientHeight", 640], ["offsetWidth", 390], ["offsetHeight", 640]] as const) Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get: () => v });
+  HTMLElement.prototype.getBoundingClientRect = function () { return { x: 0, y: 0, left: 0, top: 0, right: 390, bottom: 640, width: 390, height: 640, toJSON() {} } as DOMRect; };
   (globalThis as unknown as { Image: unknown }).Image = class { onload: null | (() => void) = null; onerror = null; src = ""; decode() { return Promise.resolve(); } };
 }
 
@@ -39,6 +42,7 @@ describe("UI smoke run", () => {
     const app = new App(se, document.getElementById("app") as HTMLElement, () => Date.now());
     let omenSeen = 0, omenCaught = 0, kinds = new Set<string>();
     const evKinds = new Set<string>();
+    const enemyMoves = new Set<string>();
     const prev = se.ev.onBattleEvents;
     se.ev.onBattleEvents = (ev, b) => { for (const e of ev) evKinds.add(e.kind); prev?.(ev, b); };
     // 6 minutes of play at 1x: sim on 100 ms ticks, a frame every ~33 ms
@@ -47,11 +51,15 @@ describe("UI smoke run", () => {
       app.tick(0.1); app.render();
       const orb = document.querySelector<HTMLButtonElement>(".omen:not(.caught):not(.leave)");
       if (orb) { omenSeen++; kinds.add(orb.className); orb.click(); if (orb.classList.contains("caught")) omenCaught++; }
+      const eb = document.querySelector("#ebanner");
+      if (eb?.classList.contains("show") && eb.textContent) enemyMoves.add(eb.querySelector("b")?.textContent ?? "");
     }
     console.error = origErr;
     console.log("events seen:", [...evKinds].join(","), "| omens seen/caught:", omenSeen, omenCaught, "| stage now", se.state.stage, "cleared", se.state.cleared);
     expect(errors).toEqual([]);
     expect(evKinds.has("death")).toBe(true);
     expect(omenCaught).toBeGreaterThan(0);
+    console.log("enemy moves shown:", [...enemyMoves].join(" / "));
+    expect(enemyMoves.size).toBeGreaterThan(2); // monsters cast their own moves, and the player sees them named
   }, 120_000);
 });

@@ -1,6 +1,7 @@
 // 圖鑑與成就 — long-term collection and milestone goals derived directly from save state.
 // Collection sets grant a small permanent team attack/HP bonus (+0.25% per claimed codex goal); bestiary and achievements grant resources.
 // Because progress is derived from existing state fields (maxCleared, kills, gacha.total, heroes, ...), older saves automatically reflect history.
+import { moveOf } from "./enemy-moves";
 import { ENEMIES, HEROES } from "./data";
 import { traitOf } from "./traits";
 import type { GameState } from "./types";
@@ -49,9 +50,10 @@ const bestiaryGoals = (): Goal[] => ENEMIES.flatMap((e) => {
   const tiersOf = boss ? [10, 30, 80] : [60, 300, 1500];
   const rw: Reward[] = boss ? [{ dew: 12, ticket: 1 }, { dew: 25, ticket: 1 }, { dew: 50, ticket: 2 }] : [{ dew: 5 }, { dew: 12 }, { dew: 25 }];
   const tr = traitOf(e.id);
+  const mv = moveOf(e.id);
   return tiersOf.map((n, i): Goal => ({
     id: `bx_${e.id}_${n}`, group: "bestiary", section: `${e.name}${boss ? "（Boss）" : ""}${tr ? `・${tr.name}` : ""}`,
-    name: ["見習", "熟悉", "宗師"][i] + `：擊敗 ${n} 隻`, desc: i === 0 && tr ? `特性「${tr.name}」：${tr.counter}` : `累計擊敗 ${e.name} ${n} 次`, need: n, reward: rw[i] as Reward,
+    name: ["見習", "熟悉", "宗師"][i] + `：擊敗 ${n} 隻`, desc: i === 0 && tr ? `特性「${tr.name}」：${tr.counter}` : i === 1 && mv ? `招式「${mv.name}」：${mv.counter}` : `累計擊敗 ${e.name} ${n} 次`, need: n, reward: rw[i] as Reward,
     progress: (s) => s.bestiary[e.id] ?? 0,
   }));
 });

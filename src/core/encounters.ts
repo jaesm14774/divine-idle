@@ -6,9 +6,10 @@
 // Notation: A / B / C are the chapter's three ordinary monsters in data order (see CHAPTERS[i].enemies; a chapter may add a fourth, D);
 // each wave is a string like "AAB" (waves hold 3, 4, 5 monsters; stages 1-12 are trimmed by trimCrowd, see 新手坡道 below). A chapter has 9 puzzles:
 //   0-2 teach ONE trait each, 3-5 pair two traits, 6-8 use all three. Stages 1-9 walk through them in that order.
-import { CHAPTERS, STAGES_PER_CHAPTER, bossOf, chapterOf, isBossStage } from "./data";
+import { CHAPTERS, STAGES_PER_CHAPTER, bossOf, chapterOf, enemyById, isBossStage } from "./data";
 import { B } from "./balance";
 import { TRAIT_OF, TRAITS, type TraitDef } from "./traits";
+import { moveOf, type EnemyMove } from "./enemy-moves";
 
 export interface Puzzle { id: string; name: string; tip: string; waves: [string, string, string] }
 
@@ -153,6 +154,16 @@ export function trimCrowd(list: string[], cap: number): string[] {
     for (let i = out.length - 1; i >= 0; i--) if (out.indexOf(out[i] as string) !== i) { cut = i; break; }
     if (cut < 0) break;
     out.splice(cut, 1);
+  }
+  return out;
+}
+
+/** monster moves met in a stage (all waves), with who uses them — the 戰況 card lists them under the traits */
+export function stageMoves(stage: number): { who: string; move: EnemyMove }[] {
+  const out: { who: string; move: EnemyMove }[] = [];
+  for (let w = 0; w < 3; w++) for (const id of waveOf(stage, w)) {
+    const mv = moveOf(id);
+    if (mv && !out.some((x) => x.move.id === mv.id)) out.push({ who: enemyById.get(id)?.name ?? "", move: mv });
   }
   return out;
 }
