@@ -29,6 +29,16 @@ describe("一鍵最佳陣容", () => {
     expect(mine).toBeGreaterThan(five);
   });
 
+  it("leaves a fresh Lv1 god out, and never trades the fielded team for one that does worse at the wall", { timeout: 60_000 }, () => {
+    const s = full(61, 70);
+    s.heroes.h_zeus = { level: 1, rank: 0, star: 1, shards: 0 };
+    expect(bestTeam(s)).not.toContain("h_zeus");
+    s.team = bestTeam(s);
+    const before = trialScore(s, s.team, 61, [11, 23, 37, 41, 53, 67, 71, 89]);
+    const after = trialScore(s, bestTeam(s), 61, [11, 23, 37, 41, 53, 67, 71, 89]);
+    expect(after).toBeGreaterThanOrEqual(before - 1e-9);
+  });
+
   it("is deterministic and leaves the rest of the state alone", { timeout: 60_000 }, () => {
     const s = full(31, 40);
     const snap = JSON.stringify({ ...s, team: null });
