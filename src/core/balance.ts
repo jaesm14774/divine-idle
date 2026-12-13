@@ -133,7 +133,11 @@ export const B = {
     { id: "d_gear", name: "九曜熔爐", sub: "煉器熔爐", art: "a huge divine forge with blazing furnace and floating weapons" },
     { id: "d_ticket", name: "祈願玄壇", sub: "天命祭壇", art: "a dark jade altar with red talisman lanterns and floating scrolls" },
   ],
-  dungeonLevels: 60, dungeonEntriesPerDay: 3, dungeonBaseStage: 8, dungeonStagePerLevel: 3.2, dungeonLimit: 50,
+  dungeonLevels: 80, dungeonEntriesPerDay: 3, dungeonBaseStage: 8, dungeonStagePerLevel: 3.2, dungeonLimit: 50,
+  /** a dungeon run pays this many minutes of idle income at the floor's stage: one run of the main resource is worth a coffee break of idling, the side gold a few minutes */
+  dungeonMainMinutes: 30, dungeonSideMinutes: 5,
+  /** a free first clear of a new floor pays this share of a run (at least 1 of each item), so pushing is a bonus and the daily tries stay the income */
+  dungeonFirstClearShare: 1 / 3,
   arena: {
     ticketsPerDay: 3, startRating: 1000, k: 28, limit: 60,
     /** unused tickets carry over to the next day, up to this many */

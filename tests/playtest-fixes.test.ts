@@ -36,13 +36,12 @@ describe("playtest fixes", () => {
     expect(s.adventure.buff).toBeNull();
   });
 
-  it("一鍵日常 keeps one entry per dungeon that still has a new floor to push", () => {
+  it("一鍵日常 sweeps every dungeon try (pushing new floors no longer needs one)", () => {
     const s = createState(7, 0);
     s.maxCleared = s.cleared = 120;
     for (const d of B.dungeons) s.dungeon.cleared[d.id] = 3;
     oneClickDaily(s, 1_000_000, new Rng(2));
-    for (const d of B.dungeons) expect(B.dungeonEntriesPerDay - (s.dungeon.used[d.id] ?? 0), d.id).toBe(1);
-    // a finished dungeon is swept to the last try
+    for (const d of B.dungeons) expect(s.dungeon.used[d.id] ?? 0, d.id).toBe(B.dungeonEntriesPerDay);
     const t = createState(7, 0);
     t.maxCleared = t.cleared = 120;
     for (const d of B.dungeons) t.dungeon.cleared[d.id] = B.dungeonLevels;

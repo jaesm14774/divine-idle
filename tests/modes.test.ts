@@ -5,7 +5,7 @@ import { createState, onKill } from "../src/core/game";
 import { arenaFoes, claimArenaChest, expectedWin, prepareArena, ticketsLeft, tierOf } from "../src/core/modes/arena";
 import type { Challenge } from "../src/core/modes/common";
 import { claimMilestone, claimSignin, claimTask, nextSignDay, points, rollDays, track } from "../src/core/modes/daily";
-import { entriesLeft, prepareDungeon, sweepDungeon, unlockedLevel } from "../src/core/modes/dungeon";
+import { dungeonReward, dungeonStageEq, entriesLeft, firstClearReward, idleDewPerMin, idleGoldPerMin, prepareDungeon, sweepDungeon, unlockedLevel } from "../src/core/modes/dungeon";
 import { prepareTower } from "../src/core/modes/tower";
 import { Rng } from "../src/core/rng";
 import { deserialize, MemorySaveStore } from "../src/core/save";
@@ -53,36 +53,57 @@ describe("Tower", () => {
 });
 
 describe("Dungeons", () => {
-  it("User gets 3 entries a day per dungeon, and a loss still spends one", () => {
+  it("User gets 3 entries a day per dungeon for cleared floors, and a loss there still spends one", () => {
     const s = createState(1, 5 * DAY);
+    s.dungeon.cleared.d_gold = 1;
     const rng = new Rng(1);
     for (let i = 0; i < B.dungeonEntriesPerDay; i++) ok(prepareDungeon(s, "d_gold", 1, rng));
     expect(entriesLeft(s, "d_gold")).toBe(0);
     expect(prepareDungeon(s, "d_gold", 1, rng).ok).toBe(false);
     expect(entriesLeft(s, "d_dew")).toBe(B.dungeonEntriesPerDay); // other dungeons are separate
   });
+  it("User pushing a floor never cleared spends no entry, even with none left and even on a loss", () => {
+    const s = createState(1, 5 * DAY);
+    s.dungeon.used.d_gold = B.dungeonEntriesPerDay;
+    const c = ok(prepareDungeon(s, "d_gold", 1, new Rng(1)));
+    expect(entriesLeft(s, "d_gold")).toBe(0);
+    expect(s.dungeon.used.d_gold).toBe(B.dungeonEntriesPerDay);
+    expect(c.onEnd(false).lines.join()).toMatch(/不扣次數/);
+  });
+  it("User earns about half an hour of idle income from a gold or dew run at the floor's stage", () => {
+    for (const lv of [1, 20, 50]) {
+      const eq = dungeonStageEq(lv);
+      for (const m of [dungeonReward("d_gold", lv).gold / idleGoldPerMin(eq), dungeonReward("d_dew", lv).dew / idleDewPerMin(eq)]) {
+        expect(m).toBeGreaterThan(B.dungeonMainMinutes - 1);
+        expect(m).toBeLessThanOrEqual(B.dungeonMainMinutes);
+      }
+    }
+  });
   it("User cannot enter a level that is not unlocked yet", () => {
     const s = createState(1, 5 * DAY);
     expect(prepareDungeon(s, "d_gold", 2, new Rng(1)).ok).toBe(false);
     expect(unlockedLevel(s, "d_gold")).toBe(1);
   });
-  it("User clearing a level unlocks the next, and can then sweep it for the same reward", () => {
+  it("User clearing a level unlocks the next for a third of a run, then sweeps it for the full reward", () => {
     const s = strong();
     const rng = new Rng(1);
     const gold0 = s.gold;
     expect(fight(s, ok(prepareDungeon(s, "d_gold", 1, rng))).won).toBe(true);
     expect(unlockedLevel(s, "d_gold")).toBe(2);
-    const paid = s.gold - gold0;
+    expect(s.gold - gold0).toBe(firstClearReward("d_gold", 1).gold);
+    expect(entriesLeft(s, "d_gold")).toBe(B.dungeonEntriesPerDay); // the first clear of a new floor was free
     const gold1 = s.gold;
     ok(sweepDungeon(s, "d_gold", rng));
-    expect(s.gold - gold1).toBe(paid);
-    expect(entriesLeft(s, "d_gold")).toBe(B.dungeonEntriesPerDay - 2);
+    expect(s.gold - gold1).toBe(dungeonReward("d_gold", 1).gold);
+    expect(firstClearReward("d_ticket", 1).ticket).toBe(1); // never less than one of each item
+    expect(entriesLeft(s, "d_gold")).toBe(B.dungeonEntriesPerDay - 1);
   });
   it("User cannot sweep a dungeon never cleared", () => {
     expect(sweepDungeon(createState(1, 5 * DAY), "d_dew", new Rng(1)).ok).toBe(false);
   });
   it("User gets fresh entries the next day, but rewinding the clock never refreshes them", () => {
     const s = createState(1, 5 * DAY);
+    s.dungeon.cleared.d_gold = 1;
     const rng = new Rng(1);
     ok(prepareDungeon(s, "d_gold", 1, rng));
     rollDays(s, 4 * DAY); // rewound clock
@@ -195,6 +216,7 @@ describe("Challenge flow in a session", () => {
   it("User who reloads in the middle of a dungeon fight does not get the entry back", () => {
     const store = new MemorySaveStore();
     const a = new Session(store, () => 5 * DAY, 1);
+    a.state.dungeon.cleared.d_gold = 1;
     a.startChallenge(ok(prepareDungeon(a.state, "d_gold", 1, a.rng)));
     const b = new Session(store, () => 5 * DAY + 1000, 1);
     expect(entriesLeft(b.state, "d_gold")).toBe(B.dungeonEntriesPerDay - 1);
@@ -202,6 +224,7 @@ describe("Challenge flow in a session", () => {
   });
   it("User giving up counts as a loss, spends the entry and restores the campaign", () => {
     const se = new Session(new MemorySaveStore(), () => 5 * DAY, 1);
+    se.state.dungeon.cleared.d_dew = 1;
     se.startChallenge(ok(prepareDungeon(se.state, "d_dew", 1, se.rng)));
     se.abandonChallenge();
     expect(se.challenge).toBeNull();
