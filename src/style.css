@@ -688,6 +688,14 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .ultbtn b { font-family: var(--serif); font-size: max(11.5px, calc(13.5px * var(--ku))); color: #fff6e0; letter-spacing: 0.5px; }
 .ultbtn i { font-style: normal; font-size: max(9.5px, calc(10.5px * var(--ku))); color: #d8cdb8; font-variant-numeric: tabular-nums; }
 .ultbtn.ready { border-color: #fff2c4; animation: ultready .95s ease-in-out infinite; }
+/* an enemy is charging and this can break it: a red-gold pulse and a tag, so the interrupt is the player's to take */
+.ultbtn.breaker, .sk.breaker { border-color: #ff6a4a; animation: breaker .5s ease-in-out infinite; }
+.sk.breaker::after {
+  content: "打斷"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none;
+  font-size: 11px; font-weight: 800; color: #2b0a04; background: linear-gradient(180deg, #ffe08a, #ff7a4a);
+  padding: 1px 7px; border-radius: 8px; box-shadow: 0 0 10px rgba(255, 110, 70, 0.8); letter-spacing: 1px;
+}
+@keyframes breaker { 0%, 100% { box-shadow: 0 0 10px #ff6a4a, 0 0 22px rgba(255, 120, 70, 0.5); } 50% { box-shadow: 0 0 22px #ffb04a, 0 0 40px rgba(255, 150, 70, 0.85); } }
 .ultbtn.ready .ufill { opacity: 0.75; }
 .ultbtn.ready b { color: #fff; text-shadow: 0 0 12px var(--fc); }
 .ultbtn.ready i { color: #fff3b8; font-weight: 800; }
@@ -805,7 +813,7 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 @keyframes slam { 0% { transform: scale(2.3); opacity: 0; } 14% { transform: scale(1); opacity: 1; } 75% { opacity: 1; } 100% { transform: scale(1.04); opacity: 0; } }
 @keyframes vig { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ready { 0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--fc) 75%, transparent), 0 6px 18px rgba(0, 0, 0, 0.7); transform: translateY(0); } 50% { box-shadow: 0 0 20px var(--fc), 0 10px 22px rgba(0, 0, 0, 0.75); transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .unit .spr, .sk.ready, .unit.enter, .bgdrift, .godrays, .ultbtn.ready, .unit .aura { animation: none; } .bigtitle.show, .vignette.on { animation-duration: .01s; } .fx.big, .fx.heavy, .fx.crit, .fx.stamp { animation-name: pop-up; } }
+@media (prefers-reduced-motion: reduce) { .unit .spr, .sk.ready, .unit.enter, .bgdrift, .godrays, .ultbtn.ready, .ultbtn.breaker, .sk.breaker, .unit .aura { animation: none; } .bigtitle.show, .vignette.on { animation-duration: .01s; } .fx.big, .fx.heavy, .fx.crit, .fx.stamp { animation-name: pop-up; } }
 
 .unit.charging .spr { filter: drop-shadow(0 0 calc(10px * var(--uk)) #ff3a1a) brightness(1.18); animation: charge .35s ease-in-out infinite alternate; }
 @keyframes charge { from { transform: translateY(0) scale(1); } to { transform: translateY(calc(-4px * var(--uk))) scale(1.06); } }
