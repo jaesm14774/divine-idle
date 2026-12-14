@@ -538,8 +538,15 @@ export function afterBattle(s: GameState, won: boolean): void {
   if (won) {
     if (s.autoPush && s.stage === s.cleared) s.stage = s.cleared + 1;
     else if (s.stage > s.cleared) s.stage = s.cleared + 1;
-    // stay on the same stage when farming (stage <= cleared and autoPush off)
+    else if (s.stage < s.cleared) {
+      // a farm loss steps back one stage; a few wins in a row step back up, so one unlucky fight no longer leaves the idle
+      // team farming lower and lower (live run, round 18: 85 slid to 78 while the team still won most fights there)
+      s.farmWins = (s.farmWins ?? 0) + 1;
+      if (s.farmWins >= B.farmClimbWins) { s.stage++; s.farmWins = 0; }
+    }
+    // otherwise stay on the same stage when farming (stage = cleared and autoPush off)
   } else {
+    s.farmWins = 0;
     // lost: fall back to farming the last cleared stage, stop auto pushing. Losing while already farming steps back one more
     // stage, so an idle team never loses the same farm stage forever (one stage lost 162 times in a row in playtest round 4)
     if (s.stage > s.cleared) { s.premium.loseStreak++; s.stage = Math.max(1, s.cleared); s.wallRetry = { wins: 0, power: teamPower(s) }; }

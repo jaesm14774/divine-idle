@@ -42,4 +42,18 @@ describe("wall retry", () => {
     expect(s.wallRetry).toBeNull();
     expect(wallRetryLeft(s)).toBeNull();
   });
+  it("a farm loss steps back one stage, and three farm wins in a row step back up, never past the cleared stage", () => {
+    const s = stuck();
+    afterBattle(s, false); afterBattle(s, false);
+    expect(s.stage).toBe(38);
+    afterBattle(s, true); afterBattle(s, true);
+    expect(s.stage).toBe(38);
+    afterBattle(s, false); // a loss resets the streak
+    expect(s.stage).toBe(37);
+    for (let i = 0; i < B.farmClimbWins * 3; i++) afterBattle(s, true);
+    expect(s.stage).toBe(40);
+    expect(s.autoPush).toBe(false);
+    for (let i = 0; i < B.farmClimbWins; i++) afterBattle(s, true);
+    expect(s.stage).toBeLessThanOrEqual(41);
+  });
 });
