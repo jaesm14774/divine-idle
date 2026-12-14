@@ -147,7 +147,10 @@ export const B = {
   // strategy layer
   exposedMult: 1.2,        // 破綻: a stunned / armour-broken / burning target takes this much more damage
   windupCaster: 1.5, windupBoss: 2.0, // seconds a monster skill is charged (and can be interrupted by a stun)
-  bossStunMult: 0.5,       // bosses shake off stuns twice as fast
+  bossStunMult: 0.5,
+  bossCcDr: [1, 0.5, 0.25] as number[], // 抗控: a boss's 1st, 2nd, 3rd stun in a row; the next ones miss until the count resets
+  bossCcReset: 8,          // seconds after the last stun ends before a boss can be fully stunned again
+       // bosses shake off stuns twice as fast
   // campaign boss phases
   bossAdds: { count: 2, hp: 0.4, atk: 0.6 },                 // 號令群妖: escorts summoned at 75% HP (weaker than normal escorts)
   bossEnrage: { atk: 0.3, spd: 0.2, cd: 0.75 },              // 狂暴 at 50% HP

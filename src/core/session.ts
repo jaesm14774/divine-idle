@@ -180,6 +180,8 @@ export class Session {
       // the wall stays on screen while you farm the stage before it (auto-push off), until it falls
       if (!won && b.stage > this.state.cleared) this.lastWall = this.lastReport;
       afterBattle(this.state, won);
+      // 手動施法 lasts one fight: left on, idle pushing stalled on "tap to cast" (playtest round 14)
+      this.autoCast = true;
       this.ev.onStageEnd?.(won, b.stage, reward);
       this.restartBattle();
       this.save();

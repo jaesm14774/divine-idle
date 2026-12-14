@@ -59,18 +59,18 @@
     "kind": "active",
     "name": "百鳥朝鳳",
     "cd": 10,
-    "desc": "全隊治療、攻擊 +15%（6 秒），並淨化全隊的眩暈與灼燒（例：被邪咒燒著的隊友立刻解除）。",
+    "desc": "全隊治療、攻擊 +25%（6 秒），並淨化全隊的眩暈與灼燒（例：被邪咒燒著的隊友立刻解除）。",
     "effects": [
       {
         "type": "heal",
         "target": "ally_all",
-        "coef": 1.0
+        "coef": 1.25
       },
       {
         "type": "buff",
         "target": "ally_all",
         "stat": "atk_pct",
-        "value": 0.15,
+        "value": 0.25,
         "dur": 6
       },
       {
@@ -1604,7 +1604,7 @@
       {
         "type": "heal",
         "target": "ally_all",
-        "coef": 1.35,
+        "coef": 1.05,
         "scaleMissing": 1.2
       },
       {
@@ -1661,16 +1661,14 @@
     "hero": "h_guanyin",
     "kind": "passive",
     "name": "千手慈航",
-    "desc": "全隊防禦 +10%、生命 +10%、自身治療量 +25%。",
+    "desc": "全隊防禦 +5%、生命 +5%、自身治療量 +25%。",
     "mods": [
       {
-        "stat": "def_pct",
-        "value": 0.1,
+        "stat": "def_pct", "value": 0.05,
         "scope": "team"
       },
       {
-        "stat": "hp_pct",
-        "value": 0.1,
+        "stat": "hp_pct", "value": 0.05,
         "scope": "team"
       },
       {

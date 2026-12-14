@@ -39,6 +39,8 @@ export interface Unit {
   revive?: { hpPct: number; until: number; used?: boolean };
   /** this god was already saved by 不死庇護 this fight (it saves a god once) */
   saved?: true;
+  /** 抗控: a boss's stun diminishing returns (how many stuns in a row, until when the count holds) */
+  ccDr?: { n: number; until: number };
   /** the last group heal this unit got: when, and from whom (群療疊加 heals less) */
   groupHeal?: { t: number; src: number };
   /** personal spirit (0..100): when full, next skill cast upgrades into the hero's personal Divine Ultimate! */
@@ -766,7 +768,15 @@ export class Battle {
         }
         case "dot": t.dots.push({ coef: e.coef * mult * f.dot, atk: this.atk(caster), start: this.t, total: Math.max(1, Math.floor(e.dur)), done: 0, src: caster.uid }); break;
         case "stun": {
-          const dur = (e.dur + f.stun) * (t.arch === "boss" ? B.bossStunMult : 1);
+          let dur = (e.dur + f.stun) * (t.arch === "boss" ? B.bossStunMult : 1);
+          if (t.arch === "boss") {
+            // 抗控: each stun in a row is shorter, then the boss shrugs them off until the count resets,
+            // so its phases and its charged skill still happen (playtest round 14: the world boss spent the whole fight stunned)
+            const dr = t.ccDr && this.t < t.ccDr.until ? t.ccDr : { n: 0, until: 0 };
+            const k = B.bossCcDr[dr.n] ?? 0;
+            if (k <= 0) { if (dr.n === B.bossCcDr.length) { this.mark(t, "抗控"); dr.n++; } t.ccDr = dr; break; }
+            dur *= k; t.ccDr = { n: dr.n + 1, until: this.t + dur + B.bossCcReset };
+          }
           t.stunUntil = Math.max(t.stunUntil, this.t + dur);
           t.nextAct = Math.max(t.nextAct, t.stunUntil);
           this.events.push({ t: this.t, kind: "stun", dst: t.uid });
