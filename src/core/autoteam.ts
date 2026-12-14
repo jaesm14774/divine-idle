@@ -1,3 +1,4 @@
+import { stanceOf } from "./lanes";
 // 一鍵最佳陣容: pick five owned gods that both hit hard and survive.
 // Raw power alone would pick five strikers, and since enemies started to hit back (B.campaignAtk) such a team
 // ends a wall stage at ~15% HP while guard + controller + healer + 2 strikers ends at ~68% (tests/comp_sim.ts).
@@ -81,7 +82,7 @@ export function bestTeam(s: GameState, opts: { sim?: boolean; set?: Setting; sta
     if (!improved) break;
   }
   const f = formationById.get(set.formation ?? s.formation) ?? formationById.get(DEFAULT_FORMATION)!;
-  const seat = (x: Team) => arrange(x, f, roleOf);
+  const seat = (x: Team) => arrange(x, f, roleOf, stanceOf(stage));
   if (opts.sim !== false && owned.length > 5) {
     // a second start: the classic guard + control + two healers + striker. One swap at a time cannot walk from a
     // no-guard line-up to it, and since supports open the fight (round 11) it often keeps more HP at the wall
@@ -194,7 +195,7 @@ export function planBeats(r: { score: number; wins: number }, now: { score: numb
  * (planBeats). 0.1–0.6 s on late playtest saves; never called while drawing. */
 export function bestPlan(s: GameState): PlanAdvice {
   const forms = FORMATIONS.filter((f) => isUnlocked(s, f)).map((f) => f.id);
-  const seatIn = (team: Team, form: string) => arrange(team, formationById.get(form) ?? formationById.get(DEFAULT_FORMATION)!, roleOf);
+  const seatIn = (team: Team, form: string) => arrange(team, formationById.get(form) ?? formationById.get(DEFAULT_FORMATION)!, roleOf, stanceOf(Math.max(1, s.cleared + 1)));
   const cur: Setting = { formation: s.formation, focus: s.tactic.focus };
   const nowTeam = s.team.filter(Boolean).length ? s.team : bestTeam(s, { sim: false });
   const stage = Math.max(1, s.cleared + 1);

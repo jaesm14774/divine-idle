@@ -29,6 +29,7 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { RULES, answerers, benchAnswerers, ruleMonsters, ruleOf } from "../core/proto";
+import { stanceOf } from "../core/lanes";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
 import { autoPlanDue, planIsPlayers, runAutoPlan, applyBestGods, benchPlan, catchUpFields, catchUpSeat, fightsBetter, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
 import type { PlanAdvice } from "../core/autoteam";
@@ -281,7 +282,7 @@ export class App {
     const from = this.powerShown, t0 = performance.now(), dur = 650;
     cancelAnimationFrame(this.powerAnim);
     const step = (now: number): void => {
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3); // a frame time can be earlier than t0
       this.powerShown = Math.round(from + (this.powerTarget - from) * e);
       const b = pw.querySelector("b"); if (b) b.textContent = fmt(this.powerShown);
       if (k < 1) this.powerAnim = requestAnimationFrame(step);
@@ -622,7 +623,12 @@ export class App {
       const rule = ruleOf(s.stage), rd = rule ? RULES[rule] : null;
       const ans = rule ? answerers(s.team, rule) : [];
       const ruleHtml = rd ? `<div class="intel-rule ${ans.length ? "ok" : "no"}"><b>本關規則・${esc(rd.name)}</b>　${esc(rd.what)}<i>對策：${esc(rd.counter)}</i><small>${ans.length ? `✔ 隊上有：${ans.map((id) => esc(heroById.get(id)?.name ?? id)).join("、")}` : `✘ 隊上沒有${esc(rd.needName)}`}</small></div>` : "";
-      intelHtml = ruleHtml + `<details class="intel-det"><summary><span class="intel-k">第 ${s.stage} 關・${esc(pz.name)}</span><span class="intel-tags">${trTags}</span><i class="chev">▾</i></summary>
+      const st = stanceOf(s.stage);
+      const per = [0, 0, 0];
+      for (let i = 0; i < 3; i++) { const l = st.lanes(3, i); per[l < 0.67 ? 0 : l < 1.34 ? 1 : 2]! += 1; }
+      const laneRows = ["上路", "中路", "下路"].map((n, i) => `<span class="${per[i] ? "hot" : ""}">${n} ${per[i] ? "▶".repeat(per[i]!) : "・"}</span>`).join("");
+      const stanceHtml = `<div class="intel-stance"><div><b>敵陣・${esc(st.name)}</b>　${esc(st.desc)}<i>${esc(st.tip)}</i></div><div class="lanes3">${laneRows}</div></div>`;
+      intelHtml = ruleHtml + stanceHtml + `<details class="intel-det"><summary><span class="intel-k">第 ${s.stage} 關・${esc(pz.name)}</span><span class="intel-tags">${trTags}</span><i class="chev">▾</i></summary>
         <div class="tip">${esc(pz.tip)}</div>
         <div class="trl">${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i></div>`).join("")}${stageMoves(s.stage).filter((m) => !ruleWho.has(m.who)).map((m) => `<div class="mv"><b>妖招・${esc(m.move.name)}</b><small>${esc(m.who)}${m.move.windup ? "・會蓄力" : ""}</small>　${esc(m.move.desc)}<i>破解：${esc(m.move.counter)}</i></div>`).join("")}</div></details>`;
     }

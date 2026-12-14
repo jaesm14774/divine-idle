@@ -8,7 +8,7 @@ import { affixOf, teamFx, type Affix, type Fx } from "./strategy";
 import { heroStats } from "./formulas";
 import { BOSS_PHASES, kitOf } from "./boss";
 import { applyMods, formationOf, seatMods } from "./formation";
-import { LANES } from "./lanes";
+import { LANES, stanceOf, type StanceDef } from "./lanes";
 import { waveOf } from "./encounters";
 import { PROTO, PROTO_TUNE, protoStage, ruleOf } from "./proto";
 import { TN, TRAIT_OF, type TraitId } from "./traits";
@@ -264,7 +264,7 @@ export class Battle {
   }
 
   /** assign depth / lane for drawing: the tail of a side is its back row, a boss stands alone in front-centre */
-  private place(list: Unit[]): void {
+  private place(list: Unit[], stance?: StanceDef): void {
     const n = list.length;
     // a 守護 石魔 always stands in the back row (two at most), even when the side is small
     const nb = Math.min(n - 1, Math.max(Math.min(2, Math.floor(n / 2)), Math.min(2, list.filter((u) => u.trait === "guard").length)));
@@ -273,7 +273,8 @@ export class Battle {
     const boss = front.find((u) => u.arch === "boss");
     const rest = front.filter((u) => u !== boss);
     if (boss) { boss.depth = 0; boss.lane = 1; }
-    rest.forEach((u, i) => { u.depth = boss ? 1 : 0; u.lane = boss ? (rest.length <= 1 ? 0.2 : i === 0 ? 0 : 2) : lanes(rest.length, i); });
+    const lineLane = stance && !boss ? stance.lanes : lanes;
+    rest.forEach((u, i) => { u.depth = boss ? 1 : 0; u.lane = boss ? (rest.length <= 1 ? 0.2 : i === 0 ? 0 : 2) : lineLane(rest.length, i); });
     back.forEach((u, i) => { u.depth = 2; u.lane = nb === 1 ? 1 : 0.5 + i; });
   }
 
@@ -356,7 +357,7 @@ export class Battle {
     // formation: the tough ones stand in front, casters behind them (so who you hit first is a real choice)
     this.enemies.sort((a, b) => this.rankOf(a) - this.rankOf(b) || a.slot - b.slot);
     this.enemies.forEach((e, i) => { e.slot = i; });
-    this.place(this.enemies);
+    this.place(this.enemies, stanceOf(this.stage));
     const bs = this.affix?.fx.enemyShield;
     if (bs) for (const e of this.enemies) e.shields.push({ amt: Math.floor(e.maxHp * bs), until: this.t + 45 });
     this.focus = null;

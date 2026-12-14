@@ -4,6 +4,7 @@
 import type { UnitStats } from "./formulas";
 import type { Fx } from "./strategy";
 import type { GameState, Role, StatKey } from "./types";
+import type { StanceDef } from "./lanes";
 
 export interface FormPos { depth: 0 | 1 | 2; lane: number }
 export type Mods = Partial<Record<StatKey, number>>;
@@ -88,17 +89,21 @@ const NAME: Record<string, string> = { atk_pct: "攻擊", def_pct: "防禦", hp_
 export const describeMods = (m: Mods): string => Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${NAME[k] ?? k} +${Math.round((v as number) * 100)}%`).join("、");
 
 /** best seating for the heroes of `team` in formation `f`: sturdy roles forward, casters and healers behind, strikers on the 陣眼 */
-export function arrange(team: (string | null)[], f: Formation, roleOf: (id: string) => Role | undefined): (string | null)[] {
+export function arrange(team: (string | null)[], f: Formation, roleOf: (id: string) => Role | undefined, stance?: StanceDef): (string | null)[] {
   const heroes = team.filter((x): x is string => !!x);
   if (!f.pos) return [...heroes, ...Array(5 - heroes.length).fill(null)];
   const order: Record<string, number> = { guard: 0, striker: 1, controller: 2, support: 3 };
-  const seats = f.pos.map((p, i) => ({ i, depth: p.depth, eye: i === f.eye })).sort((a, b) => a.depth - b.depth || Number(b.eye) - Number(a.eye) || a.i - b.i);
+  // 敵陣: a front seat facing the lanes the melee monsters come down takes the hits, so the sturdiest go there first
+  const hot = stance ? [0, 1, 2].map((i) => stance.lanes(3, i)) : [];
+  const exposure = (p: FormPos) => (p.depth === 0 ? hot.filter((h) => Math.abs(h - p.lane) <= 0.6).length : 0);
+  const seats = f.pos.map((p, i) => ({ i, depth: p.depth, eye: i === f.eye, exp: exposure(p) }))
+    .sort((a, b) => a.depth - b.depth || b.exp - a.exp || Number(b.eye) - Number(a.eye) || a.i - b.i);
   const pool = [...heroes].sort((a, b) => (order[roleOf(a) ?? "striker"] ?? 1) - (order[roleOf(b) ?? "striker"] ?? 1));
   const out: (string | null)[] = [null, null, null, null, null];
   // a front-row guard may be needed, but the eye of an offensive formation goes to a striker when there is one
   const eyeSeat = seats.find((x) => x.eye);
   const striker = pool.find((id) => roleOf(id) === "striker");
-  if (eyeSeat && striker && (f.eyeMods.atk_pct ?? 0) > 0 && pool.length >= 2) { out[eyeSeat.i] = striker; pool.splice(pool.indexOf(striker), 1); }
+  if (eyeSeat && striker && (f.eyeMods.atk_pct ?? 0) > 0 && pool.length >= 2 && eyeSeat.exp < 2) { out[eyeSeat.i] = striker; pool.splice(pool.indexOf(striker), 1); }
   for (const seat of seats) if (out[seat.i] === null && pool.length) out[seat.i] = pool.shift() as string;
   return out;
 }

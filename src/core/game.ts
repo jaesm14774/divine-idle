@@ -1,3 +1,4 @@
+import { stanceOf } from "./lanes";
 import { B } from "./balance";
 import { GEAR, HEROES, MOUNTS, PETS, TALENTS, heroById, talentById } from "./data";
 import {
@@ -168,7 +169,7 @@ export function setTactic(s: GameState, patch: Partial<GameState["tactic"]>): Re
 /** reseat the current team for the chosen formation: sturdy roles forward, strikers on the 陣眼, healers behind */
 export function arrangeTeam(s: GameState): Result<null> {
   const f = formationById.get(s.formation) ?? formationById.get(DEFAULT_FORMATION)!;
-  s.team = arrange(s.team, f, (id) => heroById.get(id)?.role);
+  s.team = arrange(s.team, f, (id) => heroById.get(id)?.role, stanceOf(s.stage));
   return ok(null);
 }
 
