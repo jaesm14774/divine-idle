@@ -360,7 +360,12 @@ export class ArenaView {
     if (b.result === "win") {
       for (const u of b.allies) if (u.alive) this.live.trigger(u.uid, "victory", 2.0);
     }
-    (this.host.querySelector("#wavebar") as HTMLElement).textContent = b.label ?? `第 ${Math.min(b.wave + 1, b.waves)}/${b.waves} 波`;
+    // a mode fight (tower, rift, trials) is lost when time runs out: say how long is left (round 16 playtest: "no tower timer")
+    const left = Math.max(0, Math.ceil(b.limit - b.t));
+    const wb = this.host.querySelector("#wavebar") as HTMLElement;
+    const wt = b.label ? `${b.label}・剩 ${left} 秒` : `第 ${Math.min(b.wave + 1, b.waves)}/${b.waves} 波`;
+    if (wb.textContent !== wt) wb.textContent = wt;
+    wb.classList.toggle("hurry", !!b.label && left <= 10 && !b.result);
     const at = this.host.querySelector("#affixtag") as HTMLElement;
     const aff = b.affix ? `詞條・${b.affix.name}` : "";
     if (at.textContent !== aff) { at.textContent = aff; at.title = b.affix ? `${b.affix.desc}。${b.affix.hint}` : ""; }
@@ -374,7 +379,9 @@ export class ArenaView {
       if (db && db.textContent) db.textContent = "";
       if (dv && dv.classList.contains("on")) dv.className = "domain-veil";
     }
-    (this.host.querySelector("#tbar") as HTMLElement).style.width = `${Math.max(0, (1 - b.t / b.limit) * 100)}%`;
+    const tb = this.host.querySelector("#tbar") as HTMLElement;
+    tb.style.width = `${Math.max(0, (1 - b.t / b.limit) * 100)}%`;
+    tb.classList.toggle("hurry", b.limit - b.t <= 10 && !b.result);
     this.syncSkillbar(b);
     this.syncUlt(b);
     this.syncBossBar(b);
