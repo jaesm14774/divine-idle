@@ -505,6 +505,9 @@ export class App {
       : s.team.every((id) => !id || ((s.heroes[id]?.rank ?? 0) >= B.maxRank && (s.heroes[id]?.level ?? 0) >= B.rankLevelCap(B.maxRank)))
         ? `<div class="meta">等級和境界都滿了，現有的仙露和靈石不夠再煉魂或上香火。可以祈願抽碎片升星、攢靈石上香火（第 ${B.incenseUnlock} 關後），或到「典藏」輪迴拿道果。</div>`
         : `<div class="meta">目前資源不夠任何養成${this.nextLevelNote()}：先刷上一關存靈石，或去「歷練」打副本拿仙露。</div>`;
+    // what the stuck lines can point at: the plan card above shows a button, a result, or nothing (another stage) (round 16 playtest: "按上面的" with no button there)
+    const planH = this.planHtml(stage, this.stuckNeed(stage, tips.length));
+    const planRef = planH.includes('data-act="simplan"') ? "按上面的「模擬找打法」" : planH ? "照上面模擬出的打法" : "推到這關時用「模擬找打法」";
     const sRule = ruleOf(stage), sRd = sRule ? RULES[sRule] : null, sRuleName = sRule ? stageTraits(stage).find((t) => t.id === sRule)?.name : undefined;
     const ctrs = stageCounters(s, stage).filter((c) => c.trait !== sRuleName);
     let ruleLine = "";
@@ -512,7 +515,7 @@ export class App {
       const have = answerers(s.team, sRule), bench = benchAnswerers(s, sRule).slice(0, 3);
       const names = (ids: string[]) => ids.map((id) => esc(heroById.get(id)?.name ?? id)).join("、");
       ruleLine = have.length ? `<div class="ok"><b>本關規則・${esc(sRd.name)}</b>　隊上 ${names(have)} 能破；還是輸的話，差的是戰力或站位。</div>`
-        : `<div class="miss"><b>本關規則・${esc(sRd.name)}</b>　缺${esc(sRd.needName)}：${bench.length ? `仙班裡 ${names(bench)} 可以，按上面的「模擬找打法」會算出培養誰、花多少，通常比硬練主力便宜得多` : "仙班裡還沒有，可以祈願，或先練主力硬打"}</div>`;
+        : `<div class="miss"><b>本關規則・${esc(sRd.name)}</b>　缺${esc(sRd.needName)}：${bench.length ? `仙班裡 ${names(bench)} 可以，${planH.includes('data-act="simplan"') ? "按上面的「模擬找打法」會算出培養誰、花多少" : planH ? "上面模擬出的打法已算好培養誰、花多少" : "推到這關時用「模擬找打法」算培養誰、花多少"}，通常比硬練主力便宜得多` : "仙班裡還沒有，可以祈願，或先練主力硬打"}</div>`;
     }
     const lines = ruleLine + ctrs.map((c) => {
       const need = c.tools.map((t) => TOOL_NAME[t]).join("或");
@@ -528,10 +531,9 @@ export class App {
     const reb = rb && !growFirst && rebirthWorth(s, s.playMs ?? 0) ? `<div class="plan"><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。${this.rebirthNote()}<button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
     // nothing left to grow: the rebirth is the next step, so it goes first and the plan line stops pointing at growth (ninth playtest: a day at stage 212)
     const first = reb && !tips.length;
-    const need = tips.length ? "差的是戰力，先做下面的養成。" : reb ? "差的是戰力，現在沒有養成可做，輪迴最快。" : "差的是戰力，先刷上一關存資源。";
     const auto = stage === s.cleared + 1 ? `<div class="plan autoplan"><small>自動找打法：${s.autoPlanOff ? "關" : planIsPlayers(stage) ? "開，但這關怎麼破由你決定：輸了只列出建議，不會自動換陣" : "開，輸了這關會自己模擬並換上明顯更好的打法"}</small><button class="small" data-act="autoplan">${s.autoPlanOff ? "開啟" : "關閉"}</button></div>` : "";
-    return `<div class="stuck">${first ? reb : ""}${this.planHtml(stage, need)}${auto}${first ? "" : reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
-      ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) && (!sRule || answerers(s.team, sRule).length) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以按上面的「模擬找打法」。</div>` : ""}</div>` : ""}</div>`;
+    return `<div class="stuck">${first ? reb : ""}${planH}${auto}${first ? "" : reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
+      ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) && (!sRule || answerers(s.team, sRule).length) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以${planRef}。</div>` : ""}</div>` : ""}</div>`;
   }
 
   /** the cheapest next level in the line-up, so 「資源不夠」 says how far off it is (eighth playtest: it showed with 91.9M 靈石 in hand) */
@@ -591,6 +593,12 @@ export class App {
 
   private planFor(stage: number): PlanAdvice | null {
     return this.plan && this.plan.key === this.planKey(stage) ? this.plan : null;
+  }
+  private stuckNeed(stage: number, tips: number): string {
+    const s = this.se.state;
+    const rb = stage === s.cleared + 1 ? rebirthBoost(s) : null;
+    const reb = !!rb && rebirthWorth(s, s.playMs ?? 0);
+    return tips ? "差的是戰力，先做下面的養成。" : reb ? "差的是戰力，現在沒有養成可做，輪迴最快。" : "差的是戰力，先刷上一關存資源。";
   }
   private planHtml(stage: number, need = "差的是戰力，先做下面的養成。"): string {
     const s = this.se.state;
