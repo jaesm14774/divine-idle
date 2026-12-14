@@ -54,7 +54,7 @@ describe("同戰力、不同戰術：特性真的會決定勝負", () => {
     void rep;
   });
 
-  it("自動斷招: silence gods (雅典娜, 奧丁, 妲己) break charges too, not only stun gods", () => {
+  it("自動斷招: silence gods (雅典娜, 奧丁) break charges too, not only stun gods", () => {
     const g = cases[5]!.g;
     const SILENCE = ["h_lingui", "h_athena", "h_odin", "h_daji", "h_yunjie"];
     let interrupts = 0;
