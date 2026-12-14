@@ -134,18 +134,18 @@ function rift(se: Session, now: number): string {
   }
   return `<div class="card rifthead"><div class="rstat"><span>秘境碎晶 <b>${run.coins}</b></span><span>已破 <b>${run.cleared}</b> 戰</span><span>怪物強度 第 ${run.stageEq + Math.max(0, run.row) * RIFT.stagePerRow | 0} 關</span>
     <button class="small danger" data-act="riftquit" ${se.challenge ? "disabled" : ""}>結束探索</button></div>
-    <div class="rteam">${hp}</div><div class="bls">${run.blessings.length ? run.blessings.map(blessChip).join("") : '<span class="meta">尚無祝福</span>'}</div>${staleRun(s, run)}</div>`
+    <div class="rteam">${hp}</div><div class="bls">${run.blessings.length ? run.blessings.map(blessChip).join("") : '<span class="meta">尚無祝福</span>'}</div>${staleRun(s, run, run.stageEq + Math.max(0, run.row) * RIFT.stagePerRow | 0)}</div>`
     + box + `<div class="card rmap">${map}</div>`;
 }
 
 
 /** a run opened many stages ago keeps that run's monsters, rewards and line-up (playtest A: a stage-60 player was still in a
  *  stage-23 run with an old team and did not know why rewards were small) */
-function staleRun(s: GameState, run: { stageEq: number; team: (string | null)[] }): string {
+function staleRun(s: GameState, run: { stageEq: number; team: (string | null)[] }, shown: number): string {
   const now = riftStageEq(s);
-  if (now - run.stageEq < 10) return "";
+  if (now - shown < 10) return "";
   const oldTeam = run.team.some((id) => id !== null && !s.team.includes(id));
-  return `<div class="meta rstale">這趟秘境是你較早開的：怪物與獎勵照第 ${run.stageEq} 關算${oldTeam ? "，出戰的也是當時的隊伍" : ""}。結束探索時已破的節點照樣領獎；再開一趟會照現在的進度（約第 ${now} 關）算，獎勵多得多。</div>`;
+  return `<div class="meta rstale">這趟秘境是你較早開的：怪物與獎勵大約照第 ${shown} 關算${oldTeam ? "，出戰的也是當時的隊伍" : ""}。結束探索時已破的節點照樣領獎；再開一趟會照現在的進度（約第 ${now} 關）算，獎勵多得多。</div>`;
 }
 
 function tower(se: Session, ps: PanelState): string {
