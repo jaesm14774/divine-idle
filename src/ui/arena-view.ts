@@ -104,19 +104,21 @@ export class ArenaView {
     this.host = host;
     host.innerHTML = `
       <div class="arena-inner" id="ainner">
-        <div class="bgdrift" id="abg"></div><div class="cloud-layer"></div><div class="domain-veil" id="domveil"></div><div class="godrays"></div><div class="floor"></div>
+        <div class="world" id="aworld">
+        <div class="bgdrift" id="abg"></div><div class="cloud-layer"></div><div class="domain-veil" id="domveil"></div><div class="godrays"></div><div class="floor"></div><div class="shade"></div>
         <canvas class="fxcanvas back" id="afxb"></canvas>
         <div class="dim" id="adim"></div>
         <canvas class="livecanvas" id="alive"></canvas>
         <div class="units" id="aunits"></div>
         <canvas class="fxcanvas" id="afx"></canvas>
         <canvas class="fxcanvas3d" id="afx3d"></canvas>
+        <div class="vignette" id="avig"></div>
+        </div>
         <div class="hud hud-tl" id="hudtl"></div>
         <div class="hud hud-tr" id="hudtr"><div class="banner" id="banner"></div><div class="ebanner" id="ebanner" aria-live="polite"></div><div class="wavebar" id="wavebar"></div><div class="affixtag" id="affixtag"></div><div class="domainbar" id="domainbar"></div></div>
-        <div class="combo" id="combo"><b id="combov">0</b><span id="combol">連擊</span></div>
         <div class="chbar" id="chbar" style="display:none"></div>
         <div class="bossbar" id="bossbar"><div class="bn"><b id="bbname"></b><span id="bbsub"></span></div><div class="bb"><u id="bbghost"></u><i id="bbfill"></i><span id="bbmarks"></span></div><div class="bs" id="bbstate"></div></div>
-        <div class="bigtitle" id="bigtitle"></div><div class="skname" id="skname"></div><div class="vignette" id="avig"></div><div class="cine" id="acine"><i class="cb t"></i><i class="cb b"></i></div>
+        <div class="bigtitle" id="bigtitle"></div><div class="cine" id="acine"><i class="cb t"></i><i class="cb b"></i></div>
         <div class="ctl" id="ctl"></div>
         <div class="skillbar" id="skillbar"></div>
         <div class="timebar"><i id="tbar"></i></div>
@@ -125,6 +127,7 @@ export class ArenaView {
       </div>
       <div class="flash" id="aflash"></div>`;
     this.inner = host.querySelector("#ainner") as HTMLElement;
+    this.world = host.querySelector("#aworld") as HTMLElement;
     this.units = host.querySelector("#aunits") as HTMLElement;
     this.cback = host.querySelector("#afxb") as HTMLCanvasElement;
     this.cfront = host.querySelector("#afx") as HTMLCanvasElement;
@@ -679,7 +682,7 @@ export class ArenaView {
       this.later(queued, () => {
         this.pose(src.uid, isPersonalUlt ? 1.24 : 1.18, this.dur(420), src.faction);
         if (e.text && src.side === "enemy") { this.text(src.uid, `妖招・${e.text}`, "eskill"); this.enemyMove(src, e.text); }
-        else if (e.text) { this.text(src.uid, isPersonalUlt ? `✦ ${e.text}` : e.text, "skill"); this.setBanner(e.text, e.icon); this.skillName(src, e.text); }
+        else if (e.text) { this.text(src.uid, isPersonalUlt ? `✦ ${e.text}` : e.text, "skill"); this.setBanner(e.text, e.icon); }
         this.cutin(src, e.text ?? "", b, isPersonalUlt);
         if (isPersonalUlt && src.side === "ally") this.ascend(src);
       });
@@ -778,7 +781,6 @@ export class ArenaView {
         const tier = !dot && s?.side === "ally" && dst?.side === "enemy" ? hitTier(e.amt ?? 0, dst.maxHp) : 0;
         const big = tier >= 2 ? " heavy" : tier === 1 ? " big" : "";
         this.text(e.dst, txt, (dot ? "dot" : crit ? "crit" : dst?.side === "ally" ? "taken" : "") + big);
-        if (s?.side === "ally" && dst?.side === "enemy" && !dot) this.bumpCombo();
         if (!p) return;
         if (dot) {
           if (withFx && this.effects && s) {
@@ -825,28 +827,6 @@ export class ArenaView {
       }
       default: break;
     }
-  }
-
-  private comboN = 0;
-  private comboAt = 0;
-  private comboTimer = 0;
-  private bumpCombo(): void {
-    const now = this.now();
-    this.comboN = now - this.comboAt < 2200 ? this.comboN + 1 : 1;
-    this.comboAt = now;
-    const c = this.host.querySelector("#combo") as HTMLElement | null;
-    const v = this.host.querySelector("#combov") as HTMLElement | null;
-    const l = this.host.querySelector("#combol") as HTMLElement | null;
-    if (!c || !v) return;
-    if (this.comboN < 2) { c.classList.remove("on", "hot", "blaze"); return; }
-    v.textContent = String(this.comboN);
-    if (l) l.textContent = this.comboN >= 50 ? "誅神" : this.comboN >= 25 ? "驚天" : this.comboN >= 10 ? "破陣" : "連擊";
-    c.classList.add("on");
-    c.classList.toggle("hot", this.comboN >= 10 && this.comboN < 25);
-    c.classList.toggle("blaze", this.comboN >= 25);
-    c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
-    window.clearTimeout(this.comboTimer);
-    this.comboTimer = window.setTimeout(() => { c.classList.remove("on", "hot", "blaze"); this.comboN = 0; }, 2200);
   }
 
   private dash(uid: number, from: Pt, to: Pt, ms = 300): void {
@@ -982,8 +962,9 @@ export class ArenaView {
   private camera(scale: number, ms: number, uid?: number): void {
     if (this.reduced || !this.effects) return;
     const p = uid != null ? this.center(uid) : null;
-    this.inner.style.transformOrigin = p ? `${p.x * this.k}px ${p.y * this.k}px` : "50% 50%";
-    this.inner.animate([{ transform: "scale(1)" }, { transform: `scale(${scale})`, offset: 0.22 }, { transform: `scale(${1 + (scale - 1) * 0.5})`, offset: 0.6 }, { transform: "scale(1)" }], { duration: this.dur(ms), easing: "ease-out" });
+    // only the battlefield zooms: the HUD, buttons and skill bar stay put (zooming them clipped the stage label off the left edge)
+    this.world.style.transformOrigin = p ? `${p.x * this.k}px ${p.y * this.k}px` : "50% 50%";
+    this.world.animate([{ transform: "scale(1)" }, { transform: `scale(${scale})`, offset: 0.22 }, { transform: `scale(${1 + (scale - 1) * 0.5})`, offset: 0.6 }, { transform: "scale(1)" }], { duration: this.dur(ms), easing: "ease-out" });
   }
 
   private interruptAt(e: BEvent): void {
@@ -1151,7 +1132,8 @@ export class ArenaView {
   private cutin(src: Unit, skillName: string, b: Battle, isPersonalUlt = false): void {
     if (!this.effects || this.reduced || this.speed > 1 || src.side !== "ally") return;
     const d = heroById.get(src.defId);
-    if (!d || (!isPersonalUlt && d.rarity !== "SSR")) return;
+    // only a god's own 神威奧義 gets the portrait cut-in; every SSR skill doing it covered half the field every few seconds
+    if (!d || !isPersonalUlt) return;
     const now = this.now();
     if (now - this.lastCutin < (isPersonalUlt ? 2600 : 4200)) return;
     this.lastCutin = now;
@@ -1165,15 +1147,6 @@ export class ArenaView {
     const dm = this.host.querySelector("#adim") as HTMLElement;
     dm.classList.add("on"); window.setTimeout(() => dm.classList.remove("on"), 680);
     this.freezeUntil = Math.max(this.freezeUntil, now + 520);
-  }
-
-  /** ink-brush skill name flashes over the field when an ally casts */
-  private skillName(src: Unit, name: string): void {
-    if (!this.effects || this.speed > 2 || src.side !== "ally") return;
-    const n = this.host.querySelector("#skname") as HTMLElement;
-    n.style.setProperty("--fc", this.color(src));
-    n.textContent = name;
-    n.classList.remove("show"); void n.offsetWidth; n.classList.add("show");
   }
 
   /** a monster's own move: a red name plate under the banner (with what it does), never the heroes' skill icon */
@@ -1208,14 +1181,20 @@ export class ArenaView {
   // ------------------------------------------------------------------ primitives
   private shake(px: number, ms: number): void {
     if (this.reduced || !this.effects) return;
+    px = Math.min(px, 8);
     const k: Keyframe[] = [];
     for (let i = 0; i < 7; i++) k.push({ transform: `translate(${(Math.random() - 0.5) * px * 2}px,${(Math.random() - 0.5) * px * 2}px)` });
     k.push({ transform: "translate(0,0)" });
-    this.inner.animate(k, { duration: this.dur(ms), composite: "add" });
+    this.world.animate(k, { duration: this.dur(ms), composite: "add" });
   }
 
   private screenFlash(alpha: number, color = "#fff"): void {
     if (this.reduced || !this.effects) return;
+    // one budget for every flash: a big skill, its crit, the wave finisher and the ult used to stack into a white screen
+    const now = performance.now();
+    alpha = Math.min(alpha, 0.2) * (now - this.lastFlash < 450 ? 0.3 : 1);
+    if (alpha < 0.04) return;
+    this.lastFlash = now;
     const f = this.host.querySelector("#aflash") as HTMLElement;
     f.style.background = color;
     f.animate([{ opacity: alpha }, { opacity: 0 }], { duration: 200 });
@@ -1230,6 +1209,8 @@ export class ArenaView {
     this.textStack.set(uid, { t: now, n });
     this.textAt(p.x + (Math.random() - 0.5) * 24, p.y - 18 - n * 17, s, cls);
   }
+  private lastFlash = 0;
+  private world!: HTMLElement;
   private textStack = new Map<number, { t: number; n: number }>();
   private emoteAt = new Map<number, number>();
 
