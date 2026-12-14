@@ -2648,7 +2648,7 @@
     "kind": "active",
     "name": "傾城九尾幻焰",
     "cd": 9,
-    "desc": "九尾狐火席捲全場造成灼燒，沉默全體敵人 2 秒並降低敵方攻擊 18%！",
+    "desc": "九尾狐火席捲全場造成灼燒，並魅惑全體敵人降低攻擊 18%！",
     "effects": [
       {
         "type": "damage",
@@ -2660,11 +2660,6 @@
         "target": "enemy_all",
         "coef": 0.4,
         "dur": 5
-      },
-      {
-        "type": "silence",
-        "target": "enemy_all",
-        "dur": 2.0
       },
       {
         "type": "debuff",

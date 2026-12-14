@@ -14,7 +14,9 @@ export const PROTO = {
   hp: 1.7,
   atk: 0.85,
   /** 荊棘 as the stage rule: reflects this share of every direct hit; burns and poison are not reflected and hurt thorns monsters ×thornsDotAmp */
-  thornsReflect: 0.5,
+  thornsReflect: 0.35,
+  /** and takes only this share of direct hits */
+  thornsDirect: 0.5,
   thornsDotAmp: 3.5,
   /** 水咒 as the stage rule: the water ghost charges 溺魂水咒 (silenceWindup s, every silenceCd s): damage ×drownCoef to every god and
    *  silenceAll s of silence, unless a stun or silence breaks the charge. Gods that can break it save their skill for it (up to holdMax s). */
@@ -24,7 +26,7 @@ export const PROTO = {
   drownCoef: 4,
   holdMax: 6,
   /** 替身 as the stage rule: while it taunts (decoyDur s, every 7 s, so always) it takes this share of damage */
-  decoyTaken: 0.25,
+  decoyTaken: 0.12,
   decoyDur: 8,
 };
 
@@ -37,9 +39,9 @@ export const protoStage = (stage: number): boolean =>
 export type Need = "dot" | "interrupt" | "aoe";
 /** the traits that can be a stage rule: its name on the card, what happens, and the kind of god that answers it */
 export const RULES: Partial<Record<TraitId, { name: string; what: string; counter: string; need: Need; needName: string }>> = {
-  thorns: { name: "荊棘反傷", what: "枯骨把一半的直接傷害反彈回去。", counter: "帶會灼燒或下毒的神明：持續傷害不反彈，還多 3.5 倍。", need: "dot", needName: "會灼燒或下毒的神明" },
+  thorns: { name: "荊棘反傷", what: "枯骨的樹皮只吃一半直接傷害，還反彈三成多回來。", counter: "帶會灼燒或下毒的神明：持續傷害不反彈，還多 3.5 倍。", need: "dot", needName: "會灼燒或下毒的神明" },
   silence: { name: "溺魂水咒", what: "溺水鬼會蓄力施咒：重創全隊，並讓全隊 5 秒放不了技能。", counter: "牠蓄力時用眩暈或沉默打斷。", need: "interrupt", needName: "主動技能會眩暈或沉默的神明" },
-  decoy: { name: "替身挑釁", what: "替身一直挑釁，普通攻擊和單體技能都會被它吸走，打它只有四分之一傷害。", counter: "帶會放全體技能、或無視挑釁直取後排的神明。", need: "aoe", needName: "會放全體技能或直取後排的神明" },
+  decoy: { name: "替身挑釁", what: "替身一直挑釁，普通攻擊和單體技能都會被它吸走，打它幾乎沒有傷害。", counter: "帶會放全體技能、或無視挑釁直取後排的神明。", need: "aoe", needName: "會放全體技能或直取後排的神明" },
 };
 
 /** what kind of rule counter a god brings (from its active skill; dots from any of its skills) */

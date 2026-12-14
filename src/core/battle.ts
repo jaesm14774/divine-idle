@@ -568,6 +568,7 @@ export class Battle {
     if (dst.side !== "enemy") return m;
     if (dst.trait === "pack") m *= 1 - Math.min(TN.packMax, TN.packPer * this.friends(dst).filter((x) => x !== dst && x.trait === "pack").length);
     if (dst.trait === "ironhide" && basic) m *= TN.ironhideBasic;
+    if (dst.trait === "thorns" && this.rule === "thorns") m *= PROTO.thornsDirect; // the rule: the bark shrugs off blades, not fire
     if (dst.trait === "decoy" && (dst.ts?.decoyUntil ?? 0) > this.t) m *= this.rule === "decoy" ? PROTO.decoyTaken : TN.decoyTaken;
     if (dst.trait !== "guard" && this.friends(dst).some((x) => x.trait === "guard")) m *= 1 - TN.guardCut;
     return m;
