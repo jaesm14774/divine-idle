@@ -352,13 +352,20 @@
     "kind": "active",
     "name": "萬劍歸宗",
     "cd": 9,
-    "desc": "萬劍落向全場。對「破綻」目標（被定住、破甲或灼燒）再多 40%；先用定身符陣定住全場，再放這一招最痛。",
+    "desc": "萬劍先落全場，再歸於一點：對集火目標連斬 4 劍（破綻目標再多 60%，殘血 30% 以下再多 50%）。通天清場，御劍斬首：打魔王與精英最痛。",
     "effects": [
       {
         "type": "damage",
         "target": "enemy_all",
-        "coef": 1.5,
-        "vsExposed": 0.4
+        "coef": 0.8
+      },
+      {
+        "type": "damage",
+        "target": "enemy_one",
+        "coef": 3.4,
+        "hits": 4,
+        "vsExposed": 0.6,
+        "execute": { "below": 0.3, "mult": 1.5 }
       }
     ],
     "icon": "many cyan flying swords converging in a rain pattern, emblem style"
@@ -519,12 +526,12 @@
       {
         "type": "damage",
         "target": "enemy_all",
-        "coef": 1.0
+        "coef": 1.2
       },
       {
         "type": "dot",
         "target": "enemy_all",
-        "coef": 0.35,
+        "coef": 0.5,
         "dur": 5
       }
     ],
