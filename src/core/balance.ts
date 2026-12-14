@@ -115,12 +115,14 @@ export const B = {
   rebirthHint: 1.25,
   /** a smaller rebirth step is still suggested once the team has not cleared a new stage for this long (seventh playtest:
    *  past about hour 9 the ×1.25 step never comes, and a save sat at its wall for days without a word) */
-  rebirthHintStalled: 1.1, rebirthStallMs: 30 * 60_000,
+  rebirthHintStalled: 1.1, rebirthStallMs: 20 * 60_000,
   // stuck longer: a smaller step is worth it (eighth playtest: late steps of ×1.04–1.09 got no hint while the climb back took 2 h and
   // ended past the wall; rebirthing at ×1.03 after an hour reached 419 by day 5 against 361 for the hint rule)
-  rebirthHintLong: 1.03, rebirthLongStallMs: 2 * 3600_000,
+  rebirthHintLong: 1.03, rebirthLongStallMs: 60 * 60_000,
   /** the ×1.03 step is offered only when the last climb back took at most this long (ninth playtest: small steps took 5–24 hours to climb back) */
-  rebirthLongClimbMs: 3 * 3600_000,
+  rebirthLongClimbMs: 45 * 60_000,
+  // tenth playtest: all four stall/climb times are play time (playMs), not hours away. A casual player is in the game about an hour a
+  // day; late climbs back took 35–70 minutes of play, and a ×1.11 step whose climb took 69 minutes bought nothing in four days
   /** even a big step waits until the wall has held this long (ninth playtest: the hint showed at minute 13 on a wall that fell on the next try) */
   rebirthBigStallMs: 10 * 60_000,
   /** after a wall loss: farm wins before trying the wall again (doubles with each loss in a row, up to ×8), or a 戰力 rise of this much */

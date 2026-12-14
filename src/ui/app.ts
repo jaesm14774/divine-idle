@@ -29,7 +29,7 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
-import { applyBestGods, benchPlan, catchUpFields, catchUpSeat, fightsBetter, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
+import { autoPlanDue, runAutoPlan, applyBestGods, benchPlan, catchUpFields, catchUpSeat, fightsBetter, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
 import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
@@ -131,7 +131,7 @@ export class App {
     this.se.ev.onKillCoin = (uid, gold) => { try { this.view.coin(uid, gold); } catch (e) { console.error(e); } }; // presentation must never stop the sim
     this.se.ev.onStageEnd = (won, stage, reward) => {
       if (won && reward) {
-        const bits = [`第 ${stage} 關通關`];
+        const bits = [reward.path ? `第 ${stage} 關憑前世之路通過` : `第 ${stage} 關通關`];
         if (reward.dew) bits.push(`仙露 +${reward.dew}`);
         if (reward.ticket) bits.push(`天命符 +${reward.ticket}`);
         for (const u of reward.unlocked) bits.push(`解鎖「${u}」`);
@@ -143,7 +143,11 @@ export class App {
         this.pushLog(bits.join("　"));
         if (reward.unlocked.some((u) => u.startsWith("陣法・"))) this.toast(`解鎖：${reward.unlocked.join("、")}。到「仙班」的佈陣換陣法，或在卡關時按「模擬找打法」試試看`, 4200);
         else if (reward.unlocked.length) this.toast(`解鎖：${reward.unlocked.join("、")}`);
-      } else if (!won) this.pushLog(`第 ${stage} 關失敗，退回刷上一關。強化隊伍後可再「挑戰」`);
+      } else if (!won) {
+        this.pushLog(`第 ${stage} 關失敗，退回刷上一關。強化隊伍後可再「挑戰」`);
+        // 自動找打法: half a second of fights, after this frame
+        if (stage === this.se.state.cleared + 1 && autoPlanDue(this.se.state)) setTimeout(() => this.autoPlan(stage), 30);
+      }
       // never rebuild the panel the player is working in (it would eat clicks and reset scroll): only the live 戰況 view refreshes
       if (this.tab === "battle") this.renderPanel();
     };
@@ -484,11 +488,12 @@ export class App {
     const rb = stage === s.cleared + 1 ? rebirthBoost(s) : null;
     // a growth tap worth more than 5% comes first: rebirthing with that left undone threw it away (eighth playtest: ×1.13 rebirth with 79k 仙露 idle)
     const growFirst = !!tips[0] && tips[0].gain > teamPower(s) * 0.05;
-    const reb = rb && !growFirst && rebirthWorth(s, this.clock()) ? `<div class="plan"><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。${this.rebirthNote()}<button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
+    const reb = rb && !growFirst && rebirthWorth(s, s.playMs ?? 0) ? `<div class="plan"><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。${this.rebirthNote()}<button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
     // nothing left to grow: the rebirth is the next step, so it goes first and the plan line stops pointing at growth (ninth playtest: a day at stage 212)
     const first = reb && !tips.length;
     const need = tips.length ? "差的是戰力，先做下面的養成。" : reb ? "差的是戰力，現在沒有養成可做，輪迴最快。" : "差的是戰力，先刷上一關存資源。";
-    return `<div class="stuck">${first ? reb : ""}${this.planHtml(stage, need)}${first ? "" : reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
+    const auto = stage === s.cleared + 1 ? `<div class="plan autoplan"><small>自動找打法：${s.autoPlanOff ? "關" : "開，輸了這關會自己模擬並換上明顯更好的打法"}</small><button class="small" data-act="autoplan">${s.autoPlanOff ? "開啟" : "關閉"}</button></div>` : "";
+    return `<div class="stuck">${first ? reb : ""}${this.planHtml(stage, need)}${auto}${first ? "" : reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
       ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以按上面的「模擬找打法」。</div>` : ""}</div>` : ""}</div>`;
   }
 
@@ -501,7 +506,22 @@ export class App {
   }
 
   /** 模擬找打法: the last result, while the stage, line-up, formation, focus and power it was found for still hold */
-  private plan: (PlanAdvice & { key: string }) | null = null;
+  private plan: (PlanAdvice & { key: string; auto?: boolean }) | null = null;
+  /** 自動找打法 after a lost wall fight (runAutoPlan): applied plans say what changed in a toast; the stuck card shows the result */
+  private autoPlan(stage: number): void {
+    const s = this.se.state;
+    if (this.se.challenge || s.cleared + 1 !== stage || !autoPlanDue(s)) return;
+    const r = runAutoPlan(s);
+    if (r.applied) {
+      this.plan = { now: r.advice.best, best: r.advice.best, key: this.planKey(stage), auto: true };
+      this.toast(`🔍 自動找打法：${r.msg}${r.retry ? "，再挑戰第 " + stage + " 關" : ""}`, 3600);
+      this.se.restartBattle(); this.afterAct();
+    } else {
+      this.plan = { ...r.advice, key: this.planKey(stage), auto: true };
+      this.se.save();
+      if (this.tab === "battle") this.renderPanel();
+    }
+  }
   private planKey(stage: number): string {
     const s = this.se.state;
     return [stage, s.cleared, s.team.join(","), s.formation, s.tactic.focus, Math.floor(teamPower(s))].join("|");
@@ -510,7 +530,7 @@ export class App {
   /** a rebirth is worth suggesting: it is a big step (rebirthBoost) and the team just lost at this life's wall */
   private rebirthNow(): boolean {
     const s = this.se.state, w = this.se.lastWall;
-    return !!w && w.stage === s.cleared + 1 && rebirthWorth(s, this.clock());
+    return !!w && w.stage === s.cleared + 1 && rebirthWorth(s, s.playMs ?? 0);
   }
 
   private daoLine(s: Session["state"]): string {
@@ -521,14 +541,15 @@ export class App {
     if (now <= 0) return `${head}這一世通關到第 ${s.cleared} 關，還沒超過紀錄；通關第 ${daoNextStage(s)} 關起輪迴才有道果。`;
     const r = rebirthBoost(s), pct = (x: number) => Math.round(x * 100);
     const step = `輪迴後全隊攻擊、生命、靈石 <b style="color:var(--gold)">+${pct(r.before)}% → +${pct(r.after)}%</b>（攻擊和生命各 ×${((1 + r.after) / (1 + r.before)).toFixed(2)}），以前的關卡會推得很快。`;
-    return `${head}現在輪迴可得 <b style="color:var(--gold)">${now}</b> 道果；再推 10 關（第 ${s.cleared + 10} 關）可得 ${at(s.cleared + 10)}。${step}${rebirthWorth(s, this.clock()) ? "卡關時輪迴通常最划算。" : "這次加成不大，可以再推一段。"}${this.rebirthNote()}`;
+    return `${head}現在輪迴可得 <b style="color:var(--gold)">${now}</b> 道果；再推 10 關（第 ${s.cleared + 10} 關）可得 ${at(s.cleared + 10)}。${step}${rebirthWorth(s, s.playMs ?? 0) ? "卡關時輪迴通常最划算。" : "這次加成不大，可以再推一段。"}${this.rebirthNote()}`;
   }
 
   /** what a rebirth keeps (the first time) or how long the last climb back took: the two things players weigh before pressing */
   private rebirthNote(): string {
     const p = this.se.state.prestige;
     if (!p.count) return "第一次輪迴：關卡、神明等級與境界、靈石重來；神明、星級、法器、神獸坐騎、仙露和香火都保留。";
-    return p.climb?.ms !== undefined ? `上次輪迴後 ${fmtTime(p.climb.ms / 1000)}就推回第 ${p.climb.to} 關。` : "";
+    const path = "前世之路：前世打過的關卡，戰力一到當時的水準，輸了也直接過關。";
+    return (p.climb?.ms !== undefined ? `上次輪迴後玩了 ${fmtTime(p.climb.ms / 1000)}就推回第 ${p.climb.to} 關。` : "") + path;
   }
 
   private planFor(stage: number): PlanAdvice | null {
@@ -544,7 +565,9 @@ export class App {
     const apply = `<button class="gold small" data-act="applyplan">套用</button>`;
     const tr = p.train ? this.trainHtml(p) : "";
     if (tr) return ch.length ? `${this.planLine(p, ch)}${tr}` : tr;
-    if (!ch.length) return `<div class="plan"><b>沒有明顯更好的打法，維持現在的陣容</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? need : a >= (n * 3) / 4 ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}</div>`;
+    // an automatic search skips 培養後備 (another second of fights): offer the full search while today's gods still lose half or more
+    const more = this.plan?.auto && a < n / 2 ? `<button class="small" data-act="simplan">🔍 連後備一起模擬</button>` : "";
+    if (!ch.length) return `<div class="plan"><b>${this.plan?.auto ? "自動找打法：" : ""}沒有明顯更好的打法，維持現在的陣容</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? need : a >= (n * 3) / 4 ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}${more}</div>`;
     const what = esc(ch.join("，"));
     if (b > a) return `<div class="plan"><b>${what}</b><span class="up">模擬 ${n} 場：贏 ${a} 場 → ${b} 場</span>${apply}</div>`;
     if (b === 0) return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場都還贏不了，但能打得更遠。${need}</span>${apply}</div>`;
@@ -1114,6 +1137,7 @@ export class App {
       case "growhero": this.bulk("一鍵養成", growHero(s, id)); break;
       case "catchup": this.bulk("傳功", catchUpHero(s, id)); break;
       case "bestgods": { this.closeModal(); let m = ""; this.fmApply(() => { const r = applyBestGods(s); m = r.msg; return r; }); if (m) this.toast(m); break; }
+      case "autoplan": if (s.autoPlanOff) delete s.autoPlanOff; else s.autoPlanOff = true; this.afterAct(); break;
       case "simplan": {
         if (t instanceof HTMLButtonElement) { t.disabled = true; t.textContent = "模擬中…"; }
         const stage = s.cleared + 1;
@@ -1159,7 +1183,7 @@ export class App {
       case "prestige":
         // 靈石 is lost on rebirth but 香火 is kept: say so while the gold can still buy a level
         if (confirm(`輪迴後關卡、神明等級與境界、靈石會重置（神明、星級、法器、神獸坐騎、仙露、香火保留），可得 ${pendingDao(s)} 道果。${incenseUnlocked(s) && s.gold >= incenseDue(s) ? `\n\n你還有 ${fmt(s.gold)} 靈石，輪迴時只有一半會化為香火功德。先到「香火」上香可以全部換成永久加成。` : ""}確定？`)) {
-          const r = prestige(s, this.clock()); res(r, r.ok ? `輪迴完成，獲得 ${r.value} 道果` : undefined); this.se.restartBattle();
+          const r = prestige(s, s.playMs ?? 0); res(r, r.ok ? `輪迴完成，獲得 ${r.value} 道果` : undefined); this.se.restartBattle();
         }
         break;
       case "giveup": if (confirm(this.lastCh?.act === "towergo" ? "放棄這一層？爬塔不限次數，隨時可以重打。" : "放棄挑戰？今日次數不會退還。")) { this.se.abandonChallenge(); } break;

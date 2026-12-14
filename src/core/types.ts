@@ -85,8 +85,15 @@ export interface GameState {
   /** set when a wall fight is lost and the team falls back to farming: farm wins since, and 戰力 at the loss. The wall is tried
    *  again by itself after enough wins or a 戰力 rise (wallRetryDue). Cleared when the player turns 自動推關 on or off by hand. */
   wallRetry?: { wins: number; power: number } | null;
-  /** wall-clock time this life last cleared a new stage (session clock); how long the player has been stuck, for the 輪迴 hint */
+  /** 自動找打法 is off (the player turned it off); on when absent */
+  autoPlanOff?: boolean;
+  /** the wall and team 戰力 of the last 自動找打法 search: it runs again only on a new wall or 戰力 up 3% */
+  autoPlanAt?: { stage: number; power: number };
+  /** play time (playMs) when this life last cleared a new stage: how long the player has been stuck, for the 輪迴 hint */
   recordAt?: number;
+  /** campaign battle time in ms, counted only while the game is open (tenth playtest: wall-clock time counted hours away as "stuck",
+   *  so the rebirth hint fired at the first minute of every check-in and the climb back read as 16 h when it took 37 minutes of play) */
+  playMs?: number;
   gold: number; dew: number; ticket: number; dao: number;
   heroes: Record<string, HeroState>;
   team: (string | null)[];
@@ -107,7 +114,9 @@ export interface GameState {
   gacha: { sinceSSR: number; sinceSR: number; total: number };
   /** best: the highest stage cleared at the moment of any rebirth (the record a new rebirth must beat to pay 道果) */
   prestige: { count: number; talents: Record<string, number>; daoSpent: number; best: number; /** 香火 level (uncapped gold sink, kept through 輪迴). Added after save v11; missing means 0. */ incense?: number; /** 香火功德: 靈石-worth paid toward the next 香火 level from leftovers (shards, 仙露, 靈石 at rebirth); missing means 0 */ merit?: number;
-    /** the last rebirth: when, the stage that life reached, and how long the climb back took (ms, once done) */ climb?: { at: number; to: number; ms?: number } };
+    /** the last rebirth: when (playMs), the stage that life reached, and how long the climb back took (ms of play, once done) */ climb?: { at: number; to: number; ms?: number };
+    /** 前世之路: the lowest team 戰力 that ever pushed past each stage (key = stage). A later life that loses there with at least that 戰力
+     *  passes anyway (pathPass) */ path?: Record<string, number> };
   quick: { day: number; used: number; lastAt: number };
   stats: { kills: number; bossKills: number };
   tower: { best: number };

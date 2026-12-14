@@ -11,7 +11,7 @@ import { heroById } from "./data";
 import { Rng } from "./rng";
 import { DEFAULT_FORMATION, FORMATIONS, arrange, formationById, isUnlocked } from "./formation";
 import { teamPower } from "./formulas";
-import { teamGear } from "./game";
+import { challengeNext, teamGear } from "./game";
 import { catchUpHero, trainBench } from "./bulk";
 import { FOCUS_POLICIES } from "./types";
 import type { FocusPolicy, GameState, Role } from "./types";
@@ -318,6 +318,32 @@ export function applyPlan(s: GameState, p: Plan): { ok: true; msg: string; chang
   if (formationById.has(p.formation) && isUnlocked(s, formationById.get(p.formation)!)) s.formation = p.formation;
   s.tactic = { ...s.tactic, focus: p.focus };
   return { ok: true, msg: lines.join("，"), changed: true };
+}
+
+/** 自動找打法 runs again on the same wall only after team 戰力 rose this much */
+export const AUTO_PLAN_POWER = 1.03;
+/** after a lost wall fight: is an automatic search due? Once per wall, and again after 戰力 +3% (a search on the same team only finds
+ *  the same answer). Off when the player turned it off. */
+export function autoPlanDue(s: GameState): boolean {
+  if (s.autoPlanOff || !s.team.some(Boolean)) return false;
+  const a = s.autoPlanAt, wall = s.cleared + 1;
+  return !a || a.stage !== wall || teamPower(s) >= a.power * AUTO_PLAN_POWER;
+}
+/** 自動找打法 (tenth playtest): the wall answer is a line-up, formation and focus that fits that one stage, so players pressed
+ *  模擬找打法 about 21 times a day, read 「贏 0 → 11」 and pressed 套用, again and again; a bot that searched by itself after each
+ *  wall loss reached 62–82 stages further in 7 days. Runs bestPlan for the wall and applies it when it wins more fresh fights
+ *  (bestPlan already asks for PLAN_MARGIN more); when the plan wins half or more, goes straight back to the wall.
+ *  0.1–0.6 s of fights: call it outside a frame. */
+export function runAutoPlan(s: GameState): { advice: PlanAdvice; applied: boolean; msg: string; retry: boolean } {
+  const wall = s.cleared + 1;
+  s.autoPlanAt = { stage: wall, power: teamPower(s) };
+  const advice = bestPlan(s);
+  const { now, best } = advice;
+  if (best === now || best.wins <= now.wins || !planChanges(s, best).length) return { advice, applied: false, msg: "", retry: false };
+  const r = applyPlan(s, best);
+  const retry = best.wins * 2 >= best.tries;
+  if (retry) challengeNext(s);
+  return { advice, applied: r.changed, msg: `${r.msg}（模擬 ${best.tries} 場：贏 ${now.wins} → ${best.wins}）`, retry };
 }
 
 export interface TeamChange { team: Team; added: string[]; removed: string[]; before: number; after: number }

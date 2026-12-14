@@ -25,7 +25,7 @@ export function dayKey(now: number): number {
 export function createState(seed: number, now: number): GameState {
   const hero = (): HeroState => ({ level: 1, star: 0, rank: 0, shards: 0 });
   return {
-    version: SAVE_VERSION, savedAt: now, rngState: seed >>> 0,
+    version: SAVE_VERSION, savedAt: now, playMs: 0, rngState: seed >>> 0,
     stage: 1, cleared: 0, maxCleared: 0, autoPush: true,
     gold: 100, dew: 0, ticket: 10, dao: 0,
     heroes: { h_yunjie: hero(), h_puti: hero(), h_yecha: hero() },
@@ -295,17 +295,22 @@ export function unequipSlot(s: GameState, heroId: string, slot: Slot): void {
   if (m) delete m[slot];
 }
 
-/** greedy: best items by (tier, level) go to the team from the front slot backwards; returns how many slots changed item */
+/** the team wears the best items by (tier, level): a god already wearing one of them keeps it, and the rest go out from the front
+ *  slot backwards; returns how many slots changed item. (Tenth playtest: it used to deal every item again from the front, so after
+ *  each plan change 一鍵養成 moved 12–20 items the plan had placed, 77 「換上最佳法器 16 件」 toasts in 6 days, with no change in wins.) */
 export function autoEquip(s: GameState): number {
   const was = s.equipped;
   s.equipped = {};
   let n = 0;
+  const on = s.team.filter((x): x is string => !!x);
   for (const slot of GEAR.slots) {
-    const items = s.gear.filter((g) => g.slot === slot).sort((a, b) => b.tier - a.tier || b.level - a.level);
-    let i = 0;
-    for (const id of s.team) {
-      if (!id) continue;
-      const it = items[i++];
+    const top = s.gear.filter((g) => g.slot === slot).sort((a, b) => b.tier - a.tier || b.level - a.level || a.uid - b.uid).slice(0, on.length);
+    const free = new Set(top.map((g) => g.uid));
+    for (const id of on) { const u = was[id]?.[slot]; if (u !== undefined && free.has(u)) { (s.equipped[id] ??= {})[slot] = u; free.delete(u); } }
+    const rest = top.filter((g) => free.has(g.uid));
+    for (const id of on) {
+      if (s.equipped[id]?.[slot] !== undefined) continue;
+      const it = rest.shift();
       if (!it) break;
       (s.equipped[id] ??= {})[slot] = it.uid;
       if (was[id]?.[slot] !== it.uid) n++;
@@ -381,6 +386,7 @@ export function rebirthBoost(s: GameState): { before: number; after: number; big
 }
 /** worth suggesting now: a big step, a smaller one (×B.rebirthHintStalled) after B.rebirthStallMs without a new stage, or a small
  *  one (×B.rebirthHintLong) after B.rebirthLongStallMs */
+/** `now` is play time (s.playMs), like recordAt */
 export function rebirthWorth(s: GameState, now: number): boolean {
   const r = rebirthBoost(s);
   if (r.big) return s.recordAt === undefined || now - s.recordAt >= B.rebirthBigStallMs;
@@ -397,7 +403,7 @@ export function daoNextStage(s: GameState): number {
   return c;
 }
 
-/** `now` records the climb (prestige.climb) so the next hint can say how long getting back took */
+/** `now` (play time, s.playMs) records the climb (prestige.climb) so the next hint can say how long getting back took */
 export function prestige(s: GameState, now?: number): Result<number> {
   if (!canPrestige(s)) return fail(`需先通關第 ${B.prestigeMinStage} 關`);
   const gain = pendingDao(s);
@@ -475,7 +481,19 @@ export function onKill(s: GameState, stage: number, boss: boolean, rng: Rng): { 
   return { gold, gear };
 }
 
-export interface ClearReward { first: boolean; dew: number; ticket: number; unlocked: string[] }
+export interface ClearReward { first: boolean; dew: number; ticket: number; unlocked: string[]; /** passed by 前世之路 */ path?: boolean }
+/** 前世之路 (tenth playtest): a climb back after a late rebirth re-fought 6–13 walls already beaten in an earlier life, each needing a
+ *  new line-up search, for 3–17 hours. A stage at or below the rebirth record now falls even on a lost fight once the team's 戰力 is
+ *  at least the lowest that ever pushed past it: walls re-hit per climb 8–10 → 3–5, climb 7–9 h → 3.6 h, day-7 stage the same or higher. */
+export function pathPass(s: GameState, stage: number): boolean {
+  const need = s.prestige.path?.[stage];
+  return stage === s.cleared + 1 && stage <= s.prestige.best && need !== undefined && teamPower(s) >= need;
+}
+/** record the 戰力 that pushed past a stage, for 前世之路 */
+export function recordPath(s: GameState, stage: number): void {
+  const m = (s.prestige.path ??= {}), p = teamPower(s), was = m[stage];
+  if (was === undefined || p < was) m[stage] = p;
+}
 export function onStageWin(s: GameState, stage: number, rng: Rng): ClearReward {
   const first = stage > s.maxCleared; // first-ever clear: survives prestige, so ticket rewards are not farmable
   const pushed = stage > s.cleared; // a new clear in this life (the wall fell)

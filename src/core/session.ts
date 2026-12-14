@@ -2,7 +2,7 @@ import { Battle, type BEvent } from "./battle";
 import { battleReport, type BattleReport } from "./report";
 import { enemyById } from "./data";
 import {
-  afterBattle, applyOffline, createState, onKill, onStageWin, syncUnlocks,
+  afterBattle, applyOffline, createState, onKill, onStageWin, pathPass, recordPath, syncUnlocks,
   type ClearReward, type IdleReward,
 } from "./game";
 import { rollDays } from "./modes/daily";
@@ -135,6 +135,7 @@ export class Session {
   private stepOnce(): void {
     const b = this.battle;
     b.step(STEP);
+    this.state.playMs = (this.state.playMs ?? 0) + STEP * 1000;
     if (this.challenge) {
       b.pendingKills.length = 0; // challenge kills pay through the mode, not the campaign
       if (b.events.length > this.seenEvents) {
@@ -158,20 +159,26 @@ export class Session {
       this.ev.onBattleEvents?.(fresh, b);
     }
     if (b.result !== "ongoing") {
-      const won = b.result === "win";
+      // 前世之路: a stage an earlier life pushed past falls once the team has that life's 戰力 there
+      const path = b.result === "lose" && pathPass(this.state, b.stage);
+      const won = b.result === "win" || path;
       let reward: ClearReward | null = null;
       if (won) {
         const before = this.state.cleared;
+        if (b.stage > before) recordPath(this.state, b.stage);
         reward = onStageWin(this.state, b.stage, this.rng);
-        if (this.state.cleared > before || this.state.recordAt === undefined) this.state.recordAt = this.clock();
+        if (path) reward.path = true;
+        const play = this.state.playMs ?? 0;
+        if (this.state.cleared > before || this.state.recordAt === undefined) this.state.recordAt = play;
         const cl = this.state.prestige.climb;
-        if (cl && cl.ms === undefined && this.state.cleared >= cl.to) cl.ms = Math.max(0, this.clock() - cl.at);
+        if (cl && cl.ms === undefined && this.state.cleared >= cl.to) cl.ms = Math.max(0, play - cl.at);
         maybeTriggerAdventure(this.state, this.clock(), new Rng((this.state.maxCleared * 2654435761 ^ this.state.adventure.made * 97 ^ 0x517cc1b7) >>> 0));
       }
       this.lastClear = reward;
       this.lastReport = { ...battleReport(b), stage: b.stage };
+      if (path) this.lastReport = { ...this.lastReport, result: "win", notes: ["前世之路：戰力已達前世通過這關時的水準，直接過關"] };
       // the wall stays on screen while you farm the stage before it (auto-push off), until it falls
-      if (b.result === "lose" && b.stage > this.state.cleared) this.lastWall = this.lastReport;
+      if (!won && b.stage > this.state.cleared) this.lastWall = this.lastReport;
       afterBattle(this.state, won);
       this.ev.onStageEnd?.(won, b.stage, reward);
       this.restartBattle();

@@ -123,13 +123,20 @@ describe("UI smoke run", () => {
     se.state.prestige.best = 0; se.state.dao = 0; se.state.prestige.daoSpent = 0; se.state.cleared = 150; se.state.autoPush = false;
     // (with no growth tap worth 5% left: a big one comes before the rebirth line)
     const gold0 = se.state.gold, dew0 = se.state.dew; se.state.gold = 0; se.state.dew = 0;
-    se.state.recordAt = 0; // (and the wall has held long enough for even a big step)
+    se.state.recordAt = 0; se.state.playMs = Math.max(se.state.playMs ?? 0, 3600_000); // (and the wall has held long enough for even a big step)
     se.lastReport = null; se.lastWall = { stage: 151, result: "lose", time: 30, wave: 1, waves: 3, heroes: [], notes: [] } as never;
     (document.querySelector('[data-act="tab"][data-id="battle"]') as HTMLElement | null)?.click(); app.render();
     expect(document.body.textContent).toContain("可以考慮輪迴");
     expect(document.querySelector('[data-act="tab"][data-id="prestige"]')).not.toBeNull();
     // with nothing to grow, the rebirth line comes first in the stuck card
     expect(document.querySelector(".stuck .plan")?.textContent).toContain("可以考慮輪迴");
+    // 自動找打法 can be switched off from the stuck card, and back on
+    expect(document.body.textContent).toContain("自動找打法：開");
+    document.querySelector<HTMLButtonElement>('[data-act="autoplan"]')!.click(); app.render();
+    expect(se.state.autoPlanOff).toBe(true);
+    expect(document.body.textContent).toContain("自動找打法：關");
+    document.querySelector<HTMLButtonElement>('[data-act="autoplan"]')!.click(); app.render();
+    expect(se.state.autoPlanOff).toBeUndefined();
     se.state.gold = gold0; se.state.dew = dew0;
     // 靈石坊: after the daily 天命符 are bought, the row offers a 加購 at a higher price, and pressing it buys one more
     se.state.gold = 1e12;
