@@ -644,13 +644,23 @@ export class App {
       // on a rule stage the rule card speaks for that trait: its old (milder) numbers below would contradict it
       const tr = stageTraits(s.stage).filter((t) => t.id !== rule0);
       const ruleWho = new Set(rule0 ? ruleMonsters(s.stage, rule0) : []);
-      const trTags = tr.map((t) => `<span class="tr-tag">${esc(t.name)}</span>`).join("");
+      // which of my gods answer each trait, before the fight, not only in the 戰報 after a loss (15th playtest)
+      const ctr = new Map(stageCounters(s, s.stage).map((c) => [c.trait, c]));
+      const ok = (name: string) => { const c = ctr.get(name); return !c ? null : c.have.length > 0 || c.byTactic; };
+      const trTags = tr.map((t) => { const o = ok(t.name); return `<span class="tr-tag${o === null ? "" : o ? " ok" : " no"}">${o === null ? "" : o ? "✔" : "✘"}${esc(t.name)}</span>`; }).join("");
+      const ctrLine = (name: string): string => {
+        const c = ctr.get(name); if (!c) return "";
+        const need = c.tools.map((x) => TOOL_NAME[x]).join("或");
+        if (c.have.length) return `<small class="ctr-ok">✔ 隊上 ${esc(c.have.join("、"))} 有${need}</small>`;
+        if (c.byTactic) return `<small class="ctr-ok">✔ 目前戰術會先打它</small>`;
+        return `<small class="ctr-no">✘ 隊上沒有${need}${c.bench.length ? `：仙班裡 ${esc(c.bench.join("、"))} 有` : ""}${c.tools.includes("back") ? "，或戰術改「後排」" : ""}</small>`;
+      };
       const rule = ruleOf(s.stage), rd = rule ? RULES[rule] : null;
       const ans = rule ? answerers(s.team, rule) : [];
       const ruleHtml = rd ? `<div class="intel-rule ${ans.length ? "ok" : "no"}"><b>本關規則・${esc(rd.name)}</b>　${esc(rd.what)}<i>對策：${esc(rd.counter)}</i><small>${ans.length ? `✔ 隊上有：${ans.map((id) => esc(heroById.get(id)?.name ?? id)).join("、")}` : `✘ 隊上沒有${esc(rd.needName)}`}</small></div>` : "";
       intelHtml = ruleHtml + `<details class="intel-det"><summary><span class="intel-k">第 ${s.stage} 關・${esc(pz.name)}</span><span class="intel-tags">${trTags}</span><i class="chev">▾</i></summary>
         <div class="tip">${esc(pz.tip)}</div>
-        <div class="trl">${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i></div>`).join("")}${stageMoves(s.stage).filter((m) => !ruleWho.has(m.who)).map((m) => `<div class="mv"><b>妖招・${esc(m.move.name)}</b><small>${esc(m.who)}${m.move.windup ? "・會蓄力" : ""}</small>　${esc(m.move.desc)}<i>破解：${esc(m.move.counter)}</i></div>`).join("")}</div></details>`;
+        <div class="trl">${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i>${ctrLine(t.name)}</div>`).join("")}${stageMoves(s.stage).filter((m) => !ruleWho.has(m.who)).map((m) => `<div class="mv"><b>妖招・${esc(m.move.name)}</b><small>${esc(m.who)}${m.move.windup ? "・會蓄力" : ""}</small>　${esc(m.move.desc)}<i>破解：${esc(m.move.counter)}</i></div>`).join("")}</div></details>`;
     }
     return `<div class="card tactic-hub">
       ${intelHtml}
