@@ -668,7 +668,9 @@ export class App {
       // the faction cycle (round 20): +20% / −15% decides more fights than any trait, and the card never named an enemy faction
       const fl = stageFactionLines(s, s.stage);
       const up = Math.round((B.advantage - 1) * 100), down = Math.round((1 - B.disadvantage) * 100);
-      const fTags = fl.map((f) => `<span class="tr-tag${f.hurt.length ? " no" : f.edge.length ? " ok" : ""}">${f.hurt.length ? "✘" : f.edge.length ? "✔" : ""}${FACTION_NAME[f.faction]}</span>`).join("");
+      // mixed (someone outmatched, someone countering) gets no mark: the details line says both (live check: ✘幽冥 with two 天界 gods on the team read wrong)
+      const fMark = (f: { hurt: string[]; edge: string[] }) => f.hurt.length && !f.edge.length ? "no" : f.edge.length && !f.hurt.length ? "ok" : "";
+      const fTags = fl.map((f) => `<span class="tr-tag${fMark(f) ? ` ${fMark(f)}` : ""}">${fMark(f) === "no" ? "✘" : fMark(f) === "ok" ? "✔" : ""}${FACTION_NAME[f.faction]}</span>`).join("");
       const fLines = fl.map((f) => {
         const by = f.beatenBy ? `；${FACTION_NAME[f.beatenBy]}剋${FACTION_NAME[f.faction]}，打它多 ${up}%` : "";
         const hurt = f.hurt.length ? `<small class="ctr-no">✘ 隊上 ${esc(f.hurt.join("、"))} 屬${FACTION_NAME[f.beats]}${f.bench.length ? `：仙班裡 ${esc(f.bench.join("、"))} 屬${FACTION_NAME[f.beatenBy!]}` : ""}</small>` : "";
