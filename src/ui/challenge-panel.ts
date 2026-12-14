@@ -320,7 +320,8 @@ export function challengeAct(act: string, id: string, c: ActCtx): boolean {
     case "riftspring": { const r = spring(s, id === "bless" ? "bless" : "heal"); c.toast(r.ok ? r.value : r.msg); c.se.save(); c.rerender(); return true; }
     case "riftquit": { if (c.se.challenge) { c.toast("戰鬥中不能結束"); return true; } const r = abandonRun(s); if (!r.ok) c.toast(r.msg); else c.result(r.value.title, r.value.lines); c.se.save(); c.rerender(); return true; }
     case "towersel": c.ps.towerSel = Number(id); c.rerender(); return true;
-    case "towergo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareTower(s, Number(id), c.se.rng)); return true;
+    // fighting the newest floor follows the frontier, so the card moves on after a win (playtest A: it stayed on a floor already cleared)
+    case "towergo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } if (Number(id) > s.tower.best) c.ps.towerSel = 0; start(prepareTower(s, Number(id), c.se.rng)); return true;
     case "dgstep": { const [d, delta] = id.split(":"); const un = unlockedLevel(s, d as string); c.ps.dgSel[d as string] = Math.min(un, Math.max(1, (c.ps.dgSel[d as string] ?? un) + Number(delta))); c.rerender(); return true; }
     case "dggo": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const [d, lv] = id.split(":"); start(prepareDungeon(s, d as string, Number(lv), c.se.rng)); return true; }
     case "sweepall": { const r = sweepAll(s, c.se.rng); if (!r.ok) c.toast(r.lines[0] ?? "沒有可掃蕩的副本"); else c.result("一鍵掃蕩", r.lines); c.se.save(); c.rerender(); return true; }
@@ -331,7 +332,7 @@ export function challengeAct(act: string, id: string, c: ActCtx): boolean {
     case "arenarefresh": { const r = refreshFoes(s); if (!r.ok) c.toast(r.msg); c.rerender(); return true; }
     case "wbgo": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareWorldBoss(s, c.now, c.se.rng)); return true;
     case "wbclaim": { const r = claimWbTier(s, c.now, Number(id)); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
-    case "towerpush": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = pushTower(s, c.se.rng); if (!r.ok) c.toast(r.lines[0] ?? "沒有可連闖的樓層"); else { c.ps.towerSel = s.tower.best + 1; c.result("試煉之塔・連闖", r.lines); } c.se.save(); c.rerender(); return true; }
+    case "towerpush": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = pushTower(s, c.se.rng); if (!r.ok) c.toast(r.lines[0] ?? "沒有可連闖的樓層"); else { c.ps.towerSel = 0; c.result("試煉之塔・連闖", r.lines); } c.se.save(); c.rerender(); return true; }
     case "dgpush": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = pushDungeons(s, c.se.rng); if (!r.ok) c.toast(r.lines[0] ?? "沒有可連闖的新層"); else { for (const d of B.dungeons) delete c.ps.dgSel[d.id]; c.result("副本・新層連闖", r.lines); } c.se.save(); c.rerender(); return true; }
     case "wbquick": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = quickWorldBoss(s, c.now, c.se.rng); if (!r.ok) c.toast(r.msg); else c.result("世界王・快速挑戰", r.lines); c.se.save(); c.rerender(); return true; }
     case "wbclaimall": { const r = claimWbAll(s, c.now); if (!r.ok) c.toast(r.msg); else c.result("世界王獎勵", r.lines); c.se.save(); c.rerender(); return true; }
