@@ -1234,9 +1234,13 @@ export class ArenaView {
     this.textStack.set(uid, { t: now, n });
     // numbers on neighbouring units (an AoE on a packed wave) also step aside: bump up past any number still rising nearby
     const ku = Math.min(1.5, Math.max(0.8, this.k)), hgt = ((/crit|heavy/.test(cls) ? 30 : 21) * ku) / this.k;
-    const x = p.x + (Math.random() - 0.5) * 24; let y = p.y - 18 - n * 17;
+    const x = p.x + (Math.random() - 0.5) * 24, y0 = p.y - 18 - n * 17;
     this.recentTexts = this.recentTexts.filter((r) => now - r.t < 520);
-    for (let i = 0; i < 5 && this.recentTexts.some((r) => Math.abs(r.x - x) < 52 && Math.abs(r.y - y) < (r.h + hgt) / 2); i++) y -= hgt;
+    const free = (y: number) => !this.recentTexts.some((r) => Math.abs(r.x - x) < 52 && Math.abs(r.y - y) < (r.h + hgt) / 2);
+    // try straight up first, then below; never into the HUD strip at the top (wave pill, buttons)
+    const minY = 0.2 * this.ch;
+    const tries = [0, -1, 1, -2, 2, -3, 3].map((i) => y0 + i * hgt).filter((y) => y >= minY || y === y0);
+    const y = tries.find(free) ?? y0;
     this.recentTexts.push({ x, y, h: hgt, t: now });
     this.textAt(x, y, s, cls);
   }
