@@ -199,6 +199,10 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
   };
   s.savedAt = num(s.savedAt, now);
   s.autoPush = s.autoPush !== false;
+  if (s.autoPlanOff !== true) delete s.autoPlanOff;
+  { const a = s.autoPlanAt as unknown as { stage?: unknown; power?: unknown } | undefined;
+    const st = Number(a?.stage), pw = Number(a?.power);
+    if (a && Number.isFinite(st) && Number.isFinite(pw) && st >= 1 && pw >= 0) s.autoPlanAt = { stage: Math.min(1e6, Math.floor(st)), power: pw }; else delete s.autoPlanAt; }
   s.maxCleared = Math.min(1e6, Math.max(0, num(s.maxCleared, 0)));
   if (!team.some((x) => x !== null)) {
     const first = Object.keys(s.heroes)[0];
@@ -232,14 +236,24 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
   s.gold = Math.max(0, num(s.gold, 0)); s.dew = Math.max(0, num(s.dew, 0));
   s.ticket = Math.max(0, num(s.ticket, 0)); s.dao = Math.max(0, num(s.dao, 0));
   s.stage = Math.min(1e6, Math.max(1, Math.floor(num(s.stage, 1)))); s.cleared = Math.min(1e6, Math.max(0, Math.floor(num(s.cleared, 0))));
+  // stall and climb times count play (playMs). A save from before has wall-clock stamps in them: start both from 0 of play
+  const fromWall = s.playMs === undefined;
+  s.playMs = Math.min(1e13, Math.max(0, num(s.playMs, 0)));
+  const play = s.playMs;
+  { const pa = s.prestige.path as unknown;
+    if (pa && typeof pa === "object") {
+      const out: Record<string, number> = {};
+      for (const [k, v] of Object.entries(pa as Record<string, unknown>).slice(0, 20_000)) { const st = Number(k), p = Number(v); if (Number.isInteger(st) && st >= 1 && st <= 1e6 && Number.isFinite(p) && p >= 0) out[st] = p; }
+      s.prestige.path = out;
+    } else delete s.prestige.path; }
   const climb = s.prestige.climb as unknown;
   if (climb !== undefined) {
     const c = climb as { at?: unknown; to?: unknown; ms?: unknown };
     const at = Number(c?.at), to = Number(c?.to), ms = c?.ms === undefined ? undefined : Number(c.ms);
-    if (climb && typeof climb === "object" && Number.isFinite(at) && Number.isFinite(to) && to >= 0) s.prestige.climb = { at: Math.min(Math.max(0, at), now), to: Math.min(1e6, Math.floor(to)), ...(ms !== undefined && Number.isFinite(ms) && ms >= 0 ? { ms: Math.min(ms, 1e12) } : {}) };
+    if (climb && typeof climb === "object" && Number.isFinite(at) && Number.isFinite(to) && to >= 0) s.prestige.climb = { at: fromWall ? 0 : Math.min(Math.max(0, at), play), to: Math.min(1e6, Math.floor(to)), ...(ms !== undefined && Number.isFinite(ms) && ms >= 0 ? { ms: Math.min(ms, 1e12) } : {}) };
     else delete s.prestige.climb;
   }
-  if (s.recordAt !== undefined) { const r = Number(s.recordAt); if (Number.isFinite(r)) s.recordAt = Math.min(Math.max(0, r), now); else delete s.recordAt; }
+  if (s.recordAt !== undefined) { const r = Number(s.recordAt); if (Number.isFinite(r)) s.recordAt = fromWall ? 0 : Math.min(Math.max(0, r), play); else delete s.recordAt; }
   // quick.day used to be a string; anything that is not a finite number restarts the daily counter
   // a day or timestamp in the future (clock was set ahead, then corrected) would lock the daily quota
   s.quick.day = Math.min(Math.max(0, num(Number(s.quick.day), 0)), Math.floor(now / 86_400_000));

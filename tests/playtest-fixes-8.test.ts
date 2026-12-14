@@ -111,7 +111,7 @@ describe("輪迴 hint, round 8", () => {
     let c = 151;
     for (; c < 200; c++) { s.maxCleared = s.cleared = c; const r = rebirthBoost(s), x = (1 + r.after) / (1 + r.before); if (x >= B.rebirthHintLong && x < B.rebirthHintStalled) break; }
     expect(c).toBeLessThan(200);
-    s.recordAt = 1_000_000; s.prestige.climb = { at: 0, to: 150, ms: 3600_000 };
+    s.recordAt = 1_000_000; s.prestige.climb = { at: 0, to: 150, ms: 30 * 60_000 };
     expect(rebirthWorth(s, 1_000_000 + B.rebirthStallMs)).toBe(false);
     expect(rebirthWorth(s, 1_000_000 + B.rebirthLongStallMs)).toBe(true);
     // round 9: only when the last climb back was quick; a slow one (or none on record) keeps the small step quiet
@@ -123,6 +123,7 @@ describe("輪迴 hint, round 8", () => {
 
   it("a rebirth records the climb back, and the save keeps it", () => {
     const s = createState(3, 0); s.maxCleared = s.cleared = 130;
+    s.playMs = 5_000;
     expect(prestige(s, 5_000).ok).toBe(true);
     expect(s.prestige.climb).toEqual({ at: 5_000, to: 130 });
     s.prestige.climb!.ms = 600_000;
@@ -137,10 +138,13 @@ describe("輪迴 hint, round 8", () => {
     const { MemorySaveStore } = await import("../src/core/save");
     let now = 100_000;
     const se = new Session(new MemorySaveStore(), () => now, 1);
-    se.state.prestige.climb = { at: 40_000, to: 1 };
-    for (let i = 0; i < 3000 && se.state.cleared < 1; i++) { now += 100; se.update(0.1, 1); }
+    se.state.prestige.climb = { at: 0, to: 1 };
+    // (round 10: the climb counts play time, so hours away between steps do not count)
+    for (let i = 0; i < 3000 && se.state.cleared < 1; i++) { now += 100 + (i === 5 ? 5 * 3600_000 : 0); se.update(0.1, 1); }
     expect(se.state.cleared).toBeGreaterThanOrEqual(1);
-    expect(se.state.prestige.climb!.ms).toBeGreaterThan(60_000);
+    expect(se.state.prestige.climb!.ms).toBeGreaterThan(0);
+    expect(se.state.prestige.climb!.ms).toBeLessThanOrEqual(se.state.playMs!);
+    expect(se.state.prestige.climb!.ms).toBeLessThan(3600_000);
   });
 });
 
