@@ -509,7 +509,7 @@ export class ArenaView {
     const r = this.host.querySelector("#ultring") as HTMLElement;
     r.style.setProperty("--fc", this.ultBtn?.style.getPropertyValue("--fc") || "#ffd36a");
     r.style.setProperty("--ms", `${ArenaView.RING_MS}ms`);
-    (r.querySelector("#urtext") as HTMLElement).textContent = "金圈重合時點擊！";
+    (r.querySelector("#urtext") as HTMLElement).textContent = "金圈重合時點擊：完美 ×1.5";
     r.classList.remove("on", "done"); void r.offsetWidth; r.classList.add("on");
     window.clearTimeout(this.ringTimer);
     this.ringTimer = window.setTimeout(() => this.resolveRing(null), ArenaView.RING_MS + 120);
