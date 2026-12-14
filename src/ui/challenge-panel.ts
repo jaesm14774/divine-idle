@@ -234,7 +234,7 @@ function wbFactionTip(s: Session["state"], f: string | undefined): string {
   return `<div class="tip"><b>屬性</b>：今天的 Boss 屬${FACTION_NAME[f]}。${FACTION_NAME[counter]}神明打它傷害 +${pct(B.advantage)}%（上場 ${nCounter} 位）${weak ? `；${FACTION_NAME[weak]}神明打它 −${pct(B.disadvantage)}%（上場 ${nWeak} 位）` : ""}。換陣容在「征戰」頁的出戰陣容。</div>`;
 }
 
-/** 世界王: today's boss, attempts, the best score and the five damage tiers (each paid once a day) */
+/** 世界王: today's boss, attempts, the best score and the damage tiers (each paid once a day) */
 function worldBoss(se: Session, now: number): string {
   const s = se.state, wb = s.worldBoss;
   if (!wbUnlocked(s)) return `<div class="card"><h3>世界王</h3><div class="meta">通關第 ${B.worldBoss.minStage} 關後開放。每天輪替一隻章節 Boss，沒有血量上限，60 秒內打出越多傷害，領的獎勵越多。</div></div>`;

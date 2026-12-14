@@ -103,7 +103,7 @@ describe("世界王", () => {
     expect(back.version).toBe(11);
     expect(back.worldBoss).toEqual({ day: 10, used: 0, best: 0, claimed: [], top: 0, eq: 0, carry: 0 });
     const h = JSON.parse(serialize(base));
-    h.worldBoss = { day: 9e9, used: -4, best: "NaN", top: -1, claimed: [0, 0, 7, "x", 2] };
+    h.worldBoss = { day: 9e9, used: -4, best: "NaN", top: -1, claimed: [0, 0, 99, "x", 2] };
     const n = normalize(h, 10 * DAY);
     expect(n.worldBoss.day).toBe(10);
     expect(n.worldBoss.used).toBe(0);
@@ -151,7 +151,7 @@ describe("世界王", () => {
     const n = normalize(h, 10 * DAY);
     expect(n.worldBoss.best).toBeLessThan(1e15);
     expect(n.worldBoss.best).toBeLessThanOrEqual(wbUnit(n) * 30 + 1);
-    expect(wbReady(n, 10 * DAY).length).toBeLessThanOrEqual(5);
+    expect(wbReady(n, 10 * DAY).length).toBeLessThan(B.worldBoss.tiers.length);
   });
 });
 
