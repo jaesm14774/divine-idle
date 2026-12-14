@@ -79,6 +79,9 @@ describe("playtest fixes, round 8", () => {
 
 describe("培養後備 (benchPlan)", () => {
   it("finds a bench god whose 傳功＋煉魂 breaks a wall today's gods cannot", async () => {
+    // wall236 was recorded before 站位 (GAME_DESIGN §3.11): with lanes the same five gods break it just by standing differently
+    const { LANES } = await import("../src/core/lanes"); LANES.on = false;
+    try {
     const fs = await import("node:fs");
     const { normalize } = await import("../src/core/save");
     const { bestPlan, benchPlan, applyPlan } = await import("../src/core/autoteam");
@@ -95,6 +98,7 @@ describe("培養後備 (benchPlan)", () => {
     expect(gold - s.gold).toBe(tr.gold);
     applyPlan(s, tr.plan);
     expect(s.team).toContain(tr.id);
+    } finally { LANES.on = true; }
   }, 60_000);
 
   it("offers nothing when today's set-up already wins nearly every fight", async () => {

@@ -134,7 +134,7 @@ describe("2D recipes for the cross-pantheon heroes (no-WebGL devices)", () => {
   const targetsOf = (id: string): Pt[] => {
     const tg = new Set((skills.get(id)?.effects ?? []).map((e) => e.target));
     const out: Pt[] = [];
-    if (tg.has("enemy_all")) out.push(...foe); else if (tg.has("enemy_one") || tg.has("enemy_back")) out.push(foe[0] as Pt);
+    if (tg.has("enemy_all")) out.push(...foe); else if (tg.has("enemy_row") || tg.has("enemy_line")) out.push(foe[0] as Pt, foe[1] as Pt); else if (tg.has("enemy_one") || tg.has("enemy_back")) out.push(foe[0] as Pt);
     if (tg.has("ally_all")) out.push(...ally); else if (tg.has("self") || tg.has("ally_lowhp")) out.push(ally[0] as Pt);
     return out;
   };

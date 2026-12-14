@@ -8,6 +8,7 @@ import { affixOf, teamFx, type Affix, type Fx } from "./strategy";
 import { heroStats } from "./formulas";
 import { BOSS_PHASES, kitOf } from "./boss";
 import { applyMods, formationOf, seatMods } from "./formation";
+import { LANES } from "./lanes";
 import { waveOf } from "./encounters";
 import { PROTO, PROTO_TUNE, protoStage, ruleOf } from "./proto";
 import { TN, TRAIT_OF, type TraitId } from "./traits";
@@ -462,7 +463,30 @@ export class Battle {
     const taunter = foes.find((f) => f.tauntUntil > this.t);
     if (taunter) return taunter;
     if (u.arch === "caster") { const back = foes.filter((f) => this.isBack(f)); if (back.length) return this.weakest(back); }
-    return this.frontOf(foes);
+    return LANES.on ? this.laneFront(u, foes) : this.frontOf(foes);
+  }
+
+  /** 站位: a god is covered while a living ally stands in front of it in its lane */
+  private covered(f: Unit, side: Unit[]): boolean {
+    return side.some((o) => o !== f && o.alive && o.depth < f.depth && Math.abs(o.lane - f.lane) <= LANES.reach);
+  }
+  /** a melee monster hits the reachable god nearest to its own lane (then the front-most, then line order) */
+  private laneFront(u: Unit, foes: Unit[]): Unit | undefined {
+    const open = foes.filter((f) => !this.covered(f, foes));
+    // a swarm monster goes for the most wounded god it can reach; others for the nearest one in their lane
+    if (u.arch === "swarm") return this.weakest(open.length ? open : foes);
+    let best: Unit | undefined; let bd = Infinity;
+    for (const f of open.length ? open : foes) {
+      const d = Math.abs(f.lane - u.lane) * 10 + f.depth;
+      if (d < bd) { bd = d; best = f; }
+    }
+    return best;
+  }
+  /** the god standing right behind `f` in its lane (for attacks that pierce a line) */
+  private behind(f: Unit, side: Unit[]): Unit | undefined {
+    let best: Unit | undefined;
+    for (const o of side) if (o !== f && o.alive && o.depth > f.depth && Math.abs(o.lane - f.lane) <= LANES.reach && (!best || o.depth < best.depth)) best = o;
+    return best;
   }
 
   /** 戰術: how the team picks its own target when the player has not tapped one */
@@ -498,6 +522,15 @@ export class Battle {
         // 自動斷招: a single-target stun always goes to a charging enemy first
         if (u.side === "ally" && u.skill?.def.effects?.some(breaksCharge)) { const ch = foes.find((f) => f.windup); if (ch) return [ch]; }
         const f = this.pickFoe(u, foes); return f ? [f] : [];
+      }
+      case "enemy_line": {
+        // 貫穿: the usual target and whoever stands right behind it in the same lane
+        const f = this.pickFoe(u, foes); if (!f) return [];
+        const b = this.behind(f, foes); return b ? [f, b] : [f];
+      }
+      case "enemy_row": {
+        // 橫掃: every unit of the front-most row
+        const d = Math.min(...foes.map((f) => f.depth)); return foes.filter((f) => f.depth === d);
       }
       case "enemy_back": {
         const back = foes.filter((f) => this.isBack(f));
@@ -871,6 +904,11 @@ export class Battle {
         if (u.ultimate) u.spirit = Math.min(100, (u.spirit ?? 0) + 2);
         this.events.push({ t: this.t, kind: "cast", src: u.uid, text: "" });
         this.dealDamage(u, tgt, 1.0, false, { basic: true, single: true });
+        // 站位: a brute's heavy swing carries through to whoever stands right behind its target in the same lane
+        if (LANES.on && LANES.pierce > 0 && u.side === "enemy" && u.arch === "brute") {
+          const b = this.behind(tgt, this.foes(u));
+          if (b) this.dealDamage(u, b, LANES.pierce, false, { basic: true, single: true });
+        }
       }
     }
     u.nextAct = this.t + attackInterval(this.spd(u));

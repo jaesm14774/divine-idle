@@ -451,6 +451,18 @@ export function catchUpFields(s: GameState, id: string): boolean {
 /** 一鍵最佳陣容: the gods, the formation and the focus that do best at the wall stage in real fights; the message names every change */
 export function applyBestTeam(s: GameState): { ok: true; msg: string; changed: boolean } | { ok: false; msg: string } {
   if (!Object.keys(s.heroes).length) return { ok: false, msg: "還沒有神明" };
-  const r = applyPlan(s, bestPlan(s).best);
+  // search again from the plan it just found until it settles, so a second press never changes the team again (with 站位 the
+  // seats themselves change which gods look best, and one pass could stop half-way)
+  const before = { team: [...s.team], formation: s.formation, focus: s.tactic.focus };
+  let plan = bestPlan(s).best;
+  for (let i = 0; i < 2; i++) {
+    const r = applyPlan(s, plan);
+    if (!r.changed) break;
+    const next = bestPlan(s).best;
+    if (next.team.join() === plan.team.join() && next.formation === plan.formation && next.focus === plan.focus) break;
+    plan = next;
+  }
+  s.team = before.team; s.formation = before.formation; s.tactic.focus = before.focus;
+  const r = applyPlan(s, plan);
   return r.changed ? r : { ok: true, msg: "已經是最佳陣容", changed: false };
 }
