@@ -171,8 +171,8 @@ export const B = {
       { x: 1.5, dew: 5, ticket: 0, goldK: 40 }, { x: 3, dew: 10, ticket: 0, goldK: 80 }, { x: 4.5, dew: 18, ticket: 1, goldK: 160 },
       { x: 6.5, dew: 28, ticket: 1, goldK: 300 }, { x: 9, dew: 45, ticket: 2, goldK: 600 },
       // a well-built team out-damages the old top tier 2–3x (playtest: 485K vs a 197K cap), so the last 30 s had nothing to chase:
-      // three stretch tiers pay mostly dew and a little gold, so the chase is there without doubling the ticket income
-      { x: 13, dew: 45, ticket: 0, goldK: 200 }, { x: 18, dew: 46, ticket: 1, goldK: 250 }, { x: 25, dew: 48, ticket: 0, goldK: 300 },
+      // three stretch tiers pay dew (rising) and one ticket, no gold: gold below tier 5's read as a reward drop on screen (live check)
+      { x: 13, dew: 48, ticket: 0, goldK: 0 }, { x: 18, dew: 52, ticket: 1, goldK: 0 }, { x: 25, dew: 56, ticket: 0, goldK: 0 },
     ],
   },
   /** 商店: gold sink with daily limits; prices scale in minutes of idle gold income so they stay relevant at every stage. */
