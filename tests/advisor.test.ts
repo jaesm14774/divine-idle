@@ -94,3 +94,16 @@ describe("stage faction lines (round 20)", () => {
     expect(fan.bench.length).toBeGreaterThan(0);
   });
 });
+
+describe("swap reasons (round 20)", () => {
+  it("says why a plan swaps gods: faction cycle first, then a missing trait answer", async () => {
+    const { swapReasons } = await import("../src/core/advisor");
+    const xuan = HEROES.find((h) => h.faction === "xuan")!;
+    const chiyan = HEROES.find((h) => h.id === "h_chiyan")!;
+    const r = swapReasons(111, [xuan.id], [chiyan.id], [xuan.id, "h_niumowang"]);
+    expect(r[0]).toBe(`${chiyan.name}被梵境剋`);
+    expect(r[1]).toBe(`${xuan.name}剋梵境`);
+    // stage 5 is all 妖魔 (outside the cycle): only a trait answer can be the reason
+    expect(swapReasons(5, ["h_niumowang"], ["h_chiyan"], ["h_niumowang"]).every((x) => !x.includes("剋"))).toBe(true);
+  });
+});
