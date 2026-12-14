@@ -168,15 +168,17 @@ export const trialScore = (s: GameState, team: Team, stage: number, seeds = SIM_
 const aliveFrac = (us: { hp: number; maxHp: number }[]) => us.reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, us.reduce((a, u) => a + u.maxHp, 0));
 
 function refineBySim(s: GameState, team: Team, owned: string[], solo: Map<string, number>, seat: (t: Team) => Team, set: Setting, stage: number): Team {
-  // alternatives: for each seat, the strongest other gods of the same role, plus the best of every other role
+  // alternatives: for each seat, every other owned god of the same role, plus the three strongest of every other role.
+  // Only the top 4 of a role and the top 1 of the others left the button's pick needing 1.2-2.3x the stats of a full
+  // single-swap search (playtest round 16): raw stats hide what a skill is worth, so a weak-looking healer was never tried
   const top = (r: Role, k: number) => owned.filter((id) => roleOf(id) === r).sort((a, b) => solo.get(b)! - solo.get(a)! || a.localeCompare(b)).slice(0, k);
   const roles: Role[] = ["guard", "support", "controller", "striker"];
   let best = team, bestSc = trialScore(s, seat(team), stage, SIM_SEEDS, set);
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < 3; round++) {
     let improved = false;
     for (let i = 0; i < 5; i++) {
       const cur = best[i]; const r = cur ? roleOf(cur) : undefined;
-      const alts = new Set<string>([...(r ? top(r, 4) : []), ...roles.filter((x) => x !== r).flatMap((x) => top(x, 1))]);
+      const alts = new Set<string>([...(r ? top(r, 99) : []), ...roles.filter((x) => x !== r).flatMap((x) => top(x, 3))]);
       for (const id of alts) {
         if (best.includes(id)) continue;
         const t = [...best]; t[i] = id;
