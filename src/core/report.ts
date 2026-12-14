@@ -2,6 +2,9 @@
 // Players of idle games keep asking "why did I lose?" and "who actually does the damage?"; the event log already holds the
 // answer, this module only adds it up. Pure and deterministic: it reads a Battle and never changes it.
 import type { Battle, BEvent, Unit } from "./battle";
+import { BEATS } from "./balance";
+import { FACTION_NAME } from "./codex";
+import { stageFactions } from "./encounters";
 
 export interface HeroLine {
   uid: number; defId: string; name: string;
@@ -87,7 +90,16 @@ function lossNotes(b: Battle, r: BattleReport): string[] {
       : "隊伍幾乎沒有治療或護盾，硬吃傷害撐不久：試著放一位輔助上場。");
   }
   const top = r.heroes[0];
-  if (top && top.share >= 0.6 && r.heroes.length > 2) out.push(`${top.name} 一人打了 ${Math.round(top.share * 100)}% 的傷害，養成資源先給祂最划算。`);
+  if (top && top.share >= 0.6 && r.heroes.length > 2) {
+    // the stage card can say this god is outmatched by the monsters' faction: the two notes used to read as opposite advice
+    // (round 20 live: 「資源先給通天」 next to 「通天 吃虧：可換成其他陣營」)
+    const u = b.allies.find((x) => x.name === top.name);
+    const campaign = !(b as unknown as { setup?: unknown }).setup;
+    const foe = campaign && u ? stageFactions(b.stage).find((f) => f.n >= 2 && BEATS[f.faction] === u.faction) : undefined;
+    out.push(foe
+      ? `${top.name} 一人打了 ${Math.round(top.share * 100)}% 的傷害，但這關的${FACTION_NAME[foe.faction]}妖物剋祂：換上剋${FACTION_NAME[foe.faction]}的神明分擔輸出，通常比只練祂快。`
+      : `${top.name} 一人打了 ${Math.round(top.share * 100)}% 的傷害，養成資源先給祂最划算。`);
+  }
   const firstDown = r.heroes.filter((h) => !h.alive).sort((a, z) => z.taken - a.taken)[0];
   if (firstDown && firstDown.taken > taken * 0.4) out.push(`${firstDown.name} 承受了大部分傷害後倒下：補強祂的生命或防禦，或換一位坦克。`);
   return out.slice(0, 3);
