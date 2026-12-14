@@ -10,6 +10,7 @@ import { dewReserve, growHero, growHeroes, growMounts, growPets, lineupTopped, o
 import { heroById, skillById } from "./data";
 import { BEATS } from "./balance";
 import { stageFactions, stageTraits } from "./encounters";
+import { FACTION_NAME } from "./codex";
 import { teamPower } from "./formulas";
 import type { TraitId } from "./traits";
 import type { Faction, GameState } from "./types";
@@ -146,4 +147,26 @@ export function stageFactionLines(s: GameState, stage: number): FactionLine[] {
       .sort((a, z) => (s.heroes[z]!.level - s.heroes[a]!.level) || a.localeCompare(z)).slice(0, 3);
     return { faction, n, beats, beatenBy, hurt: hurt.map(name), edge: edge.map(name), bench: bench.map(name) };
   });
+}
+
+/** why a plan brings gods in or out, in a few words, from facts the stage card shows too (faction cycle, monster traits).
+ *  Round 19 playtest A: the simulator swapped gods back and forth with no reason, so the change read as random. At most two reasons. */
+export function swapReasons(stage: number, added: string[], removed: string[], team: string[]): string[] {
+  const name = (id: string) => heroById.get(id)?.name ?? id;
+  const out: string[] = [];
+  const facs = stageFactions(stage).filter((f) => f.n >= 2).map((f) => f.faction);
+  for (const id of removed) {
+    const f = facs.find((x) => BEATS[x] === heroById.get(id)?.faction);
+    if (f) out.push(`${name(id)}被${FACTION_NAME[f]}剋`);
+  }
+  for (const id of added) {
+    const f = facs.find((x) => BEATS[heroById.get(id)?.faction ?? ""] === x);
+    if (f) { out.push(`${name(id)}剋${FACTION_NAME[f]}`); continue; }
+    // a monster trait the line-up had no answer for, which this god brings
+    const before = new Set(team.filter((x) => !added.includes(x)).flatMap((x) => [...heroTools(x)]));
+    const tools = heroTools(id);
+    const t = stageTraits(stage).find((tr) => { const need = TRAIT_TOOLS[tr.id]; return !!need && need.some((x) => tools.has(x)) && !need.some((x) => before.has(x)); });
+    if (t) out.push(`${name(id)}能對付${t.name}`);
+  }
+  return out.slice(0, 2);
 }

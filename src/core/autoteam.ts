@@ -14,6 +14,7 @@ import { DEFAULT_FORMATION, FORMATIONS, arrange, formationById, isUnlocked } fro
 import { teamPower } from "./formulas";
 import { challengeNext, teamGear } from "./game";
 import { catchUpHero, trainBench } from "./bulk";
+import { swapReasons } from "./advisor";
 import { FOCUS_POLICIES } from "./types";
 import type { FocusPolicy, GameState, Role } from "./types";
 
@@ -349,7 +350,8 @@ export function planChanges(s: GameState, p: Plan): string[] {
   const now = new Set(s.team.filter(Boolean)), next = new Set(p.team.filter(Boolean));
   const add = [...next].filter((id) => !now.has(id)) as string[], out = [...now].filter((id) => !next.has(id)) as string[];
   const lines: string[] = [];
-  if (add.length) lines.push(`換上 ${add.map(name).join("、")}${out.length ? `、換下 ${out.map(name).join("、")}` : ""}`);
+  const why = add.length ? swapReasons(p.stage, add, out, p.team.filter(Boolean) as string[]) : [];
+  if (add.length) lines.push(`換上 ${add.map(name).join("、")}${out.length ? `、換下 ${out.map(name).join("、")}` : ""}${why.length ? `（${why.join("；")}）` : ""}`);
   if (p.formation !== s.formation) lines.push(`陣法改為${formationById.get(p.formation)?.name ?? p.formation}`);
   if (p.focus !== s.tactic.focus) lines.push(`戰術改為${FOCUS_NAME[p.focus]}`);
   if (!lines.length && p.team.join("|") !== s.team.join("|")) lines.push("重排站位");
