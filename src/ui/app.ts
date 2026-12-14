@@ -787,7 +787,17 @@ export class App {
       html = subBar("archivesub", this.archiveSub, [["codex", "圖鑑成就", hasReadyGoal(s)], ["prestige", "輪迴天命", this.rebirthNow(), s.maxCleared < B.prestigeMinStage && !s.prestige.count]])
         + (this.archiveSub === "codex" ? this.pCodex() : this.pPrestige());
     }
+    // a farm win re-renders the panel every few seconds: keep each <details> the player opened (or closed) as they left it,
+    // or the 卡關 advice snaps shut before it can be read (live check, round 20)
+    const detKey = (d: Element) => `${d.className}|${d.querySelector("summary > .rp-k")?.textContent ?? ""}`;
+    const kept = new Map<string, boolean>();
+    p.querySelectorAll("details").forEach((d) => { if ((d as HTMLElement).dataset.touched) kept.set(detKey(d), (d as HTMLDetailsElement).open); });
     p.innerHTML = html;
+    p.querySelectorAll("details").forEach((d) => {
+      const k = detKey(d);
+      if (kept.has(k)) { (d as HTMLDetailsElement).open = kept.get(k)!; (d as HTMLElement).dataset.touched = "1"; }
+      d.querySelector("summary")?.addEventListener("click", () => { (d as HTMLElement).dataset.touched = "1"; });
+    });
     if (this.tab === "trial" && this.trialSub === "strat" && panelsMod) { this.stratSigV = stratSig(this.se, now); stratTick(p, now); }
     main.scrollTop = y;
     if (this.tab === "battle") this.hudBattleBar();
