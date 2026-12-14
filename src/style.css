@@ -589,6 +589,10 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 
 .timebar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(0, 0, 0, 0.6); z-index: 9; }
 .timebar i { display: block; height: 100%; background: linear-gradient(90deg, var(--jade), var(--gold)); }
+.timebar i.hurry { background: linear-gradient(90deg, #ff5a4a, #ffb347); animation: hurry .6s ease-in-out infinite alternate; }
+.wavebar.hurry { color: #ffd0c8; border-color: rgba(255, 107, 94, .8); animation: hurry .6s ease-in-out infinite alternate; }
+@keyframes hurry { from { opacity: 1; } to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .timebar i.hurry, .wavebar.hurry { animation: none; } }
 
 .bigtitle {
   position: absolute; left: 0; right: 0; top: 11%; text-align: center;
@@ -1244,6 +1248,8 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 
 .toast {
   position: fixed; left: 50%; top: 58px; transform: translateX(-50%);
+  /* text only: it must never eat a click on the buttons under it (round 16 playtest: the away toast covered the top bar) */
+  pointer-events: none;
   background: rgba(14, 12, 22, 0.94); padding: 8px 16px; border-radius: 18px; z-index: 60;
   font-size: 13px; border: 1px solid rgba(246, 213, 139, 0.45);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72); max-width: 90vw;
