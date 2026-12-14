@@ -1232,8 +1232,15 @@ export class ArenaView {
     const now = performance.now(); const prev = this.textStack.get(uid);
     const n = prev && now - prev.t < 450 ? Math.min(prev.n + 1, 4) : 0;
     this.textStack.set(uid, { t: now, n });
-    this.textAt(p.x + (Math.random() - 0.5) * 24, p.y - 18 - n * 17, s, cls);
+    // numbers on neighbouring units (an AoE on a packed wave) also step aside: bump up past any number still rising nearby
+    const ku = Math.min(1.5, Math.max(0.8, this.k)), hgt = ((/crit|heavy/.test(cls) ? 30 : 21) * ku) / this.k;
+    const x = p.x + (Math.random() - 0.5) * 24; let y = p.y - 18 - n * 17;
+    this.recentTexts = this.recentTexts.filter((r) => now - r.t < 520);
+    for (let i = 0; i < 5 && this.recentTexts.some((r) => Math.abs(r.x - x) < 52 && Math.abs(r.y - y) < (r.h + hgt) / 2); i++) y -= hgt;
+    this.recentTexts.push({ x, y, h: hgt, t: now });
+    this.textAt(x, y, s, cls);
   }
+  private recentTexts: { x: number; y: number; h: number; t: number }[] = [];
   private lastFlash = 0;
   private world!: HTMLElement;
   private textStack = new Map<number, { t: number; n: number }>();
