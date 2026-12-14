@@ -280,6 +280,15 @@ export async function runLab(): Promise<void> {
     ["🛡 3D 蜂巢護盾", () => ALLY_POS.forEach((p) => shieldFx3D(v3, p))],
     ["💚 3D 仙蓮治癒", () => ALLY_POS.forEach((p) => healFx3D(v3, p))],
     ["💀 Boss 3D 爆散", () => { deathFx3D(v3, FOE_POS[0]!, "you", true); shake(11, 380); }],
+    // the first-win seal the arena shows over a boss beaten for the first time (src/ui/arena-view.ts triumph)
+    ["🏆 首勝・章節平定", () => {
+      const big = !stage.querySelector(".triumph.big");
+      stage.querySelectorAll(".triumph").forEach((x) => x.remove());
+      const c = document.createElement("div");
+      c.className = `triumph${big ? " big" : ""}`;
+      c.innerHTML = `<div class="rays"></div><small>${big ? "章節平定" : "首勝"}</small><b>${big ? "幽冥古道・平定" : "擊敗 黑山煞王"}</b><span>${big ? "第 60 關 九幽冥蛟 伏誅，下一章開啟" : "第 10 關 首次通過"}</span>`;
+      stage.appendChild(c); void c.offsetWidth; c.classList.add("go");
+    }],
   ];
   for (const [label, fn] of extras) {
     const b = document.createElement("button");

@@ -123,6 +123,7 @@ export class ArenaView {
         <div class="skillbar" id="skillbar"></div>
         <div class="timebar"><i id="tbar"></i></div>
         <div class="cutin" id="cutin"></div>
+        <div class="triumph" id="triumph" aria-live="polite"></div>
         <div class="ultring" id="ultring"><div class="ur-dim"></div><div class="ur-core"><div class="ur-runes"></div><div class="ur-target"></div><div class="ur-shrink"></div></div><div class="ur-text" id="urtext"></div></div>
       </div>
       <div class="flash" id="aflash"></div>`;
@@ -1186,6 +1187,18 @@ export class ArenaView {
     dm.classList.add("on"); window.setTimeout(() => dm.classList.remove("on"), 680);
     this.freezeUntil = Math.max(this.freezeUntil, now + 520);
   }
+
+  /** a boss beaten for the first time: a gold seal over the arena (round 16 playtest: the first win over a boss passed with one log line) */
+  triumph(title: string, sub: string, big: boolean): void {
+    const c = this.host.querySelector("#triumph") as HTMLElement | null;
+    if (!c) return;
+    c.innerHTML = `<div class="rays"></div><small>${big ? "章節平定" : "首勝"}</small><b>${esc(title)}</b><span>${esc(sub)}</span>`;
+    c.classList.toggle("big", big);
+    c.classList.remove("go"); void c.offsetWidth; c.classList.add("go");
+    window.clearTimeout(this.triumphTimer);
+    this.triumphTimer = window.setTimeout(() => c.classList.remove("go"), big ? 3600 : 2800);
+  }
+  private triumphTimer = 0;
 
   /** a monster's own move: a red name plate under the banner (with what it does), never the heroes' skill icon */
   private lastEBanner = ""; private lastEBannerAt = 0;
