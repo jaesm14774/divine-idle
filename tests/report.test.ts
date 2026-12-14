@@ -52,4 +52,20 @@ describe("戰報 (battle report)", () => {
     expect(se.lastReport!.stage).toBe(1);
     expect(se.lastReport!.heroes.length).toBeGreaterThan(0);
   });
+
+  it("User losing with a support already fielded Then the report never tells them to add a support", () => {
+    const s = createState(7, 0);
+    for (const id of ["h_yinhun", "h_wukong", "h_zeus", "h_nezha", "h_odin"]) s.heroes[id] = { level: 20, rank: 0, star: 1, shards: 0 } as never;
+    s.team = ["h_yinhun", "h_wukong", "h_zeus", "h_nezha", "h_odin"];
+    s.equipped = {};
+    let checked = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const b = new Battle(s, 120, new Rng(seed));
+      if (b.runToEnd() !== "lose") continue;
+      const notes = battleReport(b).notes.join("\n");
+      expect(notes).not.toContain("放一位輔助上場");
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
 });
