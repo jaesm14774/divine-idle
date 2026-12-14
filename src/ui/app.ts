@@ -154,6 +154,7 @@ export class App {
         if (reward.first && stage % 10 === 0) {
           const ch = chapterOf(stage), boss = enemyById.get(bossOf(stage))?.name ?? "魔王", end = stage % STAGES_PER_CHAPTER === 0;
           try { this.view.triumph(end ? `${ch.name}・平定` : `擊敗 ${boss}`, end ? `第 ${stage} 關 ${boss} 伏誅，下一章開啟` : `第 ${stage} 關 首次通過`, end); } catch (e) { console.error(e); }
+          this.se.hold(end ? 3 : 2.4); // the next fight waits under the seal (round 17: it played over enemies walking in)
         }
         if (reward.unlocked.some((u) => u.startsWith("陣法・"))) this.toast(`解鎖：${reward.unlocked.join("、")}。到「仙班」的佈陣換陣法，或在卡關時按「模擬找打法」試試看`, 4200);
         else if (reward.unlocked.length) this.toast(`解鎖：${reward.unlocked.join("、")}`);

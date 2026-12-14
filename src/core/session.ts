@@ -97,6 +97,8 @@ export class Session {
 
   /** advance by real seconds * speed; deterministic fixed-step inside */
   update(realDt: number, speed = 1): void {
+    // a short real-time hold (a boss's first fall): the next fight waits so its seal reads over a still field, not a fresh brawl
+    if (this.holdS > 0) { this.holdS -= Math.min(realDt, 1); return; }
     this.acc += Math.min(realDt, 1) * speed;
     const now = this.clock();
     if (now - this.dayCheckAt > 1000) { this.dayCheckAt = now; rollDays(this.state, now); advanceDomain(this.state, now); advanceWar(this.state, now); maybeTriggerAdventure(this.state, now, new Rng((this.state.maxCleared * 2654435761 ^ this.state.adventure.made * 97 ^ 0x517cc1b7) >>> 0)); }
@@ -106,6 +108,10 @@ export class Session {
       this.stepOnce();
     }
   }
+
+  private holdS = 0;
+  /** pause the battle clock for a few real seconds (presentation only; offline and saves are unaffected) */
+  hold(seconds: number): void { this.holdS = Math.max(this.holdS, Math.min(5, seconds)); }
 
   /** replace the campaign battle with a prepared challenge; the entry cost was already charged by the mode */
   startChallenge(ch: Challenge): void {
