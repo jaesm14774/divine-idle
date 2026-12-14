@@ -231,7 +231,7 @@ export class ArenaView {
       // columns (front / middle / back) never slide into each other
       const side = (n: HTMLElement) => (n.dataset.side === "ally" ? "ally" : "enemy");
       const ys = a.map((n) => this.unitPos(side(n), Number(n.dataset.depth), Number(n.dataset.lane), n.classList.contains("boss"), 0, false).y);
-      const rh = this.rh || 600, unitPct = ((112 * (this.uk || 1)) / rh) * 100;
+      const rh = this.rh || 600, unitPct = ((136 * (this.uk || 1)) / rh) * 100; // a whole sprite: the next lane's head must not cover this one's name plate
       const crowded = ys.some((y, i) => i > 0 && y - (ys[i - 1] as number) < unitPct);
       a.forEach((n, rank) => {
         const pos = this.unitPos(side(n), Number(n.dataset.depth), Number(n.dataset.lane), n.classList.contains("boss"), rank, crowded);
