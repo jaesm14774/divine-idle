@@ -74,6 +74,23 @@ export function seatMods(f: Formation, idx: number, role: Role): { mods: Mods; n
   return { mods, notes };
 }
 
+/** 站位 (lanes.ts): for each filled seat, the nearest filled seat in front of it in its lane (it shields this one from melee)
+ * and the nearest one behind it (a brute's swing at this seat carries through to it). Mirrors Battle.covered / behind. */
+export function seatLanes(f: Formation, filled: boolean[], reach = 0.6): { front?: number; behind?: number }[] {
+  const pos = f.pos;
+  if (!pos) return filled.map(() => ({}));
+  return pos.map((p, i) => {
+    const r: { front?: number; behind?: number } = {};
+    if (!filled[i]) return r;
+    pos.forEach((o, j) => {
+      if (j === i || !filled[j] || Math.abs(o.lane - p.lane) > reach) return;
+      if (o.depth < p.depth && (r.front == null || o.depth > (pos[r.front] as FormPos).depth)) r.front = j;
+      if (o.depth > p.depth && (r.behind == null || o.depth < (pos[r.behind] as FormPos).depth)) r.behind = j;
+    });
+    return r;
+  });
+}
+
 /** apply percentage modifiers to a hero's battle stats (a copy is returned) */
 export function applyMods(st: UnitStats, m: Mods): UnitStats {
   const r = { ...st };
