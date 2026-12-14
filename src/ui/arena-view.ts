@@ -839,6 +839,10 @@ export class ArenaView {
         break;
       }
       case "shield": {
+        // a god already inside a bubble only gets it topped up: no second label or dome (playtest round 16: five shield
+        // casts in a row whited out the whole team)
+        const already = e.dst != null && !!this.els.get(e.dst)?.classList.contains("shielded");
+        if (already) break;
         this.text(e.dst, "護盾", "shield");
         if (p && withFx && this.effects) {
           if (this.vfx3d.ready) this.m3!.shieldFx3D(this.vfx3d as Vfx3D, p);
@@ -1237,8 +1241,21 @@ export class ArenaView {
   private text(uid: number | undefined, s: string, cls: string): void {
     if (uid == null) return;
     const p = this.center(uid); if (!p) return;
+    const now = performance.now();
+    // the same number again on the same unit, or on a neighbour (an AoE on a packed wave, a multi-hit), within a moment:
+    // count it on the label already rising (「708 ×3」) instead of printing three on top of each other (playtest round 16)
+    this.liveTexts = this.liveTexts.filter((r) => now - r.t < 650 && r.el.isConnected);
+    const same = this.liveTexts.find((r) => r.s === s && r.cls === cls && (r.uid === uid || (Math.abs(r.px - p.x) < 90 && Math.abs(r.py - p.y) < 90)));
+    if (same) {
+      same.k++; same.t = now;
+      same.el.textContent = `${s} ×${same.k}`;
+      same.el.classList.remove("bump"); void same.el.offsetWidth; same.el.classList.add("bump");
+      return;
+    }
+    // too many numbers already in the air: plain hits and dots give way, crits, heals and names still show
+    if (this.liveTexts.length >= 14 && (cls === "" || cls === "dot" || cls === "taken" || cls === " big")) return;
     // numbers landing on the same unit within a moment (multi-hit, DoT + hit) stack upwards instead of printing on top of each other
-    const now = performance.now(); const prev = this.textStack.get(uid);
+    const prev = this.textStack.get(uid);
     const n = prev && now - prev.t < 450 ? Math.min(prev.n + 1, 4) : 0;
     this.textStack.set(uid, { t: now, n });
     // numbers on neighbouring units (an AoE on a packed wave) also step aside: bump up past any number still rising nearby
@@ -1251,16 +1268,18 @@ export class ArenaView {
     const tries = [0, -1, 1, -2, 2, -3, 3].map((i) => y0 + i * hgt).filter((y) => y >= minY);
     const y = tries.find(free) ?? y0;
     this.recentTexts.push({ x, y, h: hgt, t: now });
-    this.textAt(x, y, s, cls);
+    const el = this.textAt(x, y, s, cls);
+    this.liveTexts.push({ uid, s, cls, el, px: p.x, py: p.y, t: now, k: 1 });
   }
   private recentTexts: { x: number; y: number; h: number; t: number }[] = [];
+  private liveTexts: { uid: number; s: string; cls: string; el: HTMLElement; px: number; py: number; t: number; k: number }[] = [];
   private lastFlash = 0;
   private world!: HTMLElement;
   private textStack = new Map<number, { t: number; n: number }>();
   private emoteAt = new Map<number, number>();
 
   /** (x, y) in logical px */
-  private textAt(x: number, y: number, s: string, cls: string): void {
+  private textAt(x: number, y: number, s: string, cls: string): HTMLElement {
     const f = document.createElement("div");
     f.className = `fx ${cls}`; f.textContent = s;
     if (/crit|big|heavy/.test(cls)) f.style.setProperty("--dx", `${(Math.random() < 0.5 ? -1 : 1) * Math.round(10 + Math.random() * 18)}px`);
@@ -1275,6 +1294,7 @@ export class ArenaView {
       const hw = Math.ceil(f.offsetWidth * 0.64) + 6;
       if (hw * 2 < w) f.style.left = `${Math.min(w - hw, Math.max(hw, cx))}px`;
     }
+    return f;
   }
 
   // ------------------------------------------------------------------ per-frame

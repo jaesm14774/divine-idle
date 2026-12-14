@@ -308,9 +308,9 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .unit.stunned .spr { animation: none; filter: grayscale(0.55) brightness(0.82); }
 .unit.shielded .spr::before {
   content: ""; position: absolute; inset: calc(4px * var(--uk)) calc(6px * var(--uk)) calc(4px * var(--uk));
-  border-radius: 50%; border: 2px solid rgba(132, 218, 255, 0.85);
-  background: radial-gradient(rgba(132, 218, 255, 0.08), rgba(132, 218, 255, 0.32));
-  box-shadow: 0 0 calc(12px * var(--uk)) rgba(132, 218, 255, 0.7); z-index: 3; pointer-events: none;
+  border-radius: 50%; border: 1.5px solid rgba(132, 218, 255, 0.6);
+  background: radial-gradient(transparent 55%, rgba(132, 218, 255, 0.18));
+  box-shadow: 0 0 calc(8px * var(--uk)) rgba(132, 218, 255, 0.45); z-index: 3; pointer-events: none;
 }
 .unit.enter { animation: enter .52s cubic-bezier(.18, .86, .3, 1) backwards; }
 @keyframes enter { from { transform: translateX(110px) scale(0.9); opacity: 0; filter: brightness(1.8); } to { transform: none; opacity: 1; filter: none; } }
@@ -358,6 +358,8 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 /* the word sits small in front of the number, so a crit reads as a big number and not as a wide banner */
 .fx.crit.cn::before { content: "暴擊"; font-size: 0.5em; margin-right: 0.18em; vertical-align: 0.35em; letter-spacing: .04em; }
 .fx.taken { color: #ff8f82; }
+/* a repeat of the same number counted on the label already rising (「708 ×3」) */
+.fx.bump { scale: 1.18; transition: scale .12s ease-out; }
 .fx.heal { color: #6ef2a8; text-shadow: 0 0 8px rgba(42, 220, 128, 0.65), 0 2px 1px #000; }
 .fx.dot { color: #d896ff; font-size: calc(13.5px * var(--ku)); }
 .fx.shield { color: #8ad8ff; font-size: calc(15px * var(--ku)); }
