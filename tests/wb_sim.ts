@@ -1,3 +1,4 @@
+import { B } from "../src/core/balance";
 import { MemorySaveStore } from "../src/core/save";
 import { Session } from "../src/core/session";
 import { runHours } from "./bot";
@@ -14,6 +15,6 @@ for (const hrs of [0.5, 1, 3, 6, 12]) {
   b.autoCast = true;
   for (let i = 0; i < 1000 && b.result === "ongoing"; i++) b.step(0.1);
   const unit = wbUnit(s);
-  const tiers = [0,1,2,3,4].filter((i) => b.dmgDealt >= wbTarget(s, i)).length;
+  const tiers = B.worldBoss.tiers.map((_, i) => i).filter((i) => b.dmgDealt >= wbTarget(s, i)).length;
   console.log(`h${hrs} stage ${s.maxCleared} dmg/unit ${(b.dmgDealt / unit).toFixed(1)} tiers ${tiers} t=${b.t.toFixed(0)}s alive ${b.allies.filter((a) => a.alive).length}`);
 }
