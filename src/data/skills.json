@@ -5,12 +5,12 @@
     "kind": "active",
     "name": "焚天怒鎚",
     "cd": 9,
-    "desc": "怒鎚砸向全場，嘲諷全部敵人 4 秒、自身獲得護盾；這 4 秒內攻擊他的敵人會額外被反彈 30% 傷害（與他被動的反傷疊加）。",
+    "desc": "怒鎚砸向敵方前排，嘲諷全部敵人 4 秒、自身獲得護盾；這 4 秒內攻擊他的敵人會額外被反彈 30% 傷害（與他被動的反傷疊加）。",
     "effects": [
       {
         "type": "damage",
-        "target": "enemy_all",
-        "coef": 1.1
+        "target": "enemy_row",
+        "coef": 1.38
       },
       {
         "type": "taunt",
@@ -1359,12 +1359,12 @@
     "kind": "active",
     "name": "奧林匹斯神雷",
     "cd": 9,
-    "desc": "投擲黃金雷霆長矛 2 段貫穿全場，眩暈主目標並對破綻敵人造成毀滅暴擊！",
+    "desc": "投擲黃金雷霆長矛 2 段，貫穿目標和他身後同一路的敵人，眩暈主目標並對破綻敵人造成毀滅暴擊！",
     "effects": [
       {
         "type": "damage",
-        "target": "enemy_all",
-        "coef": 1.55,
+        "target": "enemy_line",
+        "coef": 2.48,
         "hits": 2,
         "vsExposed": 0.35
       },
@@ -1525,12 +1525,12 @@
     "kind": "active",
     "name": "如意金箍・裂地轟",
     "cd": 8,
-    "desc": "金箍棒極速巨化 3 段猛砸全場，直接粉碎敵人護盾，擊殺敵人立即刷新冷卻！",
+    "desc": "金箍棒極速巨化 3 段猛砸敵方前排，直接粉碎敵人護盾，擊殺敵人立即刷新冷卻！",
     "effects": [
       {
         "type": "damage",
-        "target": "enemy_all",
-        "coef": 1.35,
+        "target": "enemy_row",
+        "coef": 1.69,
         "hits": 3,
         "shatter": true,
         "resetOnKill": true
@@ -2014,12 +2014,12 @@
     "kind": "active",
     "name": "昆古尼爾・必中貫穿",
     "cd": 9,
-    "desc": "展開世界樹金枝投出永恆之槍貫穿全場，粉碎護盾並沉默全體敵人 2.5 秒！",
+    "desc": "展開世界樹金枝投出永恆之槍，貫穿目標和他身後同一路的敵人並粉碎護盾，同時沉默全體敵人 2.5 秒！",
     "effects": [
       {
         "type": "damage",
-        "target": "enemy_all",
-        "coef": 1.45,
+        "target": "enemy_line",
+        "coef": 2.32,
         "shatter": true
       },
       {
@@ -2395,12 +2395,12 @@
     "kind": "active",
     "name": "妙爾尼爾迴旋轟",
     "cd": 9,
-    "desc": "迴旋飛擲雷神之鎚 2 段橫掃全場，粉碎護盾、眩暈主目標並為自身加盾嘲諷！",
+    "desc": "迴旋飛擲雷神之鎚 2 段橫掃敵方前排，粉碎護盾、眩暈主目標並為自身加盾嘲諷！",
     "effects": [
       {
         "type": "damage",
-        "target": "enemy_all",
-        "coef": 1.35,
+        "target": "enemy_row",
+        "coef": 1.69,
         "hits": 2,
         "shatter": true
       },
@@ -2482,12 +2482,12 @@
     "kind": "active",
     "name": "蠻牛裂地衝鋒",
     "cd": 9,
-    "desc": "狂衝撞飛全體敵人、強制嘲諷 4 秒，自身獲超厚護盾與反傷 35%！",
+    "desc": "狂衝撞穿一整路敵人（目標和他身後的），強制嘲諷 4 秒，自身獲超厚護盾與反傷 35%！",
     "effects": [
       {
         "type": "damage",
-        "target": "enemy_all",
-        "coef": 1.25
+        "target": "enemy_line",
+        "coef": 2.0
       },
       {
         "type": "taunt",
@@ -2566,12 +2566,12 @@
     "kind": "active",
     "name": "干戚裂空斬",
     "cd": 8,
-    "desc": "雙斧撕裂空間 2 段狂劈全場，強制碎盾並大幅吸血續戰！",
+    "desc": "雙斧撕裂空間 2 段狂劈敵方前排，強制碎盾並大幅吸血續戰！",
     "effects": [
       {
         "type": "damage",
-        "target": "enemy_all",
-        "coef": 1.65,
+        "target": "enemy_row",
+        "coef": 2.06,
         "hits": 2,
         "shatter": true
       },

@@ -1,16 +1,18 @@
 // 對策章原型: one decisive rule per stage in the prototype chapter, shown before the fight, and 自動找打法 only suggests there
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Battle } from "../src/core/battle";
 import { Rng } from "../src/core/rng";
 import { PROTO, RULES, answerers, needsOf, protoStage, ruleOf } from "../src/core/proto";
 import { planIsPlayers } from "../src/core/autoteam";
 import { team } from "./counter_lib";
 
+// the prototype is switched off in the game (Dec 14, see GAME_DESIGN §3.11); these tests switch it on to keep it working
 const chapters = [...PROTO.chapters];
+beforeEach(() => { PROTO.chapters = [1]; });
 afterEach(() => { PROTO.chapters = [...chapters]; });
 const comp = ["h_lingui", "h_yujian", "h_fenyu", "h_guanyin", "h_yunjie"];
 
-describe("對策章原型", () => {
+describe("對策章原型 (off in the game, kept switchable)", () => {
   it("gives every non-boss stage of chapter 2 one rule, and nothing elsewhere", () => {
     for (let st = 31; st <= 59; st++) {
       if (st % 10 === 0) continue; // boss stages keep their boss

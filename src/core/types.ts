@@ -14,7 +14,7 @@ export type DomainId =
   | "eastsea" | "takamagahara" | "underworld" | "chaos";
 
 /** enemy_back = the weakest enemy standing in the back row, ignoring taunt (assassin) */
-export type Target = "enemy_one" | "enemy_back" | "enemy_all" | "ally_all" | "ally_lowhp" | "self";
+export type Target = "enemy_one" | "enemy_back" | "enemy_line" | "enemy_row" | "enemy_all" | "ally_all" | "ally_lowhp" | "self";
 export type Effect =
   /** vsExposed: extra multiplier against a 破綻 target; execute: extra multiplier below an HP fraction; hits: multi-hit count; shatter: destroys target shields first; resetOnKill: refreshes caster skill CD if a target falls */
   | { type: "damage"; target: Target; coef: number; vsExposed?: number; execute?: { below: number; mult: number }; hits?: number; shatter?: boolean; resetOnKill?: boolean }

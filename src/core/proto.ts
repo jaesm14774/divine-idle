@@ -9,7 +9,7 @@ import { TRAIT_OF, type TraitId } from "./traits";
 
 export const PROTO = {
   /** 0-based chapter indexes that use the prototype rules (1 = 幽冥古道, stages 31-60) */
-  chapters: [1] as number[],
+  chapters: [] as number[],
   /** fewer, longer fights: monsters get this much more HP and this much of their attack (time to kill ×hp, danger per second ×atk) */
   hp: 1.7,
   atk: 0.85,

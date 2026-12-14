@@ -19,7 +19,10 @@ describe("playtest fixes, round 9", () => {
     expect(rebirthWorth(s, 1_000_000 + 60_000)).toBe(false);
     expect(rebirthWorth(s, 1_000_000 + B.rebirthBigStallMs)).toBe(true);
   });
-  it("傳功 picks the seat by real fights and needs no 仙露 for 境界", () => {
+  it("傳功 picks the seat by real fights and needs no 仙露 for 境界", async () => {
+    // wall236 was recorded before 站位 (GAME_DESIGN §3.11): with lanes the same five gods break it just by standing differently
+    const { LANES } = await import("../src/core/lanes"); LANES.on = false;
+    try {
     const s = normalize(JSON.parse(fs.readFileSync("tests/fixtures/wall236.json", "utf8")), 0);
     s.dew = 0;
     const stage = s.cleared + 1, seeds = [101, 103, 107, 109, 113, 127];
@@ -38,6 +41,7 @@ describe("playtest fixes, round 9", () => {
       expect(trial(c, seat, stage, seeds).wins).toBeGreaterThanOrEqual(base.wins);
     }
     expect(seen).toBeGreaterThan(0);
+    } finally { LANES.on = true; }
   });
 });
 

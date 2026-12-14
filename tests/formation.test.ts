@@ -8,6 +8,7 @@ import { heroById } from "../src/core/data";
 import { Rng } from "../src/core/rng";
 import { MemorySaveStore, deserialize, serialize } from "../src/core/save";
 import { Session } from "../src/core/session";
+import { LANES } from "../src/core/lanes";
 import type { GameState } from "../src/core/types";
 
 const TEAM = ["h_yunjie", "h_puti", "h_yecha", "h_fenyu", "h_fumo"];
@@ -102,7 +103,30 @@ describe("Formations: seats, bonuses and targeting", () => {
     expect(fight(stateWith(TEAM, "bagua")).fx.cdr).toBeCloseTo(0.04, 5);
   });
 
-  it("Given enemies attacking, Then single-target hits go to the shallowest hero first (front before middle before back)", () => {
+  it("Given lanes, Then a melee monster never reaches a god while an ally stands in front of it in the same lane", () => {
+    const pierce = LANES.pierce; LANES.pierce = 0; // count only the swing itself, not the part that carries through
+    try {
+      const s = stateWith(TEAM, "turtle"); // a wall in lanes 0,1,2; the back row at 0.5 and 1.5 stands behind it
+      const b = fight(s, [foe("brute"), foe("brute"), foe("brute")]);
+      const wall = [TEAM[0], TEAM[1], TEAM[2]].map((id) => at(b, id!));
+      let hits = 0, backWhileWall = 0;
+      for (let i = 0; i < 300 && b.result === "ongoing"; i++) {
+        const before = b.events.length; const wallUp = wall.every((w) => w.alive); b.step(0.1);
+        for (const e of b.events.slice(before)) {
+          if ((e.kind !== "hit" && e.kind !== "crit") || !b.enemies.some((x) => x.uid === e.src)) continue;
+          hits++;
+          const d = b.allies.find((a) => a.uid === e.dst);
+          if (wallUp && d && !wall.includes(d) && !(d.tauntUntil > b.t)) backWhileWall++; // a taunt pulls the hit on purpose
+        }
+      }
+      expect(hits).toBeGreaterThan(0);
+      expect(backWhileWall).toBe(0);
+    } finally { LANES.pierce = pierce; }
+  });
+
+  it("Given lanes off, Then single-target hits go to the shallowest hero first (front before middle before back)", () => {
+    LANES.on = false;
+    try {
     const s = stateWith(TEAM, "arrow"); // depths: 0, 1, 1, 2, 2
     const b = fight(s, [foe(), foe(), foe()]);
     const targets: number[] = [];
@@ -112,6 +136,7 @@ describe("Formations: seats, bonuses and targeting", () => {
     expect(targets[0]).toBe(at(b, TEAM[0]!).uid);
     const lastDepth = targets.map((uid) => b.allies.find((a) => a.uid === uid)!.depth);
     expect(lastDepth[lastDepth.length - 1]).toBeGreaterThanOrEqual(lastDepth[0]!);
+    } finally { LANES.on = true; }
   });
 
   it("Given 雁行陣, Then an enemy caster looks for the weakest hero in the back row (depth 2)", () => {
