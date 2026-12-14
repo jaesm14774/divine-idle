@@ -1581,3 +1581,9 @@ button.drow:hover { border-color: var(--gold); border-left-color: var(--fc); bac
 /* 妖招 lines in the 戰況 card */
 .trl .mv b { color: #ff8a7a; }
 .trl .mv small { margin-left: 4px; opacity: .7; font-size: 10.5px; }
+/* 15th playtest: which of my gods answer each trait, shown before the fight */
+.tr-tag.ok { border-color: rgba(120, 220, 150, 0.6); color: #a6f0bd; }
+.tr-tag.no { border-color: rgba(255, 120, 110, 0.65); color: #ffb0a8; }
+.intel-det .trl small.ctr-ok, .intel-det .trl small.ctr-no { display: block; margin-top: 2px; font-size: 11.5px; }
+.intel-det .trl small.ctr-ok { color: #a6f0bd; }
+.intel-det .trl small.ctr-no { color: #ffb0a8; }
