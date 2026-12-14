@@ -37,6 +37,10 @@ export interface Unit {
   silenceUntil?: number;
   /** lotus/divine revive protection: first lethal blow triggers instant rebirth */
   revive?: { hpPct: number; until: number; used?: boolean };
+  /** this god was already saved by 不死庇護 this fight (it saves a god once) */
+  saved?: true;
+  /** the last group heal this unit got: when, and from whom (群療疊加 heals less) */
+  groupHeal?: { t: number; src: number };
   /** personal spirit (0..100): when full, next skill cast upgrades into the hero's personal Divine Ultimate! */
   spirit?: number;
   ultimate?: { def: Pick<SkillDef, "name" | "effects" | "cd"> & { id?: string }; mult: number } | null;
@@ -657,7 +661,7 @@ export class Battle {
     }
     // 蓮花化身 / 神恩不死: heroic revive protection prevents lethal blow once
     if (u.revive && !u.revive.used && u.revive.until > this.t) {
-      u.revive.used = true;
+      u.revive.used = true; u.saved = true;
       u.hp = Math.max(1, Math.floor(u.maxHp * u.revive.hpPct));
       u.dots = []; u.stunUntil = 0; u.silenceUntil = 0;
       u.spirit = Math.min(100, (u.spirit ?? 0) + 50);
@@ -744,7 +748,14 @@ export class Battle {
         }
         case "heal": {
           const miss = e.scaleMissing ? 1 + e.scaleMissing * (1 - t.hp / t.maxHp) : 1;
-          this.heal(t, Math.floor(this.atk(caster) * e.coef * mult * (1 + caster.stats.healPct) * miss * Math.max(0, f.heal)), caster);
+          // 群療疊加: a second group heal on the same god soon after another healer's group heal heals less
+          let stack = 1;
+          if (e.target === "ally_all") {
+            const g = t.groupHeal;
+            if (g && g.src !== caster.uid && this.t - g.t < B.groupHealWindow) stack = B.groupHealStack;
+            t.groupHeal = { t: this.t, src: caster.uid };
+          }
+          this.heal(t, Math.floor(this.atk(caster) * e.coef * mult * (1 + caster.stats.healPct) * miss * stack * Math.max(0, f.heal)), caster);
           break;
         }
         case "shield": {
@@ -800,10 +811,14 @@ export class Battle {
           if (t.skill) t.skill.cdUntil = Math.max(t.skill.cdUntil, this.t) + e.dur * 0.7;
           this.mark(t, `沉默 ${e.dur}秒`);
           break;
-        case "revive":
-          t.revive = { hpPct: e.hpPct, until: this.t + e.dur, used: false };
-          this.mark(t, "不死庇護");
+        case "revive": {
+          // 不死庇護 saves a god once a fight: it goes to the weakest god not yet saved
+          const who = t.saved ? this.weakest(this.friends(caster).filter((a) => a.alive && !a.saved)) : t;
+          if (!who) break;
+          who.revive = { hpPct: e.hpPct, until: this.t + e.dur, used: false };
+          this.mark(who, "不死庇護");
           break;
+        }
         case "domain": {
           this.activeDomain = { id: e.domain, name: e.name, side: caster.side, until: this.t + e.dur, stat: e.stat, value: e.value };
           for (const ally of this.friends(caster)) {

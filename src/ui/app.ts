@@ -18,7 +18,7 @@ import {
 import {
   autoEquip, buyTalent, canPrestige, incenseUnlocked, offerIncense, challengeNext, claimQuick, equipGear, levelCap, levelUpHero,
   levelUpMount, levelUpPet, mergeGear, pendingDao, daoNextStage, prestige, rebirthBoost, rebirthWorth, wallRetryLeft, pullChances, quickClaimsLeft, quickUnlocked, rankUpHero,
-  quickMax, quickHours, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, arrangeTeam, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
+  quickMax, quickHours, refineCost, refineShards, setActivePet, setTactic, setTeamSlot, swapTeamSlots, setFormation, smeltGear, starUpHero, summon, unequipSlot, upgradeGear, smeltGold,
   type IdleReward, type PullResult,
   teamGear, incenseDue,
 } from "../core/game";
@@ -30,7 +30,7 @@ import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { RULES, answerers, benchAnswerers, ruleMonsters, ruleOf } from "../core/proto";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
-import { autoPlanDue, planIsPlayers, runAutoPlan, applyBestGods, benchPlan, catchUpFields, catchUpSeat, fightsBetter, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
+import { arrangeBest, autoPlanDue, planIsPlayers, runAutoPlan, applyBestGods, benchPlan, catchUpFields, catchUpSeat, fightsBetter, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
 import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
@@ -1118,7 +1118,7 @@ export class App {
         this.fmApply(() => setTeamSlot(s, at, id)); break;
       }
       case "fmoff": if (this.fmSel != null) { const a = this.fmSel; this.fmApply(() => setTeamSlot(s, a, null)); }; break;
-      case "fmarr": this.fmApply(() => arrangeTeam(s), "已排出最佳站位"); break;
+      case "fmarr": this.fmApply(() => arrangeBest(s), "已用模擬戰鬥排出最佳站位"); break;
       case "bestteam": { this.closeModal(); let m = ""; this.fmApply(() => { const r = applyBestTeam(s); m = r.msg; return r; }); if (m) this.toast(m); break; }
       case "slotpick": this.pickHero(Number(id)); break;
       case "slotset": { const [slot, hid] = id.split(":"); const r = setTeamSlot(s, Number(slot), hid === "-" ? null : (hid as string)); if (!r.ok) { this.toast(r.msg); break; } this.closeModal(); this.se.restartBattle(); this.afterAct(); break; }

@@ -105,7 +105,31 @@ export function bestTeam(s: GameState, opts: { sim?: boolean; set?: Setting; sta
       if (a > b + 1e-9 || (Math.abs(a - b) <= 1e-9 && teamScore(s, s.team) >= teamScore(s, team))) team = [...s.team];
     }
   }
-  return seat(team);
+  return opts.sim === false ? seat(team) : bestSeating(s, seat(team), stage, set);
+}
+
+/** 一鍵最佳站位: the role order (arrange) is only a start. Who stands where changed how hard a stage was by up to 2× in playtester B's
+ * sims (round 12), and the role order alone was sometimes far off, so seat swaps are tried in fights on the wall stage and kept when they do better. */
+export function bestSeating(s: GameState, team: Team, stage = Math.max(1, s.cleared + 1), set: Setting = {}): Team {
+  let best = [...team], bestSc = trialScore(s, best, stage, SIM_SEEDS, set);
+  for (let round = 0; round < 2; round++) {
+    let improved = false;
+    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+      if (!best[i] && !best[j]) continue;
+      const t = [...best]; [t[i], t[j]] = [t[j]!, t[i]!];
+      const sc = trialScore(s, t, stage, SIM_SEEDS, set);
+      if (sc > bestSc + 0.02) { bestSc = sc; best = t; improved = true; }
+    }
+    if (!improved) break;
+  }
+  return best;
+}
+
+/** the 一鍵最佳站位 button: the role order, then seat swaps tried in fights on the next stage */
+export function arrangeBest(s: GameState): { ok: true } {
+  const f = formationById.get(s.formation) ?? formationById.get(DEFAULT_FORMATION)!;
+  s.team = bestSeating(s, arrange(s.team, f, roleOf));
+  return { ok: true };
 }
 
 const SIM_SEEDS = [11, 23, 37, 41, 53];
