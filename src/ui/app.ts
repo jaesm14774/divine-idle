@@ -990,7 +990,7 @@ export class App {
     const f = formationOf(this.se.state.formation);
     if (!f.pos) return { x: 84 - i * 17, y: 50, depth: null };
     const p = f.pos[i] as { depth: number; lane: number };
-    return { x: [76, 47, 18][p.depth] as number, y: 20 + p.lane * 27, depth: p.depth };
+    return { x: [76, 47, 18][p.depth] as number, y: 15 + p.lane * 31, depth: p.depth }; // half lanes (0.5, 1.5) one card apart, not overlapping
   }
 
   private pFormation(): string {

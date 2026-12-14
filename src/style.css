@@ -1159,7 +1159,7 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .bench .item.used { opacity: 0.42; }
 .fmwrap .board.flat { height: 154px; }
 @media (max-aspect-ratio: 1/1) { .fmwrap .board { height: 214px; } .node { width: 56px; height: 66px; margin: -33px 0 0 -28px; } .node.has img { width: 46px; height: 46px; } }
-@media (min-aspect-ratio: 1/1) { .fmwrap .node { width: 70px; height: 86px; margin: -43px 0 0 -35px; } .fmwrap .node.has img { width: 58px; height: 60px; } .fmwrap .board { height: 274px; } .fmwrap .board.flat { height: 170px; } }
+@media (min-aspect-ratio: 1/1) { .fmwrap .node { width: 70px; height: 86px; margin: -43px 0 0 -35px; } .fmwrap .node.has img { width: 58px; height: 60px; } .fmwrap .board { height: 300px; } .fmwrap .board.flat { height: 170px; } }
 
 /* Boss Preview & Codex */
 .bossprev { display: flex; gap: 12px; align-items: center; }
