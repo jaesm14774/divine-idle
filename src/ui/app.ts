@@ -61,6 +61,9 @@ const STAT_NAME: Record<string, string> = {
   atk_pct: "攻擊", def_pct: "防禦", hp_pct: "生命", spd_pct: "速度", crit: "暴擊", crit_dmg: "暴傷",
   dmg_pct: "增傷", heal_pct: "治療", lifesteal: "吸血", reflect: "反彈",
 };
+/** a press of 一鍵養成 that adds this much 戰力 glows and lights the 征戰 tab */
+const GROW_HINT = 0.15;
+
 const TABS = [
   ["battle", "征戰"],
   ["roster", "仙班"],
@@ -109,6 +112,10 @@ export class App {
   private summonSub: SummonSub = "gacha";
   private archiveSub: ArchiveSub = "codex";
   private growPolicy: GrowPolicy = "team";
+  /** 戰力 a press of 一鍵養成 would add right now (fraction), re-measured on a copy every few seconds */
+  private growGain = 0;
+  private growGainAt = -1e9;
+  private growGainTag(): string { return this.growGain >= 0.01 ? ` <small class="gg">+${Math.round(this.growGain * 100)}%</small>` : ""; }
   private speed = 1;
   private selGear: number | null = null;
   private gearFilter: Slot | "all" = "all";
@@ -330,7 +337,20 @@ export class App {
     } else this.shopSig = "";
     this.codexReady = nReady;
     this.syncLocks();
-    setDot(this.root.querySelector('.tabs button[data-id="battle"]'), !!s.adventure?.pending);
+    // resources pile up unseen while idling (14th playtest: one press took 戰力 8.8K→21K and the "wall" was gone):
+    // say on the button how much a press adds, and light the 征戰 tab once it is worth a look
+    if (nowMs - this.growGainAt > 3000 && !this.se.challenge) {
+      this.growGainAt = nowMs;
+      const p0 = teamPower(s), c = structuredClone(s);
+      oneClickGrow(c, this.growPolicy);
+      const g = p0 > 0 ? teamPower(c) / p0 - 1 : 0;
+      if (Math.round(g * 100) !== Math.round(this.growGain * 100)) {
+        this.growGain = g;
+        const b = document.getElementById("ocgrow");
+        if (b) { b.innerHTML = `⚡ 一鍵養成${this.growGainTag()}`; b.classList.toggle("ripe", g >= GROW_HINT); }
+      }
+    }
+    setDot(this.root.querySelector('.tabs button[data-id="battle"]'), !!s.adventure?.pending || (this.tab !== "battle" && this.growGain >= GROW_HINT));
     setDot(this.root.querySelector('.tabs button[data-id="trial"]'), modeDot || sdot);
     setDot(this.root.querySelector('.tabs button[data-id="summon"]'), md || s.ticket >= 10);
     setDot(this.root.querySelector('.tabs button[data-id="archive"]'), cdot || this.rebirthNow());
@@ -388,7 +408,7 @@ export class App {
         </div>
         <div class="pity"><i style="width:${(inCh / STAGES_PER_CHAPTER) * 100}%"></i></div>
         <div class="bar big1">
-          <button class="primary grow" data-act="oneclickgrow">⚡ 一鍵養成</button>
+          <button class="primary grow${this.growGain >= GROW_HINT ? " ripe" : ""}" id="ocgrow" data-act="oneclickgrow">⚡ 一鍵養成${this.growGainTag()}</button>
           <button class="gold grow" data-act="oneclickdaily">☀ 一鍵日常</button>
         </div>
       </div>
@@ -1148,7 +1168,7 @@ export class App {
       case "goalall": { const r = claimAllGoals(s); this.bulk("一鍵領取", r.ok ? { ok: true, lines: r.lines } as BulkReport : { ok: false, lines: [r.msg] } as BulkReport); break; }
       case "shopbuy": { const r = buy(s, this.clock(), id, this.se.rng); if (r.ok) this.toast(`<b>購買成功</b>${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}`, 2400, true); else this.toast(r.msg); this.afterAct(); break; }
       case "shopall": { const r = buyAll(s, this.clock(), this.se.rng); this.bulk("一鍵購買", r.ok ? { ok: true, lines: r.lines } as BulkReport : { ok: false, lines: [r.msg] } as BulkReport); break; }
-      case "growpol": this.growPolicy = id as GrowPolicy; this.renderPanel(); break;
+      case "growpol": this.growPolicy = id as GrowPolicy; this.growGainAt = -1e9; this.hud(); this.renderPanel(); break;
       case "advchoice": {
         const r = resolveAdventure(s, id, this.clock(), this.se.rng);
         if (!r.ok) this.toast(r.msg); else { this.toast(`<b>奇遇抉擇</b>${r.value.map((x) => `<span>${esc(x)}</span>`).join("")}`, 3600, true); this.se.save(); this.se.restartBattle(); this.renderPanel(); }
@@ -1278,7 +1298,7 @@ export class App {
       <div class="kv" style="font-size:15px;margin:10px 0;grid-template-columns:1fr">${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`, acts.join(""));
   }
 
-  private afterAct(): void { this.hud(); this.hudBattleBar(); this.renderPanel(); this.se.save(); }
+  private afterAct(): void { this.growGainAt = -1e9; this.hud(); this.hudBattleBar(); this.renderPanel(); this.se.save(); }
 
   /** one tap, one save: show what the bulk action did (or why it did nothing) */
   private bulk(title: string, r: BulkReport): void {
