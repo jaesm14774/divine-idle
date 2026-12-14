@@ -126,6 +126,27 @@ describe("Formations: seats, bonuses and targeting", () => {
     } finally { LANES.pierce = pierce; }
   });
 
+  it("Given 鋒矢陣, Then every melee swing goes to the arrowhead while it stands, even from the side lanes", () => {
+    const pierce = LANES.pierce; LANES.pierce = 0;
+    try {
+      const s = stateWith(TEAM, "arrow"); // arrowhead in lane 1; the wings stand at lanes 0 and 2 with nobody in front of them
+      const b = fight(s, [foe("brute"), foe("brute"), foe("brute")]);
+      const head = at(b, TEAM[0]!);
+      let hits = 0, elsewhere = 0;
+      for (let i = 0; i < 300 && b.result === "ongoing"; i++) {
+        const before = b.events.length; const up = head.alive; b.step(0.1);
+        for (const e of b.events.slice(before)) {
+          if ((e.kind !== "hit" && e.kind !== "crit") || !b.enemies.some((x) => x.uid === e.src)) continue;
+          hits++;
+          const d = b.allies.find((a) => a.uid === e.dst);
+          if (up && d && d !== head && !(d.tauntUntil > b.t)) elsewhere++;
+        }
+      }
+      expect(hits).toBeGreaterThan(0);
+      expect(elsewhere).toBe(0);
+    } finally { LANES.pierce = pierce; }
+  });
+
   it("Given lanes off, Then single-target hits go to the shallowest hero first (front before middle before back)", () => {
     LANES.on = false;
     try {

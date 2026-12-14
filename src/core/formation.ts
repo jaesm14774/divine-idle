@@ -19,6 +19,8 @@ export interface Formation {
   all: Mods; row: Partial<Record<0 | 1 | 2, Mods>>; eyeMods: Mods;
   /** battle-side bonuses (cooldown reduction ...) merged into the team's resonance */
   team: Fx;
+  /** the eye draws every melee monster while it stands (鋒矢陣) */
+  draw?: boolean;
   /** one line for the card */
   tip: string;
 }
@@ -28,8 +30,8 @@ const P = (depth: 0 | 1 | 2, lane: number): FormPos => ({ depth, lane });
 export const FORMATIONS: Formation[] = [
   { id: "free", name: "自由陣", desc: "不設陣眼，沒有加成。隊伍排在前面的人站前排，最後 1～2 位站後排（和以前一樣）。", unlock: 0, pos: null, eye: -1, all: {}, row: {}, eyeMods: {}, team: {},
     tip: "無加成・依順序" },
-  { id: "arrow", name: "鋒矢陣", desc: "一人在最前，兩人居中，兩人殿後，像一支箭。箭頭（陣眼）吸走所有近戰妖物，生命、防禦 +12%，放守護最穩；其餘四人躲在後面放心輸出，全隊攻擊 +5%。", unlock: 10,
-    pos: [P(0, 1), P(1, 0), P(1, 2), P(2, 0.5), P(2, 1.5)], eye: 0, all: { atk_pct: 0.05 }, row: {}, eyeMods: { hp_pct: 0.12, def_pct: 0.12 }, team: {},
+  { id: "arrow", name: "鋒矢陣", desc: "一人在最前，兩人居中，兩人殿後，像一支箭。箭頭（陣眼）站著時，所有近戰妖物都衝著他打（法術妖物仍打後排），生命、防禦 +12%，放守護最穩；箭頭倒下後，兩翼就會被各路妖物打到。全隊攻擊 +5%。", unlock: 10,
+    pos: [P(0, 1), P(1, 0), P(1, 2), P(2, 0.5), P(2, 1.5)], eye: 0, all: { atk_pct: 0.05 }, row: {}, eyeMods: { hp_pct: 0.12, def_pct: 0.12 }, team: {}, draw: true,
     tip: "突破：箭頭擋下所有近戰怪，放守護" },
   { id: "crane", name: "雁行陣", desc: "兩人在前護翼，三人在後齊射。前排生命 +6%；後排暴擊 +3%、暴傷 +8%。陣眼是左翼前排：攻防各 +5%。", unlock: 30,
     pos: [P(0, 0.5), P(0, 1.5), P(2, 0), P(2, 1), P(2, 2)], eye: 0, all: {}, row: { 0: { hp_pct: 0.06 }, 2: { crit: 0.03, crit_dmg: 0.08 } }, eyeMods: { atk_pct: 0.05, def_pct: 0.05 }, team: {},

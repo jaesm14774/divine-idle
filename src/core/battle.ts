@@ -167,6 +167,8 @@ export class Battle {
   result: BResult = "ongoing";
   wave = 0;
   readonly waves: number;
+  /** 鋒矢陣: the arrowhead every melee monster goes for while it stands */
+  private drawer: Unit | null = null;
   private nextUid = 1;
   readonly limit: number;
   kills = 0;
@@ -258,6 +260,7 @@ export class Battle {
       const nu = this.allies[this.allies.length - 1] as Unit;
       if (hpMap) nu.hp = Math.max(1, Math.min(nu.maxHp, Math.round(nu.maxHp * (hpMap[id] as number))));
       if (form.pos) { const p = form.pos[seat]!; nu.depth = p.depth; nu.lane = p.lane; }
+      if (form.draw && seat === form.eye) this.drawer = nu;
     }
     if (this.allies.length && ULT.power > 0) this.ult = { def: ultOf(this.allies.map((a) => a.faction)), gauge: Math.min(ULT.max, ultStart), fullAt: ultStart >= ULT.max ? 0 : -1, queued: null, casts: 0 };
     if (!fair && state.activePet && state.pets[state.activePet]) {
@@ -469,6 +472,7 @@ export class Battle {
     const taunter = foes.find((f) => f.tauntUntil > this.t);
     if (taunter) return taunter;
     if (u.arch === "caster") { const back = foes.filter((f) => this.isBack(f)); if (back.length) return this.weakest(back); }
+    if (this.drawer?.alive && foes.includes(this.drawer)) return this.drawer;
     return LANES.on ? this.laneFront(u, foes) : this.frontOf(foes);
   }
 
