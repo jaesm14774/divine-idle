@@ -322,6 +322,11 @@ export class App {
     const cdot = hasReadyGoal(s);
     const nReady = readyGoals(s).length;
     if (this.tab === "archive" && this.archiveSub === "codex" && nReady !== this.codexReady) this.renderPanel();
+    // 靈石坊: idle gold keeps coming in, so a 「買不起」 button turns buyable without any click; redraw when that changes
+    if (this.tab === "summon" && this.summonSub === "shop" && shopUnlocked(s)) {
+      const sig = SHOP.map((it) => { const left = leftToday(s, nowMs, it); const ex = left ? null : extraPrice(s, nowMs, it); return s.gold >= (ex ?? itemPrice(s, it)) ? 1 : 0; }).join("");
+      if (sig !== this.shopSig) { const first = this.shopSig === ""; this.shopSig = sig; if (!first) this.renderPanel(); }
+    } else this.shopSig = "";
     this.codexReady = nReady;
     this.syncLocks();
     setDot(this.root.querySelector('.tabs button[data-id="battle"]'), !!s.adventure?.pending);
@@ -833,6 +838,7 @@ export class App {
   }
 
   /** 商店: the gold sink — gold buys dew / tickets / gear, a few per day */
+  private shopSig = "";
   private shopCard(): string {
     const s = this.se.state; const now = this.clock();
     if (!shopUnlocked(s)) return `<div class="card"><h3>商店</h3><div class="meta">通關第 5 關後開放：把閒置靈石換成仙露、天命符和法器，每日限購。</div></div>`;
@@ -847,7 +853,7 @@ export class App {
         <button class="small ${s.gold >= price && left ? "gold" : ""}" data-act="shopbuy" data-id="${it.id}" ${left && s.gold >= price ? "" : "disabled"}>${left ? `${fmt(price)} 靈石` : "售完"}</button></div>`;
     }).join("");
     const any = SHOP.some((it) => leftToday(s, now, it) > 0 && s.gold >= itemPrice(s, it));
-    return `<div class="card"><h3>商店</h3><div class="meta">靈石 ${fmt(s.gold)}　價格依你的放置收益浮動，每天 UTC 0 點（台灣 08:00）重置限購。</div>${rows}
+    return `<div class="card"><h3>商店</h3><div class="meta">價格依你的放置收益浮動，每天 UTC 0 點（台灣 08:00）重置限購。</div>${rows}
       <div class="bar big1"><button class="gold grow" data-act="shopall" ${any ? "" : "disabled"}>⚡ 一鍵購買</button></div></div>`;
   }
 
@@ -1241,7 +1247,7 @@ export class App {
       watch: () => { /* the stage is always visible: nothing to switch */ }, rerender: () => this.afterAct(),
     });
     // whatever starts a challenge replaces the last one: a 世界魔王 result used to offer the arena's 「再戰這位」 (playtest round 4)
-    if (!had && this.se.challenge) { this.lastCh = act === "towergo" || act === "dggo" || act === "arenago" || act === "wkgo" ? { act, id } : null; this.afterAct(); }
+    if (!had && this.se.challenge) { this.lastCh = act === "towergo" || act === "dggo" || act === "arenago" || act === "wkgo" || act === "riftfight" ? { act, id } : null; this.afterAct(); }
   }
 
   /** what the player last started, so the result box can offer 「再戰」 and 「下一層」 without a trip back through the menus */
@@ -1264,7 +1270,8 @@ export class App {
       else if (lc.act === "duelgo") acts.push(`<button class="primary grow" data-act="duelstart">再來一場論道</button>`);
     }
     // 秘境: after a fight the run goes on (pick a blessing, choose the next node) — one tap back to the map
-    if (s.rift.run || lc?.act === "riftfight") acts.unshift(`<button class="primary grow" data-act="riftopen">${s.rift.run ? "回到秘境地圖" : "查看秘境"}</button>`);
+    // only after a 秘境 fight itself: a tower or dungeon result should not offer the 秘境 map
+    if (lc?.act === "riftfight") acts.unshift(`<button class="primary grow" data-act="riftopen">${s.rift.run ? "回到秘境地圖" : "查看秘境"}</button>`);
     if (this.root.dataset.focus === "1") acts.push(`<button class="grow" data-act="focus">☰ 開啟面板</button>`); // the dock is hidden in 沉浸模式: give a way back to the claim / retry buttons
     this.modal(`<div class="${r.neutral || r.won ? "res-win" : "res-lose"}">${r.neutral ? "挑 戰 結 束" : r.won ? "勝 利" : "敗 北"}</div><h2 style="text-align:center">${esc(r.title)}</h2>
       <div class="kv" style="font-size:15px;margin:10px 0;grid-template-columns:1fr">${r.lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`, acts.join(""));

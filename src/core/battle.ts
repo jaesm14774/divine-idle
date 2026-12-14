@@ -952,7 +952,9 @@ export class Battle {
   ultAutoIn(): number | null {
     const st = this.ult;
     if (!st || st.gauge < ULT.max) return null;
-    return this.autoUlt ? 0 : Math.max(0, st.fullAt + ULT.autoDelay - this.t);
+    if (this.autoUlt) return 0;
+    if (!this.autoCast) return Infinity; // 手動技: the player chose to fire everything themselves, so a full gauge waits for the tap
+    return Math.max(0, st.fullAt + ULT.autoDelay - this.t);
   }
 
   private ultStep(): void {
@@ -963,7 +965,8 @@ export class Battle {
       if (!live.length) continue;
       let q = st.queued;
       // the arena rival fires 1 s after its gauge fills; the player's side waits for a tap unless autoUlt is on
-      const wait = side === "enemy" ? (this.even ? 0 : 1) : this.autoUlt ? 0 : ULT.autoDelay;
+      // in 手動技 the player's 神通 never fires by itself
+      const wait = side === "enemy" ? (this.even ? 0 : 1) : this.autoUlt ? 0 : this.autoCast ? ULT.autoDelay : Infinity;
       if (q == null && this.t - st.fullAt >= wait) q = ULT.quality.auto;
       if (q == null) continue;
       st.gauge = 0; st.queued = null; st.fullAt = -1; st.casts++;
