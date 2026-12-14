@@ -18,6 +18,7 @@ import type { FocusPolicy, GameState, Role } from "./types";
 
 type Team = (string | null)[];
 const QUOTA: [Role, number][] = [["guard", 1], ["support", 1], ["controller", 1], ["striker", 2]];
+const CLASSIC: [Role, number][] = [["guard", 1], ["support", 2], ["controller", 1], ["striker", 1]];
 const roleOf = (id: string): Role | undefined => heroById.get(id)?.role;
 
 /** how much the line-up's make-up is worth, only as the greedy fill's starting guess (the fights decide):
@@ -81,7 +82,20 @@ export function bestTeam(s: GameState, opts: { sim?: boolean; set?: Setting; sta
   const f = formationById.get(set.formation ?? s.formation) ?? formationById.get(DEFAULT_FORMATION)!;
   const seat = (x: Team) => arrange(x, f, roleOf);
   if (opts.sim !== false && owned.length > 5) {
-    team = refineBySim(s, team.map((x) => x), owned, solo, seat, set, stage);
+    // a second start: the classic guard + control + two healers + striker. One swap at a time cannot walk from a
+    // no-guard line-up to it, and since supports open the fight (round 11) it often keeps more HP at the wall
+    const classic: string[] = [];
+    for (const [r, k] of CLASSIC) for (const id of byRole(r).slice(0, k)) classic.push(id);
+    // the fielded five is a start too, so a second press starts from the first press's answer and stays there
+    const fielded = s.team.filter(Boolean) as string[];
+    const key = (t: Team) => (t.filter(Boolean) as string[]).sort().join("|");
+    let start = team.map((x) => x), startSc = trialScore(s, seat(start), stage, SIM_SEEDS, set);
+    for (const alt of [classic, fielded] as Team[]) {
+      if (alt.length !== 5 || key(alt) === key(start)) continue;
+      const sc = trialScore(s, seat(alt), stage, SIM_SEEDS, set);
+      if (sc > startSc + 0.1) { start = [...alt]; startSc = sc; }
+    }
+    team = refineBySim(s, start, owned, solo, seat, set, stage);
     // the last word goes to more fights: if today's line-up does better on the wall stage, keep its gods;
     // on a tie (both win every time, or both lose the same way) the one with more power stays, so a stuck player is never left with less
     const cur = s.team.filter(Boolean) as string[];

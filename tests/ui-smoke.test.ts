@@ -97,6 +97,10 @@ describe("UI smoke run", () => {
     rf!.click(); vi.advanceTimersByTime(50); app.render();
     expect(se.state.heroes[hid]!.star * 1000 + se.state.heroes[hid]!.shards).toBeGreaterThan(sh0);
     expect(se.state.dew).toBeLessThan(50_000);
+    // a support's card says it casts at once and turns overheal into a 慈光 shield
+    (document.querySelector('.hero-row[data-act="expand"][data-id="h_guanyin"]') as HTMLElement | null)?.click(); app.render();
+    expect(document.body.textContent).toContain("搶先出手");
+    expect(document.body.textContent).toContain("慈光護盾");
     // 輪迴: only progress past the rebirth record pays, and the panel says how much now and ten stages later
     se.state.prestige.best = 120; se.state.cleared = 150;
     (document.querySelector('[data-act="tab"][data-id="archive"]') as HTMLElement | null)?.click(); app.render();

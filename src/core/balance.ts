@@ -121,6 +121,11 @@ export const B = {
   rebirthHintLong: 1.03, rebirthLongStallMs: 60 * 60_000,
   /** the ×1.03 step is offered only when the last climb back took at most this long (ninth playtest: small steps took 5–24 hours to climb back) */
   rebirthLongClimbMs: 45 * 60_000,
+  // ---- supports (round 11): late fights are decided in the first seconds (first death at 2-5% of the time limit), so a healer's
+  // first cast at half cooldown (about 5 s) came after the burst. Supports now open the fight, and a support's overhealing
+  // becomes a 慈光 ward (one per god, refreshed, capped), so an opening heal on a full-health team still blunts the burst.
+  supportOpen: 0.3, supportOpenHurt: 0.9,
+  overhealWard: 0.3, overhealWardCap: 0.15, overhealWardDur: 5,
   // tenth playtest: all four stall/climb times are play time (playMs), not hours away. A casual player is in the game about an hour a
   // day; late climbs back took 35–70 minutes of play, and a ×1.11 step whose climb took 69 minutes bought nothing in four days
   /** even a big step waits until the wall has held this long (ninth playtest: the hint showed at minute 13 on a wall that fell on the next try) */
