@@ -122,6 +122,9 @@ export function bestSeating(s: GameState, team: Team, stage = Math.max(1, s.clea
     }
     if (!improved) break;
   }
+  // five seeds can flatter a swap: playtest A (round 17) got a support on the 陣眼 that then lost the stage below twice.
+  // Keep the swapped seats only when they also win on fights the search never saw.
+  if (best.join("|") !== team.join("|") && trialScore(s, best, stage, VERIFY_SEEDS, set) <= trialScore(s, team, stage, VERIFY_SEEDS, set)) return [...team];
   return best;
 }
 
