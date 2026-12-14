@@ -29,7 +29,7 @@ import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
 import { RULES, answerers, benchAnswerers, ruleMonsters, ruleOf } from "../core/proto";
-import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
+import { TOOL_NAME, growthAdvice, stageCounters, stageFactionLines } from "../core/advisor";
 import { arrangeBest, autoPlanDue, planIsPlayers, runAutoPlan, applyBestGods, benchPlan, catchUpFields, catchUpSeat, fightsBetter, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
 import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
@@ -522,7 +522,10 @@ export class App {
       ruleLine = have.length ? `<div class="ok"><b>本關規則・${esc(sRd.name)}</b>　隊上 ${names(have)} 能破；還是輸的話，差的是戰力或站位。</div>`
         : `<div class="miss"><b>本關規則・${esc(sRd.name)}</b>　缺${esc(sRd.needName)}：${bench.length ? `仙班裡 ${names(bench)} 可以，${planH.includes('data-act="simplan"') ? "按上面的「模擬找打法」會算出培養誰、花多少" : planH ? "上面模擬出的打法已算好培養誰、花多少" : "推到這關時用「模擬找打法」算培養誰、花多少"}，通常比硬練主力便宜得多` : "仙班裡還沒有，可以祈願，或先練主力硬打"}</div>`;
     }
-    const lines = ruleLine + ctrs.map((c) => {
+    // a god the stage's main factions beat takes +20% and deals −15%: name it next to the trait answers (round 20)
+    const fac = stageFactionLines(s, stage).filter((f) => f.hurt.length).map((f) =>
+      `<div class="miss"><b>${FACTION_NAME[f.faction]}</b>　剋${FACTION_NAME[f.beats]}，隊上 ${esc(f.hurt.join("、"))} 吃虧：${f.bench.length ? `仙班裡 ${esc(f.bench.join("、"))} 屬${FACTION_NAME[f.beatenBy!]}，剋它，可換上場` : "可換成其他陣營的神明"}</div>`).join("");
+    const lines = ruleLine + fac + ctrs.map((c) => {
       const need = c.tools.map((t) => TOOL_NAME[t]).join("或");
       if (c.have.length) return `<div class="ok"><b>${esc(c.trait)}</b>　要${need}：隊上 ${esc(c.have.join("、"))} 有</div>`;
       if (c.byTactic) return `<div class="ok"><b>${esc(c.trait)}</b>　戰術「${s.tactic.focus === "threat" ? "威脅優先" : "後排優先"}」會先打它</div>`;
@@ -538,7 +541,7 @@ export class App {
     const first = reb && !tips.length;
     const auto = stage === s.cleared + 1 ? `<div class="plan autoplan"><small>自動找打法：${s.autoPlanOff ? "關" : planIsPlayers(stage) ? "開，但這關怎麼破由你決定：輸了只列出建議，不會自動換陣" : "開，輸了這關會自己模擬並換上明顯更好的打法"}</small><button class="small" data-act="autoplan">${s.autoPlanOff ? "開啟" : "關閉"}</button></div>` : "";
     return `<div class="stuck">${first ? reb : ""}${planH}${auto}${first ? "" : reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
-      ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) && (!sRule || answerers(s.team, sRule).length) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以${planRef}。</div>` : ""}</div>` : ""}</div>`;
+      ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${!fac && ctrs.every((c) => c.have.length || c.byTactic) && (!sRule || answerers(s.team, sRule).length) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以${planRef}。</div>` : ""}</div>` : ""}</div>`;
   }
 
   /** the cheapest next level in the line-up, so 「資源不夠」 says how far off it is (eighth playtest: it showed with 91.9M 靈石 in hand) */
@@ -662,7 +665,17 @@ export class App {
       // which of my gods answer each trait, before the fight, not only in the 戰報 after a loss (15th playtest)
       const ctr = new Map(stageCounters(s, s.stage).map((c) => [c.trait, c]));
       const ok = (name: string) => { const c = ctr.get(name); return !c ? null : c.have.length > 0 || c.byTactic; };
-      const trTags = tr.map((t) => { const o = ok(t.name); return `<span class="tr-tag${o === null ? "" : o ? " ok" : " no"}">${o === null ? "" : o ? "✔" : "✘"}${esc(t.name)}</span>`; }).join("");
+      // the faction cycle (round 20): +20% / −15% decides more fights than any trait, and the card never named an enemy faction
+      const fl = stageFactionLines(s, s.stage);
+      const up = Math.round((B.advantage - 1) * 100), down = Math.round((1 - B.disadvantage) * 100);
+      const fTags = fl.map((f) => `<span class="tr-tag${f.hurt.length ? " no" : f.edge.length ? " ok" : ""}">${f.hurt.length ? "✘" : f.edge.length ? "✔" : ""}${FACTION_NAME[f.faction]}</span>`).join("");
+      const fLines = fl.map((f) => {
+        const by = f.beatenBy ? `；${FACTION_NAME[f.beatenBy]}剋${FACTION_NAME[f.faction]}，打它多 ${up}%` : "";
+        const hurt = f.hurt.length ? `<small class="ctr-no">✘ 隊上 ${esc(f.hurt.join("、"))} 屬${FACTION_NAME[f.beats]}${f.bench.length ? `：仙班裡 ${esc(f.bench.join("、"))} 屬${FACTION_NAME[f.beatenBy!]}` : ""}</small>` : "";
+        const edge = f.edge.length ? `<small class="ctr-ok">✔ 隊上 ${esc(f.edge.join("、"))} 屬${FACTION_NAME[f.beatenBy!]}</small>` : "";
+        return `<div><b>敵方陣營・${FACTION_NAME[f.faction]} ×${f.n}</b>　${FACTION_NAME[f.faction]}剋${FACTION_NAME[f.beats]}：${FACTION_NAME[f.beats]}神明被它打多 ${up}%、打它少 ${down}%${by}。${hurt}${edge}</div>`;
+      }).join("");
+      const trTags = fTags + tr.map((t) => { const o = ok(t.name); return `<span class="tr-tag${o === null ? "" : o ? " ok" : " no"}">${o === null ? "" : o ? "✔" : "✘"}${esc(t.name)}</span>`; }).join("");
       const ctrLine = (name: string): string => {
         const c = ctr.get(name); if (!c) return "";
         const need = c.tools.map((x) => TOOL_NAME[x]).join("或");
@@ -675,7 +688,7 @@ export class App {
       const ruleHtml = rd ? `<div class="intel-rule ${ans.length ? "ok" : "no"}"><b>本關規則・${esc(rd.name)}</b>　${esc(rd.what)}<i>對策：${esc(rd.counter)}</i><small>${ans.length ? `✔ 隊上有：${ans.map((id) => esc(heroById.get(id)?.name ?? id)).join("、")}` : `✘ 隊上沒有${esc(rd.needName)}`}</small></div>` : "";
       intelHtml = ruleHtml + `<details class="intel-det"><summary><span class="intel-k">第 ${s.stage} 關・${esc(pz.name)}</span><span class="intel-tags">${trTags}</span><i class="chev">▾</i></summary>
         <div class="tip">${esc(pz.tip)}</div>
-        <div class="trl">${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i>${ctrLine(t.name)}</div>`).join("")}${stageMoves(s.stage).filter((m) => !ruleWho.has(m.who)).map((m) => `<div class="mv"><b>妖招・${esc(m.move.name)}</b><small>${esc(m.who)}${m.move.windup ? "・會蓄力" : ""}</small>　${esc(m.move.desc)}<i>破解：${esc(m.move.counter)}</i></div>`).join("")}</div></details>`;
+        <div class="trl">${fLines}${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i>${ctrLine(t.name)}</div>`).join("")}${stageMoves(s.stage).filter((m) => !ruleWho.has(m.who)).map((m) => `<div class="mv"><b>妖招・${esc(m.move.name)}</b><small>${esc(m.who)}${m.move.windup ? "・會蓄力" : ""}</small>　${esc(m.move.desc)}<i>破解：${esc(m.move.counter)}</i></div>`).join("")}</div></details>`;
     }
     return `<div class="card tactic-hub">
       ${intelHtml}

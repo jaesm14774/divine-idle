@@ -10,6 +10,7 @@ import { CHAPTERS, LAST_CHAPTER, STAGES_PER_CHAPTER, bossOf, chapterIndexOf, cha
 import { B } from "./balance";
 import { TRAIT_OF, TRAITS, type TraitDef } from "./traits";
 import { moveOf, type EnemyMove } from "./enemy-moves";
+import type { Faction } from "./types";
 
 export interface Puzzle { id: string; name: string; tip: string; waves: [string, string, string] }
 
@@ -188,4 +189,16 @@ export function stageTraits(stage: number): TraitDef[] {
     if (t && !seen.some((x) => x.id === t)) seen.push(TRAITS[t]);
   }
   return seen;
+}
+
+/** enemy factions of a stage (all waves), most common first. 妖魔 sits outside the cycle (balance.ts BEATS), so it is left out.
+ *  Round 20 sims: the cycle decides more fights than any monster trait (a 天界 guard won 0/24 at stage 100, where 梵境 hits it +20%,
+ *  and 24/24 as 妖魔 with the same kit), yet the stage card never named an enemy faction. */
+export function stageFactions(stage: number): { faction: Faction; n: number }[] {
+  const c = new Map<Faction, number>();
+  for (let w = 0; w < 3; w++) for (const id of waveOf(stage, w)) {
+    const f = enemyById.get(id)?.faction;
+    if (f && f !== "yao") c.set(f, (c.get(f) ?? 0) + 1);
+  }
+  return [...c].map(([faction, n]) => ({ faction, n })).sort((a, z) => z.n - a.n);
 }
