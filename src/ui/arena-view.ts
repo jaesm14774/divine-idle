@@ -333,7 +333,7 @@ export class ArenaView {
       const bn = this.host.querySelector("#banner") as HTMLElement | null;
       if (bn) bn.innerHTML = "";
       this.inner.querySelectorAll(":scope > .fx").forEach((n) => n.remove());
-      this.liveTexts = []; this.textStack.clear(); this.emoteAt.clear(); this.stopOverlays();
+      this.liveTexts = []; this.textStack.clear(); this.emoteAt.clear(); this.quietUntil = 0; this.stopOverlays();
       const bg = b.bgId ?? chapterOf(b.stage).id;
       (this.host.querySelector("#abg") as HTMLElement).style.backgroundImage = `url(${art("bg", bg)})`;
       this.ambientFor(bg);
@@ -577,6 +577,7 @@ export class ArenaView {
     t.className = `bigtitle ult${ally ? "" : " foe"}`; t.style.setProperty("--fc", col);
     t.innerHTML = `<small>${tag}</small>${esc(e.text ?? "")}`;
     void t.offsetWidth; t.classList.add("show");
+    this.quietUntil = this.now() + 1300; // let the title and the damage read: no pain bubbles or stun labels under it (playtest round 17)
     this.screenFlash(ally ? 0.45 : 0.3, col);
     this.shake(ally ? 12 : 8, 620);
     if (ally) this.cinematic(undefined, col, 1100); else this.camera(1.06, 700);
@@ -875,7 +876,7 @@ export class ArenaView {
         break;
       }
       case "stun": {
-        this.text(e.dst, "眩暈", "skill");
+        if (this.now() >= this.quietUntil) this.text(e.dst, "眩暈", "skill"); // the 💫 and the stun ring still show
         if (p && this.effects) {
           if (this.vfx3d.ready) this.m3!.stunFx3D(this.vfx3d as Vfx3D, p);
           else stunFx(this.vfx, p);
@@ -949,7 +950,8 @@ export class ArenaView {
     // Expressive comic pain reaction bubble on crits or periodic hits
     const now = this.now();
     const lastEm = this.emoteAt.get(uid) ?? 0;
-    if ((strong && now - lastEm > 550) || (!strong && now - lastEm > 1900 && Math.random() < 0.42)) {
+    if (now < this.quietUntil) { /* the ultimate title is up */ }
+    else if ((strong && now - lastEm > 550) || (!strong && now - lastEm > 1900 && Math.random() < 0.42)) {
       this.emoteAt.set(uid, now);
       const p = this.center(uid);
       if (p) {
@@ -1322,6 +1324,7 @@ export class ArenaView {
   private world!: HTMLElement;
   private textStack = new Map<number, { t: number; n: number }>();
   private emoteAt = new Map<number, number>();
+  private quietUntil = 0;
 
   /** (x, y) in logical px */
   private textAt(x: number, y: number, s: string, cls: string): HTMLElement {
