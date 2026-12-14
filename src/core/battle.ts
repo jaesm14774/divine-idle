@@ -169,6 +169,8 @@ export class Battle {
   readonly waves: number;
   /** 鋒矢陣: the arrowhead every melee monster goes for while it stands */
   private drawer: Unit | null = null;
+  /** how the hit in progress lands, when it is not a plain swing: a monster skill's name, or 穿透 */
+  private hitCause: string | null = null;
   private nextUid = 1;
   readonly limit: number;
   kills = 0;
@@ -679,7 +681,7 @@ export class Battle {
     if (this.focus === u.uid) this.focus = null;
     const dev: BEvent = { t: this.t, kind: "death", dst: u.uid };
     // a fallen god says who felled it and how (15th playtest: "nothing on screen explains why the top lane died first")
-    if (u.side === "ally" && by && by.side === "enemy") { dev.src = by.uid; dev.text = byBurn ? "灼燒" : by.arch === "caster" ? "法術" : by.arch === "boss" ? "首領" : by.arch === "hero" ? "鬥法" : "近戰"; }
+    if (u.side === "ally" && by && by.side === "enemy") { dev.src = by.uid; dev.text = byBurn ? "灼燒" : this.hitCause ?? (by.arch === "caster" ? "法術" : by.arch === "boss" ? "首領" : by.arch === "hero" ? "鬥法" : "近戰"); }
     this.events.push(dev);
     this.charge(u.side === "enemy" ? "ally" : "enemy", ULT.perKill);
     if (u.side === "enemy" && this.bonus.killHeal) for (const a of this.allies) if (a.alive) this.heal(a, Math.floor(a.maxHp * this.bonus.killHeal), a);
@@ -924,7 +926,9 @@ export class Battle {
       sk.cdUntil = this.t + (sk.def.cd ?? 9) * (1 - this.fxOf(u).cdr);
       this.events.push({ t: this.t, kind: "cast", src: u.uid, text: castDef.name, icon: castDef.id, amt: useUlt ? 2 : 1 });
       const cache = new Map<Target, Unit[]>();
+      this.hitCause = u.side === "enemy" ? castDef.name : null;
       for (const e of castDef.effects ?? []) this.applyEffect(u, e, castMult, cache);
+      this.hitCause = null;
       if (u.side === "ally" && this.bonus.skillBurn && castDef.effects?.some((e) => e.type === "damage")) {
         const hit = [...cache.entries()].filter(([k]) => k.startsWith("enemy")).flatMap(([, v]) => v);
         for (const t of new Set(hit)) if (t.alive) t.dots.push({ coef: this.bonus.skillBurn, atk: this.atk(u), start: this.t, total: 4, done: 0, src: u.uid });
@@ -939,7 +943,7 @@ export class Battle {
         // 站位: a brute's heavy swing carries through to whoever stands right behind its target in the same lane
         if (LANES.on && LANES.pierce > 0 && u.side === "enemy" && u.arch === "brute") {
           const b = this.behind(tgt, this.foes(u));
-          if (b) this.dealDamage(u, b, LANES.pierce, false, { basic: true, single: true });
+          if (b) { this.hitCause = "穿透"; this.dealDamage(u, b, LANES.pierce, false, { basic: true, single: true }); this.hitCause = null; }
         }
       }
     }
