@@ -74,3 +74,23 @@ describe("卡關診斷 (stuck-stage advice)", () => {
   });
 });
 
+
+describe("stage faction lines (round 20)", () => {
+  it("names a 天界 god as outmatched where 梵境 monsters dominate, and a 玄門 god on the bench as the answer", async () => {
+    const { stageFactionLines } = await import("../src/core/advisor");
+    const { stageFactions } = await import("../src/core/encounters");
+    const { createState } = await import("../src/core/game");
+    const { HEROES } = await import("../src/core/data");
+    const stage = 111;
+    expect(stageFactions(stage)[0]!.faction).toBe("fan");
+    expect(stageFactions(5).length).toBe(0); // 妖魔 only: outside the cycle
+    const s = createState(1, 0);
+    for (const h of HEROES) s.heroes[h.id] = { level: 50, rank: 1, star: 3, shards: 0 } as never;
+    s.team = ["h_chiyan", "h_niumowang", null, null, null];
+    const fan = stageFactionLines(s, stage).find((f) => f.faction === "fan")!;
+    expect(fan.beats).toBe("tian");
+    expect(fan.beatenBy).toBe("xuan");
+    expect(fan.hurt).toEqual([HEROES.find((h) => h.id === "h_chiyan")!.name]);
+    expect(fan.bench.length).toBeGreaterThan(0);
+  });
+});

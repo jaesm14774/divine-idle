@@ -8,10 +8,11 @@
 import { autoEquip } from "./game";
 import { dewReserve, growHero, growHeroes, growMounts, growPets, lineupTopped, offerIncenseAll, refineTeam, upgradeWornGear } from "./bulk";
 import { heroById, skillById } from "./data";
-import { stageTraits } from "./encounters";
+import { BEATS } from "./balance";
+import { stageFactions, stageTraits } from "./encounters";
 import { teamPower } from "./formulas";
 import type { TraitId } from "./traits";
-import type { GameState } from "./types";
+import type { Faction, GameState } from "./types";
 
 export interface GrowthTip {
   /** UI action and its id (the same data-act the normal buttons use) */
@@ -118,4 +119,31 @@ export function stageCounters(s: GameState, stage: number): CounterLine[] {
     out.push({ trait: t.name, tools, have, byTactic, bench });
   }
   return out;
+}
+
+export interface FactionLine {
+  faction: Faction;
+  /** monsters of that faction over the stage's three waves */
+  n: number;
+  /** the faction it beats (my gods of it take more and deal less) and the one that beats it */
+  beats: Faction; beatenBy: Faction | undefined;
+  /** team gods it beats, team gods that beat it, owned bench gods that would (names, at most 3) */
+  hurt: string[]; edge: string[]; bench: string[];
+}
+
+/** the faction cycle against this stage's monsters, so the stage card says who is outmatched before the fight */
+export function stageFactionLines(s: GameState, stage: number): FactionLine[] {
+  const team = s.team.filter((x): x is string => !!x && !!s.heroes[x]);
+  const benchIds = Object.keys(s.heroes).filter((id) => !team.includes(id) && heroById.has(id));
+  const of = (id: string) => heroById.get(id)!.faction;
+  const name = (id: string) => heroById.get(id)!.name;
+  return stageFactions(stage).map(({ faction, n }) => {
+    const beats = BEATS[faction] as Faction;
+    const beatenBy = (Object.keys(BEATS) as Faction[]).find((k) => BEATS[k] === faction);
+    const edge = team.filter((id) => of(id) === beatenBy);
+    const hurt = team.filter((id) => of(id) === beats);
+    const bench = edge.length || !hurt.length ? [] : benchIds.filter((id) => of(id) === beatenBy)
+      .sort((a, z) => (s.heroes[z]!.level - s.heroes[a]!.level) || a.localeCompare(z)).slice(0, 3);
+    return { faction, n, beats, beatenBy, hurt: hurt.map(name), edge: edge.map(name), bench: bench.map(name) };
+  });
 }
