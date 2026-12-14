@@ -9,6 +9,7 @@ import { TRAITS, TRAIT_OF } from "../core/traits";
 import { arenaFoes, claimArenaChest, expectedWin, prepareArena, refreshFoes, ticketsLeft, ticketsMax, tierOf } from "../core/modes/arena";
 import { claimMilestone, claimSignin, claimTask, nextSignDay, points, scaledReward, signedToday } from "../core/modes/daily";
 import { dungeonReward, dungeonStageEq, dungeonTheme, entriesLeft, firstClearReward, isNewFloor, prepareDungeon, sweepDungeon, unlockedLevel } from "../core/modes/dungeon";
+import { shortName } from "./names";
 import { isTowerBoss, prepareTower, towerReward, towerTheme } from "../core/modes/tower";
 import { towerStageEq } from "../core/modes/common";
 import { claimDailyAll, sweepAll } from "../core/bulk";
@@ -82,7 +83,7 @@ function rift(se: Session, now: number): string {
   }
   const hp = run.team.filter((x): x is string => !!x).map((id) => {
     const v = run.hp[id] ?? 0; const d = heroById.get(id)!;
-    return `<div class="rh ${v <= 0 ? "dead" : ""}"><img src="${art("heroes", id)}" alt=""><i><u style="width:${Math.round(v * 100)}%"></u></i><small>${v <= 0 ? "陣亡" : Math.round(v * 100) + "%"}</small><span>${esc(d.name)}</span></div>`;
+    return `<div class="rh ${v <= 0 ? "dead" : ""}"><img src="${art("heroes", id)}" alt=""><i><u style="width:${Math.round(v * 100)}%"></u></i><small>${v <= 0 ? "陣亡" : Math.round(v * 100) + "%"}</small><span title="${esc(d.name)}">${esc(shortName(d.name))}</span></div>`;
   }).join("");
   const can = moves(run);
   const pend = run.pending;
