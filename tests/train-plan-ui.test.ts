@@ -12,6 +12,8 @@ describe("培養後備 in the stuck card (eighth playtest)", () => {
     const { Session } = await import("../src/core/session");
     const { App } = await import("../src/ui/app");
     const s = normalize(JSON.parse(fs.readFileSync("tests/fixtures/wall236.json", "utf8")), Date.now());
+    // round 14 made 瑤羽鳳儀仙 stronger and the Lv200 team now breaks 236 by itself: Lv180 keeps it a wall only the bench breaks
+    for (const id of s.team) if (id) s.heroes[id]!.level = Math.floor(s.heroes[id]!.level * 0.9);
     const store = new MemorySaveStore(); store.data = serialize(s);
     const se = new Session(store, () => Date.now(), 11);
     const app = new App(se, document.getElementById("app") as HTMLElement, () => Date.now()) as any;

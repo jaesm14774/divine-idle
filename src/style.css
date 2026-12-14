@@ -157,7 +157,7 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 
 /* ---------- Battlefield Stage ---------- */
 .stage { position: relative; min-width: 0; min-height: 0; background: #07060b; overflow: hidden; }
-.arena { position: absolute; inset: 0; overflow: hidden; --k: 1; --ku: 1; --uk: 1; }
+.arena { position: absolute; inset: 0; overflow: hidden; isolation: isolate; --k: 1; --ku: 1; --uk: 1; }
 .arena-inner { position: absolute; inset: 0; background-size: cover; background-position: center; background-color: #14111c; }
 .bgdrift {
   position: absolute; inset: -3.5%; background-size: cover; background-position: center 62%;
