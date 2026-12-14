@@ -1008,7 +1008,7 @@ export class ArenaView {
     if (u.arch === "boss") { this.shake(10, 420); this.screenFlash(0.4); }
     if (u.side === "ally" && e.src != null) {
       const by = this.unit(b, e.src);
-      if (by) this.textAt(Math.max(p.x, 100 / (this.k || 1)), p.y - 40, `被${by.name}擊倒・${e.text ?? ""}`, "mark ko");
+      if (by) this.textAt(p.x, p.y - 40, `被${by.name}擊倒・${e.text ?? ""}`, "mark ko");
     }
   }
 
@@ -1246,6 +1246,12 @@ export class ArenaView {
     f.addEventListener("animationend", () => f.remove());
     window.setTimeout(() => f.remove(), 2200); // CSS animations do not run while the tab is hidden, so never rely on animationend alone
     this.inner.appendChild(f);
+    // keep long labels (a death cause, a bubble) wholly on screen: they are centred on x and pop to 1.28x
+    const cx = x * this.k;
+    if (cx < 170 || cx > w - 170) {
+      const hw = Math.ceil(f.offsetWidth * 0.64) + 6;
+      if (hw * 2 < w) f.style.left = `${Math.min(w - hw, Math.max(hw, cx))}px`;
+    }
   }
 
   // ------------------------------------------------------------------ per-frame
