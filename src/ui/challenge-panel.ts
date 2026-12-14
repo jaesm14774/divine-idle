@@ -1,7 +1,7 @@
 // 挑戰 hub: tower / dungeons / arena / daily. Pure HTML builders plus one action handler.
 import { PUSH_MAX, dungeonPushOpen, pushDungeons, pushTower, towerPushOpen } from "../core/modes/push";
 import { B, BEATS } from "../core/balance";
-import { heroById } from "../core/data";
+import { heroById, skillById } from "../core/data";
 import { teamPower } from "../core/formulas";
 import type { Session } from "../core/session";
 import { themeTraitIds, type Challenge, type MResult, type Theme } from "../core/modes/common";
@@ -239,6 +239,10 @@ function worldBoss(se: Session, now: number): string {
   const s = se.state, wb = s.worldBoss;
   if (!wbUnlocked(s)) return `<div class="card"><h3>世界王</h3><div class="meta">通關第 ${B.worldBoss.minStage} 關後開放。每天輪替一隻章節 Boss，沒有血量上限，60 秒內打出越多傷害，領的獎勵越多。</div></div>`;
   const id = wbBossId(now), def = enemyById.get(id), left = wbAttemptsLeft(s, now), unit = wbUnit(s), ready = wbReady(s, now);
+  const BW = B.worldBoss.breakWindow, breaks = (e: { type: string }) => e.type === "stun" || e.type === "silence";
+  const team = s.team.filter((x): x is string => !!x);
+  const breakers = team.filter((x) => { const h = heroById.get(x); return !!h && !!skillById.get(h.active)?.effects?.some(breaks); }).length;
+  const ultBreaks = team.length > 0 && ultOf(team.map((x) => heroById.get(x)!.faction)).effects.some(breaks);
   const rows = B.worldBoss.tiers.map((_, i) => {
     const tgt = wbTarget(s, i), done = wb.claimed.includes(i), can = ready.includes(i), r = wbTierReward(s, i);
     return `<div class="goal ${done ? "done" : can ? "ready" : ""}"><div class="gtxt"><b>第 ${i + 1} 階　${fmt(tgt)} 傷害</b><div class="meta">${B.worldBoss.tiers[i]!.x} 倍同級 Boss 血量　<span class="rw">${esc(rewardText({ gold: r.gold, dew: r.dew, ticket: r.ticket }))}</span></div>
@@ -248,7 +252,7 @@ function worldBoss(se: Session, now: number): string {
   return `<div class="card"><h3>世界王　今日：${esc(def?.name ?? id)}</h3>
     <div class="wbhero"><img src="${art("enemies", id)}" alt=""><div><div class="meta">血量沒有上限，限時 ${B.worldBoss.limit} 秒；結果是你打出的總傷害。每天換一隻章節 Boss，次日 0 點（UTC）重置獎勵；沒用完的次數會留到隔天（最多多存 ${B.worldBoss.carryMax} 次）。</div>
     <div class="meta">今日最佳 <b>${fmt(wb.best)}</b>（${(wb.best / unit).toFixed(1)} 隻同級 Boss）　歷史最佳 ${fmt(wb.top)}　剩餘 ${left}/${wbAttemptsMax(se.state, now)} 次${wb.carry ? `（含之前留下的 ${wb.carry} 次）` : ""}</div></div></div>
-    <div class="puzzle">${wbFactionTip(s, def?.faction)}<div class="tip">打法提示：Boss 的「魔威」蓄力 ${2} 秒後全體受傷，用眩暈或沉默打斷它；盾與治療能讓隊伍撐滿 60 秒，輸出技能轉好就放。</div></div>
+    <div class="puzzle">${wbFactionTip(s, def?.faction)}<div class="tip">打法提示：Boss 蓄力「魔威」時用眩暈或沉默打斷它，會露出 ${BW.dur} 秒破綻，這段時間傷害 ×${BW.mult}。有眩暈或沉默技能的神明會把技能留到它蓄力時才放，你的隊伍有 ${breakers} 位${breakers ? "" : "，換幾位進來分數會高很多"}。${ultBreaks ? "你的神通也能打斷，留到它蓄力時再點。" : ""}</div></div>
     <div class="bar"><button class="primary grow" data-act="wbgo" ${left > 0 ? "" : "disabled"}>挑戰世界王（${left}/${wbAttemptsMax(se.state, now)}）</button>${wbQuickOpen(s) ? `<button class="grow" data-act="wbquick" ${left > 0 ? "" : "disabled"}>⏩ 快速挑戰全部</button>` : ""}<button class="gold grow" data-act="wbclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
     <div class="card"><h3>傷害獎勵（每階每天領一次）</h3>${rows}</div>`;
 }

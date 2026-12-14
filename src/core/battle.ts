@@ -48,6 +48,8 @@ export interface Unit {
   ultimate?: { def: Pick<SkillDef, "name" | "effects" | "cd"> & { id?: string }; mult: number } | null;
   /** monsters charge their skill first: the time it fires (0 = not charging). A stun cancels it. */
   windup?: number;
+  /** 世界王: an interrupted charge leaves the boss wide open until this time (setup.breakWindow) */
+  brokenUntil?: number;
   nextAct: number;
   skill: { def: Pick<SkillDef, "name" | "effects" | "cd"> & { id?: string }; cdUntil: number; mult: number } | null;
   alive: boolean; arch: Arch | "hero";
@@ -88,6 +90,8 @@ export interface FoeSpec {
 }
 export interface BattleSetup {
   waves: FoeSpec[][];
+  /** 世界王: interrupting the boss's charge opens a window where every hit on it deals `mult` (in place of the usual 破綻 bonus) */
+  breakWindow?: { dur: number; mult: number };
   limit: number;
   bgId: string;
   label: string;
@@ -556,9 +560,17 @@ export class Battle {
     }
   }
 
+  /** an interrupt's floating text; in 世界王 it also opens the break window (the reason to save a stun or the 神通 for the charge) */
+  private openBreak(t: Unit): string {
+    const w = this.setup?.breakWindow;
+    if (!w) return "打斷！";
+    t.brokenUntil = this.t + w.dur;
+    return `打斷！破綻 ×${w.mult}`;
+  }
+
   /** 破綻: stunned, armour-broken or burning. Anything hitting it deals more. */
   isExposed(u: Unit): boolean {
-    return u.stunUntil > this.t || u.dots.length > 0 || u.buffs.some((b) => b.stat === "def_pct" && b.value < 0 && b.until > this.t);
+    return (u.brokenUntil ?? 0) > this.t || u.stunUntil > this.t || u.dots.length > 0 || u.buffs.some((b) => b.stat === "def_pct" && b.value < 0 && b.until > this.t);
   }
 
   private dealDamage(src: Unit, dst: Unit, coef: number, isDot = false, opt: { vsExposed?: number; execute?: { below: number; mult: number }; basic?: boolean; single?: boolean; ultScale?: number } = {}): void {
@@ -569,7 +581,8 @@ export class Battle {
     const defMod = this.mod(dst, "def_pct");
     let extra = 1; let label = "";
     if (!isDot) {
-      if (this.isExposed(dst)) { extra *= B.exposedMult; label = "破綻 "; }
+      if ((dst.brokenUntil ?? 0) > this.t) { extra *= this.setup?.breakWindow?.mult ?? B.exposedMult; label = "破綻 "; }
+      else if (this.isExposed(dst)) { extra *= B.exposedMult; label = "破綻 "; }
       if (opt.vsExposed && this.isExposed(dst)) { extra *= 1 + opt.vsExposed; label = "借勢 "; }
       if (opt.execute && dst.hp / dst.maxHp < opt.execute.below) { extra *= opt.execute.mult; label = "斬殺 "; }
       extra *= this.traitTaken(dst, !!opt.basic);
@@ -783,7 +796,16 @@ export class Battle {
             // so its phases and its charged skill still happen (playtest round 14: the world boss spent the whole fight stunned)
             const dr = t.ccDr && this.t < t.ccDr.until ? t.ccDr : { n: 0, until: 0 };
             const k = B.bossCcDr[dr.n] ?? 0;
-            if (k <= 0) { if (dr.n === B.bossCcDr.length) { this.mark(t, "抗控"); dr.n++; } t.ccDr = dr; break; }
+            if (k <= 0) {
+              // 世界王: the boss shrugs the stun off, but a stun during its charge still breaks the charge. Without this the
+              // AoE stuns of the first seconds used up the count, the hint "stun it to interrupt" never worked, and the 60 s were watch-only
+              if (this.setup?.breakWindow && t.windup) {
+                t.windup = 0; t.nextAct = Math.min(t.nextAct, this.t + 0.5);
+                if (t.skill) t.skill.cdUntil = this.t + (t.skill.def.cd ?? 9) * 0.5;
+                this.events.push({ t: this.t, kind: "interrupt", dst: t.uid, text: this.openBreak(t) });
+              } else if (dr.n === B.bossCcDr.length) { this.mark(t, "抗控"); dr.n++; }
+              t.ccDr = dr; break;
+            }
             dur *= k; t.ccDr = { n: dr.n + 1, until: this.t + dur + B.bossCcReset };
           }
           t.stunUntil = Math.max(t.stunUntil, this.t + dur);
@@ -792,7 +814,7 @@ export class Battle {
           if (t.windup) { // a charged monster skill is cancelled by the stun
             t.windup = 0;
             if (t.skill) t.skill.cdUntil = this.t + (t.skill.def.cd ?? 9) * 0.5;
-            this.events.push({ t: this.t, kind: "interrupt", dst: t.uid, text: "打斷！" });
+            this.events.push({ t: this.t, kind: "interrupt", dst: t.uid, text: this.openBreak(t) });
           }
           break;
         }
@@ -825,7 +847,7 @@ export class Battle {
           t.silenceUntil = Math.max(t.silenceUntil ?? 0, this.t + e.dur);
           if (t.windup) { // silence breaks a charge like a stun does (the 沉默 gods were useless against telegraphs)
             t.windup = 0; t.nextAct = Math.min(t.nextAct, this.t + 0.5);
-            this.events.push({ t: this.t, kind: "interrupt", dst: t.uid, text: "打斷！" });
+            this.events.push({ t: this.t, kind: "interrupt", dst: t.uid, text: this.openBreak(t) });
           }
           if (t.skill) t.skill.cdUntil = Math.max(t.skill.cdUntil, this.t) + e.dur * 0.7;
           this.mark(t, `沉默 ${e.dur}秒`);
@@ -903,6 +925,9 @@ export class Battle {
     // 溺魂水咒 rule: a god whose skill can break a charge saves it for the water ghost's charge (up to PROTO.holdMax seconds late)
     if (ready && sk && u.side === "ally" && this.rule === "silence" && !u.forceCast && sk.def.effects?.some(breaksCharge) && this.t < sk.cdUntil + PROTO.holdMax
       && this.enemies.some((e) => e.alive && e.skill?.def.id === "em_nihun_all") && !this.enemies.some((e) => e.alive && e.windup)) ready = false;
+    // 世界王: the same for the boss's charge, since breaking it opens the 破綻 window (a stun spent early is the window lost)
+    if (ready && sk && u.side === "ally" && this.setup?.breakWindow && !u.forceCast && sk.def.effects?.some(breaksCharge) && this.t < sk.cdUntil + PROTO.holdMax
+      && !this.enemies.some((e) => e.alive && e.windup)) ready = false;
     if (ready && sk) {
       // monster skills are telegraphed: they charge first, and a stun during the charge cancels them
       const charges = u.windupLen != null ? u.windupLen > 0 : u.arch === "caster" || u.arch === "boss";

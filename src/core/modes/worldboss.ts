@@ -60,7 +60,7 @@ export function prepareWorldBoss(s: GameState, now: number, _rng: Rng): MResult<
   foe.stats = { ...foe.stats, hp: 1e13 }; // never dies inside the time limit: the fight ends on the clock, and the damage is the result
   const name = enemyById.get(id)?.name ?? "世界王";
   return mok({
-    setup: { waves: [[foe]], limit: W.limit, bgId: "tower", label: `世界王・${name}` },
+    setup: { waves: [[foe]], limit: W.limit, bgId: "tower", label: `世界王・${name}`, breakWindow: W.breakWindow },
     title: `世界王・${name}`,
     onEnd: (_won, battle) => {
       const dmg = Math.floor(battle?.dmgDealt ?? 0);
