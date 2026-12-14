@@ -149,7 +149,7 @@ export function smeltBulk(s: GameState, maxTier: number): BulkReport {
   const uids = s.gear.filter((g) => !eq.has(g.uid) && g.tier <= maxTier).map((g) => g.uid);
   let gold = 0;
   for (const u of uids) { const r = smeltGear(s, u); if (r.ok) gold += r.value; }
-  return uids.length ? rep([`分解 ${uids.length} 件，靈石 +${gold}`]) : none("沒有可分解的法器");
+  return uids.length ? rep([`分解 ${uids.length} 件，靈石 +${fmtNum(gold)}`]) : none("沒有可分解的法器");
 }
 
 /** merge every full stack of 3 (same slot, same tier, not worn), lowest tier first, until nothing is left to merge */

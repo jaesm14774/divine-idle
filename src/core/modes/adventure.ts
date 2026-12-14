@@ -1,6 +1,7 @@
 // 奇遇抉擇 — early-game & ongoing narrative dilemma cards (save v11, unlocks at stage 3).
 // Every card presents a real trade-off (now vs later, safe vs gamble, help vs take with follow-up flags).
 // No one-click button resolves these: choices are strictly player decisions (see docs/GAME_DESIGN.md).
+import { fmtNum } from "../fmt";
 import { idleRatePerHour } from "../formulas";
 import type { Rng } from "../rng";
 import type { GameState } from "../types";
@@ -48,7 +49,7 @@ export const ADV_EVENTS: AdvEvent[] = [
     choices: [
       {
         id: "gold", label: "收下盤纏", sub: "立刻獲得 20 分鐘放置靈石",
-        run: (s) => { const g = goldMin(s, 20); s.gold += g; return { lines: [`收下靈石 +${g}`] }; },
+        run: (s) => { const g = goldMin(s, 20); s.gold += g; return { lines: [`收下靈石 +${fmtNum(g)}`] }; },
       },
       {
         id: "buff", label: "請他指路", sub: "接下來 4 關全隊攻擊 +20%",
@@ -73,7 +74,7 @@ export const ADV_EVENTS: AdvEvent[] = [
         id: "take", label: "收走妖丹", sub: "立刻獲得仙露與天命符 ×1",
         run: (s) => {
           const w = dewMin(s, 25); s.dew += w; s.ticket += 1;
-          return { lines: [`取走妖丹：仙露 +${w}、天命符 +1`], flag: "took_fox" };
+          return { lines: [`取走妖丹：仙露 +${fmtNum(w)}、天命符 +1`], flag: "took_fox" };
         },
       },
     ],
@@ -105,14 +106,14 @@ export const ADV_EVENTS: AdvEvent[] = [
     choices: [
       {
         id: "safe", label: "穩穩拿走小禮", sub: "必得 15 分鐘靈石與少量仙露",
-        run: (s) => { const g = goldMin(s, 15), w = dewMin(s, 10); s.gold += g; s.dew += w; return { lines: [`穩收靈石 +${g}、仙露 +${w}`] }; },
+        run: (s) => { const g = goldMin(s, 15), w = dewMin(s, 10); s.gold += g; s.dew += w; return { lines: [`穩收靈石 +${fmtNum(g)}、仙露 +${fmtNum(w)}`] }; },
       },
       {
         id: "bet", label: "擲骰一搏（50% 勝）", sub: "贏：45 分鐘靈石＋天命符 ×2；輸：一無所獲",
         run: (s, rng) => {
           if (rng.next() < 0.5) {
             const g = goldMin(s, 45); s.gold += g; s.ticket += 2;
-            return { lines: [`大吉！靈石 +${g}、天命符 +2！`] };
+            return { lines: [`大吉！靈石 +${fmtNum(g)}、天命符 +2！`] };
           }
           return { lines: ["骰子落空，老道大笑而去（什麼也沒拿到）"] };
         },
@@ -126,7 +127,7 @@ export const ADV_EVENTS: AdvEvent[] = [
     choices: [
       {
         id: "dew", label: "立刻開爐取露", sub: "獲得 25 分鐘仙露",
-        run: (s) => { const w = dewMin(s, 25); s.dew += w; return { lines: [`開爐取得仙露 +${w}`] }; },
+        run: (s) => { const w = dewMin(s, 25); s.dew += w; return { lines: [`開爐取得仙露 +${fmtNum(w)}`] }; },
       },
       {
         id: "temper", label: "借爐火淬體", sub: "接下來 5 關全隊生命 +25%",
@@ -144,7 +145,7 @@ export const ADV_EVENTS: AdvEvent[] = [
     choices: [
       {
         id: "help", label: "順手修車換酬金", sub: "免費拿 12 分鐘靈石＋仙玉 +10",
-        run: (s) => { const g = goldMin(s, 12); s.gold += g; s.premium.jade += 10; return { lines: [`修車酬謝：靈石 +${g}、仙玉 +10`] }; },
+        run: (s) => { const g = goldMin(s, 12); s.gold += g; s.premium.jade += 10; return { lines: [`修車酬謝：靈石 +${fmtNum(g)}、仙玉 +10`] }; },
       },
       {
         id: "buy", label: "花靈石買下封箱", sub: "花 15 分鐘靈石換天命符 ×1＋仙露",
@@ -152,7 +153,7 @@ export const ADV_EVENTS: AdvEvent[] = [
         run: (s) => {
           const cost = goldMin(s, 15);
           s.gold -= cost; const w = dewMin(s, 20); s.dew += w; s.ticket += 1;
-          return { lines: [`花靈石 ${cost} 買下封箱：天命符 +1、仙露 +${w}`] };
+          return { lines: [`花靈石 ${cost} 買下封箱：天命符 +1、仙露 +${fmtNum(w)}`] };
         },
       },
     ],

@@ -1,6 +1,7 @@
 // 競技場 — asynchronous arena (3 tickets/day against opponent defence teams).
 // Single-player build: opponents are generated locally from a seed and are not real players.
 // Their strength scales from the player's own team power by tier band factors.
+import { fmtNum } from "../fmt";
 import { BLESS_FACTIONS } from "../blessing";
 import { B } from "../balance";
 import type { FoeSpec } from "../battle";
@@ -97,7 +98,7 @@ export function prepareArena(s: GameState, foeIndex: number, rng: Rng): MResult<
       const lines = [`積分 ${before} → ${s.arena.rating}（${delta >= 0 ? "+" : ""}${delta}）`];
       if (won) {
         const dew = Math.floor(t.dew * (0.6 + foe.factor * 0.4));
-        s.dew += dew; lines.push(`仙露 +${dew}`);
+        s.dew += dew; lines.push(`仙露 +${fmtNum(dew)}`);
       }
       void rng;
       return { won, title: won ? `擊敗 ${foe.name}` : `敗給 ${foe.name}`, lines };
@@ -112,7 +113,7 @@ export function claimArenaChest(s: GameState): MResult<string[]> {
   const t = tierOf(s.arena.rating);
   s.arena.rewardDay = s.arena.day;
   s.dew += t.dew * 3; s.ticket += t.ticket;
-  return mok([`段位「${t.name}」每日獎勵`, `仙露 +${t.dew * 3}`, `天命符 +${t.ticket}`]);
+  return mok([`段位「${t.name}」每日獎勵`, `仙露 +${fmtNum(t.dew * 3)}`, `天命符 +${t.ticket}`]);
 }
 
 export function refreshFoes(s: GameState): MResult<null> {

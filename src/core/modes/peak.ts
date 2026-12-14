@@ -1,6 +1,7 @@
 // 巔峰論劍 — 3v3 best-of-three team-ordering arena (田忌賽馬) with opponent personas and pre-battle mind games (save v11).
 // Features strong/mid/weak squad ordering, counter-baiting, and hidden slot information (see docs/GAME_DESIGN.md).
 // Opponents are simulated locally and are not real players.
+import { fmtNum } from "../fmt";
 import type { BattleSetup, FoeSpec } from "../battle";
 import { HEROES, heroById, skillById } from "../data";
 import { heroStats, teamPower } from "../formulas";
@@ -232,12 +233,12 @@ function finishRound(s: GameState, run: PeakRun, won: boolean) {
       s.premium.jade += PEAK.winJade;
       s.ticket += PEAK.winTicket;
       s.dew += PEAK.winDew;
-      lines.push(`三戰兩勝獲勝！積分 ${before} → ${s.peak.rating}（+${delta}）`, `仙玉 +${PEAK.winJade}、天命符 +${PEAK.winTicket}、仙露 +${PEAK.winDew}`);
+      lines.push(`三戰兩勝獲勝！積分 ${before} → ${s.peak.rating}（+${delta}）`, `仙玉 +${PEAK.winJade}、天命符 +${PEAK.winTicket}、仙露 +${fmtNum(PEAK.winDew)}`);
     } else {
       s.peak.losses++;
       s.premium.jade += PEAK.loseJade;
       s.dew += PEAK.loseDew;
-      lines.push(`三戰兩勝惜敗。積分 ${before} → ${s.peak.rating}（${delta}）`, `安慰獎：仙玉 +${PEAK.loseJade}、仙露 +${PEAK.loseDew}`);
+      lines.push(`三戰兩勝惜敗。積分 ${before} → ${s.peak.rating}（${delta}）`, `安慰獎：仙玉 +${PEAK.loseJade}、仙露 +${fmtNum(PEAK.loseDew)}`);
     }
     s.peak.run = null;
     return { won: matchWon, title: matchWon ? `巔峰勝出・${run.foe.name}` : `巔峰惜敗・${run.foe.name}`, lines };

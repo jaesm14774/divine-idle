@@ -2,6 +2,7 @@
 // sometimes two appear at once and only one can be caught (a real choice: help this fight, or bank currency).
 // Pure core: no DOM, no Date.now. Uses its own derived Rng so the campaign RNG (and every bot / pacing test
 // that never taps) is untouched. Nothing here is saved: a missed or unclaimed spirit simply flies away.
+import { fmtNum } from "../fmt";
 import { idleRatePerHour } from "../formulas";
 import { Rng } from "../rng";
 import type { Battle } from "../battle";
@@ -88,12 +89,12 @@ export function applyOmen(s: GameState, b: Battle, kind: OmenKind): { title: str
     }
     case "gold": {
       const g = Math.max(50, Math.floor((rate.gold / 60) * OMEN.goldMinutes));
-      s.gold += g; lines.push(`靈石 +${g}`);
+      s.gold += g; lines.push(`靈石 +${fmtNum(g)}`);
       break;
     }
     case "dew": {
       const v = Math.max(3, Math.round((rate.dew / 60) * OMEN.dewMinutes));
-      s.dew += v; lines.push(`仙露 +${v}`);
+      s.dew += v; lines.push(`仙露 +${fmtNum(v)}`);
       break;
     }
   }

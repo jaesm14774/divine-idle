@@ -1332,7 +1332,9 @@ svg.jade { width: 17px; height: 17px; flex: none; filter: drop-shadow(0 0 4px rg
 .rn b { width: 25px; height: 25px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 13.5px; background: rgba(255, 255, 255, 0.08); }
 .rn small { font-size: 11px; }
 .rn.k-fight b { color: #ffb3a0; } .rn.k-elite b { color: #ff6a5c; background: rgba(255, 74, 58, 0.16); } .rn.k-event b { color: #9fd3ff; } .rn.k-shop b { color: var(--gold); } .rn.k-spring b { color: #7fffd0; } .rn.k-boss b { color: #fff; background: #b82b24; }
-.rn.open { color: var(--text); border-color: var(--gold); box-shadow: 0 0 12px rgba(246, 213, 139, 0.3); cursor: pointer; animation: ready 1.2s ease-in-out infinite; --fc: #f6d58b; }
+.rn.open { color: var(--text); border-color: var(--gold); box-shadow: 0 0 12px rgba(246, 213, 139, 0.3); cursor: pointer; animation: rnglow 1.2s ease-in-out infinite; --fc: #f6d58b; }
+/* glow only: a moving button slipped out from under the tap (live playtest, round 21) */
+@keyframes rnglow { 50% { box-shadow: 0 0 20px var(--fc); } }
 .rn.here { color: #fff; border-color: var(--jade); background: #123632; } .rn.past { opacity: 0.34; }
 .rrow.boss .rn { padding: 11px; } .rrow.boss .rn b { width: 32px; height: 32px; font-size: 17px; }
 .rpend { border-color: rgba(246, 213, 139, 0.5); }

@@ -6,6 +6,7 @@
 //  - rate-up banner with selectable focus hero and pity guarantee.
 //  - dual-track seasonal pass (free + premium) with level rewards.
 // NOTE: must not import ./game (game.ts imports from here).
+import { fmtNum } from "./fmt";
 import { B } from "./balance";
 import { HEROES, heroById } from "./data";
 import type { Rng } from "./rng";
@@ -118,8 +119,8 @@ function apply(s: GameState, g: Grant): string[] {
   const l: string[] = [];
   if (g.jade) { s.premium.jade += g.jade; l.push(`仙玉 +${g.jade}`); }
   if (g.ticket) { s.ticket += g.ticket; l.push(`天命符 +${g.ticket}`); }
-  if (g.dew) { s.dew += g.dew; l.push(`仙露 +${g.dew}`); }
-  if (g.gold) { s.gold += g.gold; l.push(`靈石 +${g.gold}`); }
+  if (g.dew) { s.dew += g.dew; l.push(`仙露 +${fmtNum(g.dew)}`); }
+  if (g.gold) { s.gold += g.gold; l.push(`靈石 +${fmtNum(g.gold)}`); }
   return l;
 }
 
