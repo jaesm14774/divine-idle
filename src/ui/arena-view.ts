@@ -420,7 +420,7 @@ export class ArenaView {
     // a dead boss drops the bar at once: it stayed lit over the next stage while the win seal played (live playtest, round 21)
     const boss = b.enemies.find((e) => e.arch === "boss" && e.alive);
     const bar = this.host.querySelector("#bossbar") as HTMLElement;
-    if (!boss) { if (bar.classList.contains("on")) bar.classList.remove("on"); this.bbLast = ""; return; }
+    if (!boss) { if (bar.classList.contains("on")) { bar.classList.remove("on"); bar.setAttribute("aria-hidden", "true"); (this.host.querySelector("#bbstate") as HTMLElement).textContent = ""; } this.bbLast = ""; return; }
     if (this.bbLast !== boss.defId + b.stage) {
       this.bbLast = boss.defId + b.stage;
       (this.host.querySelector("#bbname") as HTMLElement).textContent = boss.name;
@@ -438,7 +438,7 @@ export class ArenaView {
     if (st.textContent !== txt) st.textContent = txt;
     bar.classList.toggle("rage", !!b.bossEnraged);
     this.els.get(boss.uid)?.classList.toggle("enraged", !!b.bossEnraged);
-    bar.classList.add("on");
+    bar.classList.add("on"); bar.removeAttribute("aria-hidden");
   }
 
   private makeUnit(u: Unit, b: Battle): HTMLElement {
