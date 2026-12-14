@@ -182,7 +182,17 @@ export class ArenaView {
   private holding(): boolean { return this.switchAt > 0 && this.now() < this.switchAt; }
 
   /** drop every pending visual and held HP (used after an error or when the battle is replaced) */
-  reset(): void { this.timers = []; this.held.clear(); this.vfx.clear(); this.vfx3d.clear(); }
+  reset(): void { this.timers = []; this.held.clear(); this.vfx.clear(); this.vfx3d.clear(); this.stopOverlays(); }
+
+  /** the big title, cut-in and screen dims of a moment already past. While the arena is hidden a CSS animation does not run, so a
+   *  "第 2 波" or 神通 slam left on would replay when the arena shows again, over a new fight (playtest A, round 17) */
+  private stopOverlays(): void {
+    const t = this.host.querySelector("#bigtitle") as HTMLElement | null;
+    if (t) { t.className = "bigtitle"; t.innerHTML = ""; }
+    this.host.querySelector("#cutin")?.classList.remove("go");
+    this.host.querySelector("#avig")?.classList.remove("on", "red");
+    this.host.querySelector("#adim")?.classList.remove("on");
+  }
 
   private now() { return performance.now(); }
   private dur(ms: number) { return ms / Math.max(1, this.speed); }
@@ -323,7 +333,7 @@ export class ArenaView {
       const bn = this.host.querySelector("#banner") as HTMLElement | null;
       if (bn) bn.innerHTML = "";
       this.inner.querySelectorAll(":scope > .fx").forEach((n) => n.remove());
-      this.liveTexts = []; this.textStack.clear(); this.emoteAt.clear();
+      this.liveTexts = []; this.textStack.clear(); this.emoteAt.clear(); this.stopOverlays();
       const bg = b.bgId ?? chapterOf(b.stage).id;
       (this.host.querySelector("#abg") as HTMLElement).style.backgroundImage = `url(${art("bg", bg)})`;
       this.ambientFor(bg);
@@ -619,7 +629,7 @@ export class ArenaView {
     if (this.lastBattle && b !== this.lastBattle) return; // events of a battle that is not on screen yet (the finished one is still playing out)
     // arena hidden (another tab open, or the browser tab in the background): the sim keeps running but nothing can be seen,
     // so do not queue visuals that would all play at once on return
-    if (document.hidden || this.inner.clientWidth === 0) { if (this.timers.length || this.held.size) this.reset(); return; }
+    if (document.hidden || this.inner.clientWidth === 0) { if (this.timers.length || this.held.size) this.reset(); else this.stopOverlays(); return; }
     const n = ev.length;
     const used = new Array<boolean>(n).fill(false);
     const batch: Batch = { open: 0, after: [] };
@@ -1209,7 +1219,7 @@ export class ArenaView {
     c.classList.toggle("big", big);
     c.classList.remove("go"); void c.offsetWidth; c.classList.add("go");
     window.clearTimeout(this.triumphTimer);
-    this.triumphTimer = window.setTimeout(() => c.classList.remove("go"), big ? 3600 : 2800);
+    this.triumphTimer = window.setTimeout(() => c.classList.remove("go"), big ? 4600 : 3800);
   }
   private triumphTimer = 0;
 

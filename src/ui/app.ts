@@ -549,14 +549,15 @@ export class App {
   }
 
   /** 模擬找打法: the last result, while the stage, line-up, formation, focus and power it was found for still hold */
-  private plan: (PlanAdvice & { key: string; auto?: boolean }) | null = null;
+  private plan: (PlanAdvice & { key: string; auto?: boolean; done?: string }) | null = null;
   /** 自動找打法 after a lost wall fight (runAutoPlan): applied plans say what changed in a toast; the stuck card shows the result */
   private autoPlan(stage: number): void {
     const s = this.se.state;
     if (this.se.challenge || s.cleared + 1 !== stage || !autoPlanDue(s)) return;
     const r = runAutoPlan(s);
     if (r.applied) {
-      this.plan = { now: r.advice.best, best: r.advice.best, key: this.planKey(stage), auto: true };
+      // keep what changed: the card said "沒有明顯更好的打法，維持現在的陣容" right after the lineup was changed (playtest A, round 17)
+      this.plan = { now: r.advice.best, best: r.advice.best, key: this.planKey(stage), auto: true, done: r.msg };
       this.toast(`🔍 自動找打法：${r.msg}${r.retry ? "，再挑戰第 " + stage + " 關" : ""}`, 3600);
       this.se.restartBattle(); this.afterAct();
     } else {
@@ -616,6 +617,7 @@ export class App {
     if (tr) return ch.length ? `${this.planLine(p, ch)}${tr}` : tr;
     // an automatic search skips 培養後備 (another second of fights): offer the full search while today's gods still lose half or more
     const more = this.plan?.auto && a < n / 2 ? `<button class="small" data-act="simplan">🔍 連後備一起模擬</button>` : "";
+    if (!ch.length && this.plan?.done) return `<div class="plan"><b>自動找打法已換上：${esc(this.plan.done)}</b>。這是模擬的勝率，實戰還要看神通時機和運氣；再輸的話會再找一次。${more}</div>`;
     if (!ch.length) return `<div class="plan"><b>${this.plan?.auto ? "自動找打法：" : ""}沒有明顯更好的打法，維持現在的陣容</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? need : a >= (n * 3) / 4 ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}${more}</div>`;
     const what = esc(ch.join("，"));
     if (b > a) return `<div class="plan"><b>${what}</b><span class="up">模擬 ${n} 場：贏 ${a} 場 → ${b} 場</span>${apply}</div>`;
@@ -1156,8 +1158,10 @@ export class App {
         this.afterAct(); break;
       }
       case "fmset": {
+        // a new formation re-seats the team too: its 陣眼 and lanes sit elsewhere, and the old seats left it 19–39% weaker in
+        // playtester B's sims (round 17), so it looked worse than it was
         const was = s.formation; const r = setFormation(s, id);
-        if (r.ok && was !== id) { this.fmSel = null; this.toast(`陣法：${formationOf(id).name}`); this.se.restartBattle(); this.afterAct(); } else if (!r.ok) this.toast(r.msg);
+        if (r.ok && was !== id) { arrangeBest(s); this.fmSel = null; this.toast(`陣法：${formationOf(id).name}，已重排站位`); this.se.restartBattle(); this.afterAct(); } else if (!r.ok) this.toast(r.msg);
         break;
       }
       case "fmnode": {
