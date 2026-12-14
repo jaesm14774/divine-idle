@@ -28,8 +28,9 @@ import { FOCUS_POLICIES, type Faction, type FocusPolicy, type GearItem, type Slo
 import { synergies } from "../core/strategy";
 import { BOSS_PHASES, kitOf } from "../core/boss";
 import { puzzleOf, stageTraits, stageMoves } from "../core/encounters";
+import { RULES, answerers, benchAnswerers, ruleMonsters, ruleOf } from "../core/proto";
 import { TOOL_NAME, growthAdvice, stageCounters } from "../core/advisor";
-import { autoPlanDue, runAutoPlan, applyBestGods, benchPlan, catchUpFields, catchUpSeat, fightsBetter, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
+import { autoPlanDue, planIsPlayers, runAutoPlan, applyBestGods, benchPlan, catchUpFields, catchUpSeat, fightsBetter, applyBestTeam, applyPlan, bestPlan, planChanges, previewBestTeam } from "../core/autoteam";
 import type { PlanAdvice } from "../core/autoteam";
 import { dailyAgenda } from "../core/agenda";
 import { weeklyReady } from "../core/modes/weekly";
@@ -478,8 +479,16 @@ export class App {
       : s.team.every((id) => !id || ((s.heroes[id]?.rank ?? 0) >= B.maxRank && (s.heroes[id]?.level ?? 0) >= B.rankLevelCap(B.maxRank)))
         ? `<div class="meta">等級和境界都滿了，現有的仙露和靈石不夠再煉魂或上香火。可以祈願抽碎片升星、攢靈石上香火（第 ${B.incenseUnlock} 關後），或到「典藏」輪迴拿道果。</div>`
         : `<div class="meta">目前資源不夠任何養成${this.nextLevelNote()}：先刷上一關存靈石，或去「歷練」打副本拿仙露。</div>`;
-    const ctrs = stageCounters(s, stage);
-    const lines = ctrs.map((c) => {
+    const sRule = ruleOf(stage), sRd = sRule ? RULES[sRule] : null, sRuleName = sRule ? stageTraits(stage).find((t) => t.id === sRule)?.name : undefined;
+    const ctrs = stageCounters(s, stage).filter((c) => c.trait !== sRuleName);
+    let ruleLine = "";
+    if (sRule && sRd) {
+      const have = answerers(s.team, sRule), bench = benchAnswerers(s, sRule).slice(0, 3);
+      const names = (ids: string[]) => ids.map((id) => esc(heroById.get(id)?.name ?? id)).join("、");
+      ruleLine = have.length ? `<div class="ok"><b>本關規則・${esc(sRd.name)}</b>　隊上 ${names(have)} 能破；還是輸的話，差的是戰力或站位。</div>`
+        : `<div class="miss"><b>本關規則・${esc(sRd.name)}</b>　缺${esc(sRd.needName)}：${bench.length ? `仙班裡 ${names(bench)} 可以，按上面的「模擬找打法」會算出培養誰、花多少，通常比硬練主力便宜得多` : "仙班裡還沒有，可以祈願，或先練主力硬打"}</div>`;
+    }
+    const lines = ruleLine + ctrs.map((c) => {
       const need = c.tools.map((t) => TOOL_NAME[t]).join("或");
       if (c.have.length) return `<div class="ok"><b>${esc(c.trait)}</b>　要${need}：隊上 ${esc(c.have.join("、"))} 有</div>`;
       if (c.byTactic) return `<div class="ok"><b>${esc(c.trait)}</b>　戰術「${s.tactic.focus === "threat" ? "威脅優先" : "後排優先"}」會先打它</div>`;
@@ -494,9 +503,9 @@ export class App {
     // nothing left to grow: the rebirth is the next step, so it goes first and the plan line stops pointing at growth (ninth playtest: a day at stage 212)
     const first = reb && !tips.length;
     const need = tips.length ? "差的是戰力，先做下面的養成。" : reb ? "差的是戰力，現在沒有養成可做，輪迴最快。" : "差的是戰力，先刷上一關存資源。";
-    const auto = stage === s.cleared + 1 ? `<div class="plan autoplan"><small>自動找打法：${s.autoPlanOff ? "關" : "開，輸了這關會自己模擬並換上明顯更好的打法"}</small><button class="small" data-act="autoplan">${s.autoPlanOff ? "開啟" : "關閉"}</button></div>` : "";
+    const auto = stage === s.cleared + 1 ? `<div class="plan autoplan"><small>自動找打法：${s.autoPlanOff ? "關" : planIsPlayers(stage) ? "開，但這關怎麼破由你決定：輸了只列出建議，不會自動換陣" : "開，輸了這關會自己模擬並換上明顯更好的打法"}</small><button class="small" data-act="autoplan">${s.autoPlanOff ? "開啟" : "關閉"}</button></div>` : "";
     return `<div class="stuck">${first ? reb : ""}${this.planHtml(stage, need)}${auto}${first ? "" : reb}<div class="stuck-h">最划算的養成</div><div class="adv-grid">${grow}</div>
-      ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以按上面的「模擬找打法」。</div>` : ""}</div>` : ""}</div>`;
+      ${lines ? `<div class="stuck-h">這關怪物的對策</div><div class="ctr">${lines}${ctrs.every((c) => c.have.length || c.byTactic) && (!sRule || answerers(s.team, sRule).length) ? `<div class="note">對策都有了還是輸：差的是戰力，或陣法戰術不對，可以按上面的「模擬找打法」。</div>` : ""}</div>` : ""}</div>`;
   }
 
   /** the cheapest next level in the line-up, so 「資源不夠」 says how far off it is (eighth playtest: it showed with 91.9M 靈石 in hand) */
@@ -605,11 +614,17 @@ export class App {
       intelHtml = `<div class="intel-line"><b>挑戰中</b><span>${esc(this.se.challenge.title)}</span></div>`;
     } else {
       const pz = puzzleOf(s.stage);
-      const tr = stageTraits(s.stage);
+      const rule0 = ruleOf(s.stage);
+      // on a rule stage the rule card speaks for that trait: its old (milder) numbers below would contradict it
+      const tr = stageTraits(s.stage).filter((t) => t.id !== rule0);
+      const ruleWho = new Set(rule0 ? ruleMonsters(s.stage, rule0) : []);
       const trTags = tr.map((t) => `<span class="tr-tag">${esc(t.name)}</span>`).join("");
-      intelHtml = `<details class="intel-det"><summary><span class="intel-k">第 ${s.stage} 關・${esc(pz.name)}</span><span class="intel-tags">${trTags}</span><i class="chev">▾</i></summary>
+      const rule = ruleOf(s.stage), rd = rule ? RULES[rule] : null;
+      const ans = rule ? answerers(s.team, rule) : [];
+      const ruleHtml = rd ? `<div class="intel-rule ${ans.length ? "ok" : "no"}"><b>本關規則・${esc(rd.name)}</b>　${esc(rd.what)}<i>對策：${esc(rd.counter)}</i><small>${ans.length ? `✔ 隊上有：${ans.map((id) => esc(heroById.get(id)?.name ?? id)).join("、")}` : `✘ 隊上沒有${esc(rd.needName)}`}</small></div>` : "";
+      intelHtml = ruleHtml + `<details class="intel-det"><summary><span class="intel-k">第 ${s.stage} 關・${esc(pz.name)}</span><span class="intel-tags">${trTags}</span><i class="chev">▾</i></summary>
         <div class="tip">${esc(pz.tip)}</div>
-        <div class="trl">${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i></div>`).join("")}${stageMoves(s.stage).map((m) => `<div class="mv"><b>妖招・${esc(m.move.name)}</b><small>${esc(m.who)}${m.move.windup ? "・會蓄力" : ""}</small>　${esc(m.move.desc)}<i>破解：${esc(m.move.counter)}</i></div>`).join("")}</div></details>`;
+        <div class="trl">${tr.map((t) => `<div><b>${esc(t.name)}</b>　${esc(t.desc)}<i>破解：${esc(t.counter)}</i></div>`).join("")}${stageMoves(s.stage).filter((m) => !ruleWho.has(m.who)).map((m) => `<div class="mv"><b>妖招・${esc(m.move.name)}</b><small>${esc(m.who)}${m.move.windup ? "・會蓄力" : ""}</small>　${esc(m.move.desc)}<i>破解：${esc(m.move.counter)}</i></div>`).join("")}</div></details>`;
     }
     return `<div class="card tactic-hub">
       ${intelHtml}

@@ -968,6 +968,12 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .intel-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 7px; }
 .intel-line b { color: var(--gold); }
 .intel-det { margin-bottom: 8px; }
+.intel-rule { margin-bottom: 8px; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.45; background: rgba(255, 196, 92, 0.08); border: 1px solid rgba(255, 196, 92, 0.35); }
+.intel-rule b { color: var(--gold); }
+.intel-rule i { display: block; font-style: normal; color: #ffe8b8; margin-top: 3px; }
+.intel-rule small { display: block; margin-top: 3px; font-size: 12px; }
+.intel-rule.ok small { color: #9fe3a6; }
+.intel-rule.no small { color: #ff9b8a; }
 .intel-det summary {
   list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   font-size: 12.5px; padding: 2px 0;

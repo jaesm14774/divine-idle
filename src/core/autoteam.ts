@@ -7,7 +7,8 @@
 // times with fixed seeds for each close alternative and keeps the line-up that wins with the most HP left.
 // Deterministic (fixed seeds, the state is cloned), about 0.3 s on a full roster.
 import { Battle } from "./battle";
-import { heroById } from "./data";
+import { chapterIndexOf, heroById, isBossStage } from "./data";
+import { PROTO, benchAnswerers, protoStage, ruleOf } from "./proto";
 import { Rng } from "./rng";
 import { DEFAULT_FORMATION, FORMATIONS, arrange, formationById, isUnlocked } from "./formation";
 import { teamPower } from "./formulas";
@@ -285,13 +286,17 @@ export function benchPlan(s: GameState, advice: PlanAdvice, max = 3): Train | nu
   if (bar > n.tries) return null;
   const inTeam = new Set(s.team.filter(Boolean));
   const worst = Math.min(...[...inTeam].map((id) => soloScore(s, id as string)));
+  const rule = ruleOf(n.stage ?? s.cleared + 1), fitsRule = new Set(rule ? benchAnswerers(s as any, rule) : []);
   const cands: { id: string; c: GameState; sc: number }[] = [];
   for (const id of Object.keys(s.heroes)) {
     if (inTeam.has(id) || !heroById.has(id)) continue;
     const c = structuredClone(s);
     if (!trainBench(c, id).ok) continue;
     const sc = soloScore(c, id);
-    if (sc > worst) cands.push({ id, c, sc });
+    // 對策章: a god that answers the stage rule is always tried first, whatever its solo score (both playtesters: the
+    // 3.9k-gold 妲己 fix that won 12/12 was filtered out, and the card said to spend 542k on levels instead)
+    if (rule && fitsRule.has(id)) cands.push({ id, c, sc: sc + 1e12 });
+    else if (sc > worst) cands.push({ id, c, sc });
   }
   cands.sort((a, b) => b.sc - a.sc || a.id.localeCompare(b.id));
   let best: Train | null = null;
@@ -348,12 +353,17 @@ export function autoPlanDue(s: GameState): boolean {
  *  wall loss reached 62–82 stages further in 7 days. Runs bestPlan for the wall and applies it when it wins more fresh fights
  *  (bestPlan already asks for PLAN_MARGIN more); when the plan wins half or more, goes straight back to the wall.
  *  0.1–0.6 s of fights: call it outside a frame. */
+/** a wall where 自動找打法 only suggests (the stage's rule or its boss is the puzzle the player is meant to solve) */
+export const planIsPlayers = (stage: number): boolean => protoStage(stage) || (isBossStage(stage) && PROTO.chapters.includes(chapterIndexOf(stage)));
+
 export function runAutoPlan(s: GameState): { advice: PlanAdvice; applied: boolean; msg: string; retry: boolean } {
   const wall = s.cleared + 1;
   s.autoPlanAt = { stage: wall, power: teamPower(s) };
   const advice = bestPlan(s);
   const { now, best } = advice;
   if (best === now || best.wins <= now.wins || !planChanges(s, best).length) return { advice, applied: false, msg: "", retry: false };
+  // 對策章原型 and boss stages: the choice is the player's, so the plan is only offered on the stuck card
+  if (planIsPlayers(wall)) return { advice, applied: false, msg: "", retry: false };
   const r = applyPlan(s, best);
   const retry = best.wins * 2 >= best.tries;
   if (retry) challengeNext(s);
