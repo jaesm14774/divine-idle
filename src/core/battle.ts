@@ -25,10 +25,12 @@ export interface Unit {
   /** where the unit stands: depth 0 front / 1 middle / 2 back, lane 0..2 top to bottom (presentation; targeting still uses isBack) */
   depth: number; lane: number;
   stats: UnitStats; hp: number; maxHp: number;
-  shields: { amt: number; until: number }[];
+  /** ward: the 慈光 ward a support's overhealing makes (one per unit, refreshed rather than stacked) */
+  shields: { amt: number; until: number; ward?: true }[];
   buffs: { stat: StatKey; value: number; until: number }[];
   dots: { coef: number; atk: number; start: number; total: number; done: number; src: number; tag?: string }[];
   stunUntil: number; tauntUntil: number;
+  opened?: true; // a support has made its first cast (輔佑開場)
   /** silence prevents casting active/ultimate skills until this battle time */
   silenceUntil?: number;
   /** lotus/divine revive protection: first lethal blow triggers instant rebirth */
@@ -238,7 +240,7 @@ export class Battle {
         uid: this.nextUid++, side: "ally", defId: id, name: def.name, faction: def.faction, slot: slot++, depth: 0, lane: 1,
         stats, hp: stats.hp, maxHp: stats.hp, shields: [], buffs: [], dots: [], stunUntil: 0, tauntUntil: 0, spirit: 0,
         nextAct: attackInterval(stats.spd) * (0.3 + 0.12 * slot),
-        skill: sk ? { def: sk, cdUntil: (sk.cd ?? 9) * 0.5, mult: smult } : null,
+        skill: sk ? { def: sk, cdUntil: def.role === "support" ? B.supportOpen : (sk.cd ?? 9) * 0.5, mult: smult } : null,
         ultimate: usk ? { def: usk, mult: smult } : null,
         alive: true, arch: "hero", role: def.role,
       });
@@ -590,6 +592,15 @@ export class Battle {
     const real = Math.min(dst.maxHp - dst.hp, amt);
     dst.hp += real;
     this.events.push({ t: this.t, kind: "heal", src: src.uid, dst: dst.uid, amt: Math.max(real, 0) });
+    // 慈光: a support god's overhealing on an ally becomes a ward (one per god: topped up to a cap and refreshed, never stacked)
+    if (src.side === "ally" && dst.side === "ally" && src.role === "support" && amt > real) {
+      const cap = Math.floor(dst.maxHp * B.overhealWardCap);
+      let w = dst.shields.find((s) => s.ward && s.until > this.t);
+      if (!w) { w = { amt: 0, until: 0, ward: true }; dst.shields.push(w); }
+      const add = Math.min(cap - w.amt, Math.floor((amt - real) * B.overhealWard));
+      w.until = this.t + B.overhealWardDur;
+      if (add > 0) { w.amt += add; this.events.push({ t: this.t, kind: "shield", src: src.uid, dst: dst.uid, amt: add }); }
+    }
   }
 
   private kill(u: Unit, byBurn = false): void {
@@ -798,11 +809,19 @@ export class Battle {
     }
   }
 
+  private allyNeedsHelp(): boolean {
+    return this.allies.some((a) => a.alive && (a.hp < a.maxHp * B.supportOpenHurt || a.dots.length > 0 || a.stunUntil > this.t || a.buffs.some((x) => x.value < 0 && x.until > this.t)));
+  }
+
   private act(u: Unit): void {
     this.traitAct(u);
     const sk = u.skill;
     const silenced = (u.silenceUntil ?? 0) > this.t;
-    const ready = !!(sk && !silenced && this.t >= sk.cdUntil && sk.def.effects && (u.side === "enemy" || this.autoCast || u.forceCast));
+    let ready = !!(sk && !silenced && this.t >= sk.cdUntil && sk.def.effects && (u.side === "enemy" || this.autoCast || u.forceCast));
+    // 輔佑開場: a support is ready at once, but its first cast waits for something to answer (a hurt, burning, weakened
+    // or stunned ally) until its usual time. A fixed cast at 0.3s healed a full-health team and cost the bot 4 stages
+    // of chapter 1 in the pacing check.
+    if (ready && sk && u.side === "ally" && u.role === "support" && !u.opened && !u.forceCast && this.t < (sk.def.cd ?? 9) * 0.5 && !this.allyNeedsHelp()) ready = false;
     if (ready && sk) {
       // monster skills are telegraphed: they charge first, and a stun during the charge cancels them
       const charges = u.windupLen != null ? u.windupLen > 0 : u.arch === "caster" || u.arch === "boss";
@@ -815,7 +834,7 @@ export class Battle {
         if (u.side === "enemy") for (const a of this.allies) if (a.alive && a.skill && a.skill.def.effects?.some(breaksCharge) && this.t >= a.skill.cdUntil && a.stunUntil <= this.t) a.nextAct = Math.min(a.nextAct, this.t + 0.1);
         return;
       }
-      u.windup = 0; u.forceCast = false;
+      u.windup = 0; u.forceCast = false; u.opened = true;
       // If personal spirit reached 100 and the hero has a Personal Divine Ultimate, unleash it!
       const useUlt = !!(u.ultimate && (u.spirit ?? 0) >= 100);
       const castDef = useUlt ? u.ultimate!.def : sk.def;

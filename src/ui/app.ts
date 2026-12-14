@@ -54,6 +54,8 @@ const PANEL_WAIT = `<div class="card"><div class="meta">載入中…</div></div>
 const FACTION_NAME: Record<Faction, string> = { tian: "天界", fan: "梵境", xuan: "玄門", you: "幽冥", yao: "妖魔" };
 const FACTION_COLOR: Record<Faction, string> = { tian: "#f2c75c", fan: "#e8a04a", xuan: "#5fb8e8", you: "#a46be0", yao: "#9aa0a6" };
 const ROLE_NAME = { guard: "守護", striker: "斬伐", support: "輔佑", controller: "封鎮" } as const;
+/** round 11: what every 輔佑 god does beyond its own skills (B.supportOpen, B.overhealWard*) */
+const SUPPORT_NOTE = `<br><small class="meta">輔佑：開戰後隊友一受傷、中毒、被減益或暈眩就立刻施放；治療溢出的部分化為慈光護盾（最多生命 ${Math.round(B.overhealWardCap * 100)}%，${B.overhealWardDur} 秒）。</small>`;
 const STAT_NAME: Record<string, string> = {
   atk_pct: "攻擊", def_pct: "防禦", hp_pct: "生命", spd_pct: "速度", crit: "暴擊", crit_dmg: "暴傷",
   dmg_pct: "增傷", heal_pct: "治療", lifesteal: "吸血", reflect: "反彈",
@@ -736,7 +738,7 @@ export class App {
               <div class="meta">尚未獲得・於「祈願」召請後可編隊養成</div>
             </div>
           </div>
-          <div class="skill">${pic("skills", act.id, act.name, color)}<div><b>${act.name}</b> <small class="meta">主動絕技・${act.cd}s</small><br>${act.desc}</div></div>
+          <div class="skill">${pic("skills", act.id, act.name, color)}<div><b>${act.name}</b> <small class="meta">主動絕技・${act.cd}s${d.role === "support" ? "・搶先出手" : ""}</small><br>${act.desc}${d.role === "support" ? SUPPORT_NOTE : ""}</div></div>
           ${ult ? `<div class="skill ult-sk">${pic("skills", ult.id, ult.name, color)}<div><b>✦ ${ult.name}</b> <small class="meta">個人神威奧義・滿怒爆發</small><br>${ult.desc}</div></div>` : ""}
           <div class="skill">${pic("skills", pas.id, pas.name, color)}<div><b>${pas.name}</b> <small class="meta">神格被動</small><br>${pas.desc}</div></div>
           <div class="skill">${pic("skills", `basic_${d.id}`, d.basic, color)}<div><b>${d.basic}</b> <small class="meta">特色普攻</small></div></div>` : "";
@@ -757,7 +759,7 @@ export class App {
                 <span>暴擊 <b>${(st.crit * 100).toFixed(0)}%</b></span><span>暴傷 <b>${(st.critDmg * 100).toFixed(0)}%</b></span></div>
             </div>
           </div>
-          <div class="skill">${pic("skills", act.id, act.name, color)}<div><b>${act.name}</b> <small class="meta">主動絕技・${act.cd}s</small><br>${act.desc}</div></div>
+          <div class="skill">${pic("skills", act.id, act.name, color)}<div><b>${act.name}</b> <small class="meta">主動絕技・${act.cd}s${d.role === "support" ? "・搶先出手" : ""}</small><br>${act.desc}${d.role === "support" ? SUPPORT_NOTE : ""}</div></div>
           ${ult ? `<div class="skill ult-sk">${pic("skills", ult.id, ult.name, color)}<div><b>✦ ${ult.name}</b> <small class="meta">個人神威奧義・滿怒爆發</small><br>${ult.desc}</div></div>` : ""}
           <div class="skill">${pic("skills", pas.id, pas.name, color)}<div><b>${pas.name}</b> <small class="meta">神格被動</small><br>${pas.desc}</div></div>
           <div class="skill">${pic("skills", `basic_${d.id}`, d.basic, color)}<div><b>${d.basic}</b> <small class="meta">特色普攻</small></div></div>
