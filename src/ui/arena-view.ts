@@ -201,11 +201,11 @@ export class ArenaView {
     const sbH = (this.skillbar?.offsetHeight || (86 * Math.min(1.5, Math.max(0.8, k)) + 24)) + 34;
     const limit = rh - sbH - 8 * k;
     const unitH = (boss ? 196 : 136) * k;
-    let top0 = 0.36 * rh, step = 0.135 * rh;
-    const L = Math.max(2, this.laneMax);
-    const fit = (limit - 130 * k - top0) / L;
-    if (fit < step) step = Math.max(0.08 * rh, fit);
-    if (top0 + L * step + 130 * k > limit) top0 = Math.max(0.18 * rh, limit - 130 * k - L * step);
+    // spread the lanes first and only then pick where the grid starts: starting low (0.36) and squeezing the lanes to fit
+    // left a 3-lane team ~60 px apart with 150 px sprites, so the back row's names and bars piled on each other
+    const L = Math.max(2, this.laneMax), minTop = 0.19 * rh;
+    const step = Math.min(0.135 * rh, Math.max(0.08 * rh, (limit - 130 * k - minTop) / L));
+    const top0 = Math.max(minTop, Math.min(0.36 * rh, limit - 130 * k - L * step));
     let ypx = top0 + lane * step - (boss ? 0.08 * rh : 0);
     ypx = Math.max(0.07 * rh, Math.min(ypx, limit - unitH));
     // neighbouring lanes zig-zag sideways so one unit never covers the next one's name and health bar
@@ -793,12 +793,12 @@ export class ArenaView {
     switch (e.kind) {
       case "hit": case "crit": case "dot": {
         const crit = e.kind === "crit";
-        const txt = dot ? fmtN(e.amt ?? 0) : crit ? "暴擊 " + fmtN(e.amt ?? 0) : e.text ? `${e.text}${e.amt}` : fmtN(e.amt ?? 0);
+        const txt = dot ? fmtN(e.amt ?? 0) : crit ? fmtN(e.amt ?? 0) : e.text ? `${e.text}${e.amt}` : fmtN(e.amt ?? 0);
         // hit tiers (small / medium / heavy, after opengame's game-feel table): a blow that takes a big bite out of an
         // enemy's life gets a bigger number, a harder shake and a longer hit-stop than a chip hit
         const tier = !dot && s?.side === "ally" && dst?.side === "enemy" ? hitTier(e.amt ?? 0, dst.maxHp) : 0;
         const big = tier >= 2 ? " heavy" : tier === 1 ? " big" : "";
-        this.text(e.dst, txt, (dot ? "dot" : crit ? "crit" : dst?.side === "ally" ? "taken" : "") + big);
+        this.text(e.dst, txt, (dot ? "dot" : crit ? "crit cn" : dst?.side === "ally" ? "taken" : "") + big);
         if (!p) return;
         if (dot) {
           if (withFx && this.effects && s) {
