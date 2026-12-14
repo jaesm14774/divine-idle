@@ -163,7 +163,7 @@ function tower(se: Session, ps: PanelState): string {
     <div class="towerhero">${isTowerBoss(sel) ? "👹" : "🗼"} 第 ${sel} 層${isTowerBoss(sel) ? "（Boss）" : ""}</div>
     ${themeBox(towerTheme(sel), towerStageEq(sel))}
     <div class="meta">${first ? `首次通關獎勵：${rewardText({ dew: r.dew, gold: r.gold, ticket: r.ticket, gear: r.gear ? 1 : 0 })}` : "已通關過的樓層沒有獎勵"}</div>
-    <div class="bar"><button class="primary grow" data-act="towergo" data-id="${sel}">挑戰第 ${sel} 層</button>${towerPushOpen(s) ? `<button class="gold" data-act="towerpush" title="用目前的陣容、陣法和戰術瞬間連打新樓層，輸了就停，最多 ${PUSH_MAX} 層">⏩ 連闖到輸</button>` : ""}</div>
+    <div class="bar"><button class="primary grow" data-act="towergo" data-id="${sel}" ${se.challenge ? "disabled" : ""}>${se.challenge ? "戰鬥進行中…" : `挑戰第 ${sel} 層`}</button>${towerPushOpen(s) ? `<button class="gold" data-act="towerpush" ${se.challenge ? "disabled" : ""} title="用目前的陣容、陣法和戰術瞬間連打新樓層，輸了就停，最多 ${PUSH_MAX} 層">⏩ 連闖到輸</button>` : ""}</div>
     ${towerPushOpen(s) ? "" : `<div class="meta">親自打過第 1 層後，可以「連闖到輸」一次推很多層。</div>`}</div>
     <div class="card"><h3>近期樓層</h3>${rows.join("")}</div>`;
 }

@@ -417,7 +417,8 @@ export class ArenaView {
   private bbLast = "";
   /** the big boss health bar at the top of the stage (and enrage styling on the boss unit) */
   private syncBossBar(b: Battle): void {
-    const boss = b.enemies.find((e) => e.arch === "boss" && (e.alive || this.held.has(e.uid)));
+    // a dead boss drops the bar at once: it stayed lit over the next stage while the win seal played (live playtest, round 21)
+    const boss = b.enemies.find((e) => e.arch === "boss" && e.alive);
     const bar = this.host.querySelector("#bossbar") as HTMLElement;
     if (!boss) { if (bar.classList.contains("on")) bar.classList.remove("on"); this.bbLast = ""; return; }
     if (this.bbLast !== boss.defId + b.stage) {
@@ -1222,7 +1223,7 @@ export class ArenaView {
     c.classList.toggle("big", big);
     c.classList.remove("go"); void c.offsetWidth; c.classList.add("go");
     window.clearTimeout(this.triumphTimer);
-    this.triumphTimer = window.setTimeout(() => c.classList.remove("go"), big ? 4600 : 3800);
+    this.triumphTimer = window.setTimeout(() => { c.classList.remove("go"); window.setTimeout(() => { if (!c.classList.contains("go")) c.innerHTML = ""; }, 800); }, big ? 4600 : 3800);
   }
   private triumphTimer = 0;
 

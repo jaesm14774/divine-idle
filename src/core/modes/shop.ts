@@ -1,5 +1,6 @@
 // 商店 — daily-limited gold sink converting gold into dew, tickets, and gear boxes.
 // Prices are expressed in minutes of the player's own idle gold income (`idleRatePerHour`), so they stay relevant across all stages.
+import { fmtNum } from "../fmt";
 import { B } from "../balance";
 import { addGear, dayKey, rollGear } from "../game";
 import { idleRatePerHour } from "../formulas";
@@ -51,7 +52,7 @@ export function buy(s: GameState, now: number, id: string, rng: Rng, times = 1):
   }
   if (!done) return { ok: false, msg: `靈石不足（需要 ${price}）` };
   s.shop.bought[id] = (s.shop.bought[id] ?? 0) + done;
-  const gain = [it.dew ? `仙露 +${itemDew(s, it) * done}` : "", it.ticket ? `天命符 +${it.ticket * done}` : "", gearGot ? `法器 ×${gearGot}` : "", smelted ? `法器已滿，自動分解最弱的 → 靈石 +${smelted}` : ""].filter(Boolean).join("　");
+  const gain = [it.dew ? `仙露 +${fmtNum(itemDew(s, it) * done)}` : "", it.ticket ? `天命符 +${it.ticket * done}` : "", gearGot ? `法器 ×${gearGot}` : "", smelted ? `法器已滿，自動分解最弱的 → 靈石 +${fmtNum(smelted)}` : ""].filter(Boolean).join("　");
   return { ok: true, lines: [`購買${it.name} ×${done}（靈石 −${price * done}）`, gain] };
 }
 
@@ -64,7 +65,7 @@ function buyExtra(s: GameState, now: number, it: ShopItem): ShopResult {
   const dew = itemDew(s, it);
   s.dew += dew; s.ticket += it.ticket ?? 0;
   s.shop.bought[it.id] = (s.shop.bought[it.id] ?? 0) + 1;
-  const gain = [dew ? `仙露 +${dew}` : "", it.ticket ? `天命符 +${it.ticket}` : ""].filter(Boolean).join("　");
+  const gain = [dew ? `仙露 +${fmtNum(dew)}` : "", it.ticket ? `天命符 +${it.ticket}` : ""].filter(Boolean).join("　");
   return { ok: true, lines: [`加購${it.name}（靈石 −${price}）`, gain] };
 }
 

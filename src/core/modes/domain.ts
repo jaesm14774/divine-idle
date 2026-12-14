@@ -3,6 +3,7 @@
 // The five neighbours are simulated locally and are not real players.
 // Time: runs on wall clock in 5-second ticks from its own RNG stream (state.domain.rng), up to 8 hours of catch-up.
 // NOTE: must not import ../game (game.ts imports defaultDomain from here).
+import { fmtNum } from "../fmt";
 import { heroById } from "../data";
 import { idleRatePerHour } from "../formulas";
 import { Rng } from "../rng";
@@ -138,7 +139,7 @@ function pay(s: GameState, kind: VeinKind, value: number): string {
   const d = s.domain, m = perMin(s);
   if (!(value > 0)) return "";
   if (kind === "ore") { const g = Math.max(1, Math.floor(m.gold * value)); s.gold += g; d.report.gold += g; return `靈石 +${fmt(g)}`; }
-  if (kind === "herb") { const w = Math.max(1, Math.round(m.dew * value)); s.dew += w; d.report.dew += w; return `仙露 +${w}`; }
+  if (kind === "herb") { const w = Math.max(1, Math.round(m.dew * value)); s.dew += w; d.report.dew += w; return `仙露 +${fmtNum(w)}`; }
   if (kind === "talisman") {
     d.frag.ticket += value * DOMAIN.ticketPerValue;
     const n = Math.floor(d.frag.ticket + 1e-9);

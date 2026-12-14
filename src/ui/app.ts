@@ -159,10 +159,11 @@ export class App {
         if (reward.unlocked.some((u) => u.startsWith("陣法・"))) this.toast(`解鎖：${reward.unlocked.join("、")}。到「仙班」的佈陣換陣法，或在卡關時按「模擬找打法」試試看`, 4200);
         else if (reward.unlocked.length) this.toast(`解鎖：${reward.unlocked.join("、")}`);
       } else if (!won) {
-        this.pushLog(`第 ${stage} 關失敗，退回刷上一關。強化隊伍後可再「挑戰」`);
         if (this.undo && this.undo.stage === stage) this.undo.lost++;
-        // 自動找打法: half a second of fights, after this frame
-        if (stage === this.se.state.cleared + 1 && autoPlanDue(this.se.state)) setTimeout(() => this.autoPlan(stage), 30);
+        // 自動找打法: half a second of fights, after this frame. It logs what it did: the log said 「退回刷上一關」 and then the game
+        // retried the wall at once with the new plan (live playtest, round 21)
+        if (stage === this.se.state.cleared + 1 && autoPlanDue(this.se.state)) { this.pushLog(`第 ${stage} 關失敗，自動找打法中…`); setTimeout(() => this.autoPlan(stage), 30); }
+        else this.pushLog(`第 ${stage} 關失敗，退回刷上一關。強化隊伍後可再「挑戰」`);
       }
       // never rebuild the panel the player is working in (it would eat clicks and reset scroll): only the live 戰況 view refreshes
       if (this.tab === "battle") this.renderPanel();
@@ -277,6 +278,7 @@ export class App {
   private powerShown = -1;
   private powerTarget = -1;
   private powerAnim = 0;
+  private powerSettle = 0;
   private powerFx(p: number): void {
     const pw = document.getElementById("power");
     if (!pw) return;
@@ -301,6 +303,9 @@ export class App {
       if (k < 1) this.powerAnim = requestAnimationFrame(step);
     };
     this.powerAnim = requestAnimationFrame(step);
+    // frames can stop (a background tab, a busy page): the header then kept the old 戰力 for half a minute (live playtest, round 21)
+    window.clearTimeout(this.powerSettle);
+    this.powerSettle = window.setTimeout(() => { cancelAnimationFrame(this.powerAnim); this.powerShown = this.powerTarget; const b = pw.querySelector("b"); if (b) b.textContent = fmt(this.powerTarget); }, dur + 300);
   }
 
   private hud(): void {
@@ -583,10 +588,12 @@ export class App {
       // keep what changed: the card said "沒有明顯更好的打法，維持現在的陣容" right after the lineup was changed (playtest A, round 17)
       this.plan = { now: r.advice.best, best: r.advice.best, key: this.planKey(stage), auto: true, done: r.msg };
       this.toast(`🔍 自動找打法：${r.msg}${r.retry ? "，再挑戰第 " + stage + " 關" : ""}`, 3600);
+      this.pushLog(r.retry ? `自動找打法：${r.msg}，馬上再挑戰第 ${stage} 關` : `自動找打法：${r.msg}；先退回刷上一關`);
       this.se.restartBattle(); this.afterAct();
     } else {
       this.plan = { ...r.advice, key: this.planKey(stage), auto: true };
       this.se.save();
+      this.pushLog(`沒找到更好的打法，退回刷上一關。強化隊伍後可再「挑戰」`);
       if (this.tab === "battle") this.renderPanel();
     }
   }

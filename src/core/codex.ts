@@ -1,6 +1,7 @@
 // 圖鑑與成就 — long-term collection and milestone goals derived directly from save state.
 // Collection sets grant a small permanent team attack/HP bonus (+0.25% per claimed codex goal); bestiary and achievements grant resources.
 // Because progress is derived from existing state fields (maxCleared, kills, gacha.total, heroes, ...), older saves automatically reflect history.
+import { fmtNum } from "./fmt";
 import { moveOf } from "./enemy-moves";
 import { ENEMIES, HEROES } from "./data";
 import { traitOf } from "./traits";
@@ -111,7 +112,7 @@ export function codexBonus(s: GameState): number {
 }
 
 export const rewardLine = (r: Reward): string[] => [
-  ...(r.gold ? [`靈石 +${r.gold}`] : []), ...(r.dew ? [`仙露 +${r.dew}`] : []), ...(r.ticket ? [`天命符 +${r.ticket}`] : []),
+  ...(r.gold ? [`靈石 +${fmtNum(r.gold)}`] : []), ...(r.dew ? [`仙露 +${fmtNum(r.dew)}`] : []), ...(r.ticket ? [`天命符 +${r.ticket}`] : []),
 ];
 
 export type GoalResult = { ok: true; lines: string[] } | { ok: false; msg: string };

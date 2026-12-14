@@ -3,6 +3,7 @@
 // the tower and new dungeon floors are pure stats, so the clicks added nothing. The first floor of each is still fought
 // for real (the button opens once one floor is cleared), every floor is a full simulated fight with the current team,
 // formation and tactic, and a loss costs nothing (tower floors retry freely; new dungeon floors are free).
+import { fmtNum } from "../fmt";
 import { B } from "../balance";
 import { Battle } from "../battle";
 import type { Rng } from "../rng";
@@ -20,8 +21,8 @@ const purse = (s: GameState) => ({ dew: s.dew, gold: s.gold, ticket: s.ticket, g
 function gains(before: ReturnType<typeof purse>, s: GameState): string {
   const now = purse(s);
   const bits = [
-    now.dew > before.dew ? `仙露 +${now.dew - before.dew}` : "",
-    now.gold > before.gold ? `靈石 +${now.gold - before.gold}` : "",
+    now.dew > before.dew ? `仙露 +${fmtNum(now.dew - before.dew)}` : "",
+    now.gold > before.gold ? `靈石 +${fmtNum(now.gold - before.gold)}` : "",
     now.ticket > before.ticket ? `天命符 +${now.ticket - before.ticket}` : "",
     now.gear > before.gear ? `法器 ×${now.gear - before.gear}` : "",
   ].filter(Boolean);
