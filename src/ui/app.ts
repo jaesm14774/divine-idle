@@ -160,6 +160,7 @@ export class App {
         else if (reward.unlocked.length) this.toast(`解鎖：${reward.unlocked.join("、")}`);
       } else if (!won) {
         this.pushLog(`第 ${stage} 關失敗，退回刷上一關。強化隊伍後可再「挑戰」`);
+        if (this.undo && this.undo.stage === stage) this.undo.lost++;
         // 自動找打法: half a second of fights, after this frame
         if (stage === this.se.state.cleared + 1 && autoPlanDue(this.se.state)) setTimeout(() => this.autoPlan(stage), 30);
       }
@@ -554,12 +555,31 @@ export class App {
 
   /** 模擬找打法: the last result, while the stage, line-up, formation, focus and power it was found for still hold */
   private plan: (PlanAdvice & { key: string; auto?: boolean; done?: string }) | null = null;
+  /** the set-up before the last plan was put on (automatically or by 套用), for 改回原本的陣容, and the wall fights lost since.
+   *  Live round 20: a plan simulated at 贏 1 → 10 of 12 then lost the wall twice and the card kept saying 「多半就過」 */
+  private undo: { stage: number; team: (string | null)[]; formation: string; focus: FocusPolicy; lost: number; after?: string } | null = null;
+  private setupKey(): string { const s = this.se.state; return [s.team.join(","), s.formation, s.tactic.focus].join("|"); }
+  private keepUndo(stage: number): void {
+    const s = this.se.state;
+    this.undo = { stage, team: [...s.team], formation: s.formation, focus: s.tactic.focus, lost: 0 };
+  }
+  /** the undo line while that wall stands and the set-up is still the plan's */
+  private undoHtml(stage: number): string {
+    const u = this.undo, s = this.se.state;
+    if (!u || u.stage !== stage || s.cleared + 1 !== stage) return "";
+    // only while the plan's set-up is still on: after the player rearranged things by hand, 改回 would undo their work too
+    if (u.after !== this.setupKey()) return "";
+    const lost = u.lost ? `換上之後實戰輸了 ${u.lost} 場。` : "";
+    return `<div class="plan undo"><small>${lost}覺得不如原本的話：</small><button class="small" data-act="undoplan">改回原本的陣容</button></div>`;
+  }
   /** 自動找打法 after a lost wall fight (runAutoPlan): applied plans say what changed in a toast; the stuck card shows the result */
   private autoPlan(stage: number): void {
     const s = this.se.state;
     if (this.se.challenge || s.cleared + 1 !== stage || !autoPlanDue(s)) return;
+    const was = { stage, team: [...s.team], formation: s.formation, focus: s.tactic.focus, lost: 0 };
     const r = runAutoPlan(s);
     if (r.applied) {
+      this.undo = { ...was, after: this.setupKey() };
       // keep what changed: the card said "沒有明顯更好的打法，維持現在的陣容" right after the lineup was changed (playtest A, round 17)
       this.plan = { now: r.advice.best, best: r.advice.best, key: this.planKey(stage), auto: true, done: r.msg };
       this.toast(`🔍 自動找打法：${r.msg}${r.retry ? "，再挑戰第 " + stage + " 關" : ""}`, 3600);
@@ -612,6 +632,11 @@ export class App {
   private planHtml(stage: number, need = "差的是戰力，先做下面的養成。"): string {
     const s = this.se.state;
     if (stage !== s.cleared + 1) return "";
+    const u = this.undoHtml(stage);
+    return u + this.planBody(stage, need);
+  }
+  private planBody(stage: number, need: string): string {
+    const s = this.se.state;
     const p = this.planFor(stage);
     if (!p) return `<div class="plan"><button class="small" data-act="simplan">🔍 模擬找打法</button><small>用真的戰鬥試遍陣容、陣法和戰術，找最可能贏的組合</small></div>`;
     const ch = planChanges(s, p.best);
@@ -622,7 +647,7 @@ export class App {
     // an automatic search skips 培養後備 (another second of fights): offer the full search while today's gods still lose half or more
     const more = this.plan?.auto && a < n / 2 ? `<button class="small" data-act="simplan">🔍 連後備一起模擬</button>` : "";
     if (!ch.length && this.plan?.done) return `<div class="plan"><b>自動找打法已換上：${esc(this.plan.done)}</b>。這是模擬的勝率，實戰還要看神通時機和運氣；再輸的話會再找一次。${more}</div>`;
-    if (!ch.length) return `<div class="plan"><b>${this.plan?.auto ? "自動找打法：" : ""}沒有明顯更好的打法，維持現在的陣容</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? need : a >= (n * 3) / 4 ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}${more}</div>`;
+    if (!ch.length) return `<div class="plan"><b>${this.plan?.auto ? "自動找打法：" : ""}沒有明顯更好的打法，維持現在的陣容</b>（模擬 ${n} 場贏 ${a} 場）。${a < n / 2 ? need : a >= (n * 3) / 4 && !(this.undo?.stage === stage && this.undo.lost >= 2) ? "再挑戰一次多半就過；神通滿了點一下，金圈重合時再點，威力最多 ×1.5。" : ""}${more}</div>`;
     const what = esc(ch.join("，"));
     if (b > a) return `<div class="plan"><b>${what}</b><span class="up">模擬 ${n} 場：贏 ${a} 場 → ${b} 場</span>${apply}</div>`;
     if (b === 0) return `<div class="plan"><b>${what}</b><span>模擬 ${n} 場都還贏不了，但能打得更遠。${need}</span>${apply}</div>`;
@@ -1263,7 +1288,18 @@ export class App {
       case "applyplan": {
         const p = this.planFor(s.cleared + 1);
         if (!p) { this.renderPanel(); break; }
-        let m = ""; this.fmApply(() => { const r = applyPlan(s, p.best); m = r.msg; return r; }); if (m) this.toast(m);
+        this.keepUndo(s.cleared + 1);
+        let m = ""; this.fmApply(() => { const r = applyPlan(s, p.best); m = r.msg; if (this.undo) this.undo.after = this.setupKey(); return r; }); if (m) this.toast(m);
+        break;
+      }
+      case "undoplan": {
+        const u = this.undo;
+        if (!u) { this.renderPanel(); break; }
+        this.undo = null;
+        this.fmApply(() => {
+          s.team = [...u.team]; s.equipped = teamGear(s, u.team); s.formation = u.formation; s.tactic = { ...s.tactic, focus: u.focus };
+          return { ok: true };
+        }, "已改回原本的陣容、陣法和戰術");
         break;
       }
       case "catchupfield": { const seat = catchUpSeat(s, id); const r = catchUpHero(s, id); this.closeModal(); if (r.ok) { const out = seat ? s.team.find((x) => x && !seat.includes(x)) : undefined; if (seat) { s.team = seat; s.equipped = teamGear(s, seat); } const b = { msg: seat ? `${heroById.get(id)?.name ?? id}上場${out ? `，換下${heroById.get(out)?.name ?? out}` : ""}` : "還不夠強，先不換上場" }; this.toast(`${r.lines[0]}；${b.msg}`); this.se.save(); this.afterAct(); } else this.toast(r.lines[0] ?? "資源不足"); break; }
