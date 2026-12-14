@@ -1312,6 +1312,7 @@ svg.jade { width: 17px; height: 17px; flex: none; filter: drop-shadow(0 0 4px rg
 .bl.r-curse { color: #ff7d8a; border-color: rgba(255, 125, 138, 0.55); background: rgba(255, 50, 64, 0.1); }
 .rifthead .rstat { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12.5px; }
 .rifthead .rstat b { color: var(--gold); } .rifthead .rstat button { margin-left: auto; }
+.rifthead .rstale { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 196, 92, 0.1); border: 1px solid rgba(255, 196, 92, 0.35); color: #f3dcae; line-height: 1.5; }
 .rteam { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
 .rh { display: flex; flex-direction: column; align-items: center; font-size: 10.5px; background: #0005; border-radius: 9px; padding: 4px; border: 1px solid var(--line); }
 .rh img { width: 100%; max-width: 58px; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 6px; }
