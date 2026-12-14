@@ -9,6 +9,7 @@ import { heroStats } from "./formulas";
 import { BOSS_PHASES, kitOf } from "./boss";
 import { applyMods, formationOf, seatMods } from "./formation";
 import { waveOf } from "./encounters";
+import { PROTO, PROTO_TUNE, protoStage, ruleOf } from "./proto";
 import { TN, TRAIT_OF, type TraitId } from "./traits";
 import type { Tactic } from "./types";
 import { ULT, ultOf, type UltDef } from "./divine";
@@ -197,6 +198,8 @@ export class Battle {
   private readonly foeFx: Fx;
   /** 論道: both sides get the same opening timings, the same 神通 delay, and take turns acting first on a shared tick */
   private readonly even: boolean;
+  /** 對策章原型: this stage's one decisive rule (src/core/proto.ts), or null */
+  readonly rule: TraitId | null;
 
   constructor(state: GameState, public readonly stage: number, private rng: Rng, private setup?: BattleSetup) {
     if (setup?.seed != null) this.rng = new Rng(setup.seed >>> 0);
@@ -205,7 +208,8 @@ export class Battle {
     const fair = setup?.fair;
     this.even = !!fair;
     this.waves = setup ? setup.waves.length : 3;
-    this.limit = setup ? setup.limit : isBossStage(stage) ? B.bossTime : B.stageTime;
+    this.limit = setup ? setup.limit : isBossStage(stage) ? B.bossTime : protoStage(stage) ? B.stageTime * 1.5 : B.stageTime;
+    this.rule = setup ? null : ruleOf(stage);
     if (setup) { this.bgId = setup.bgId; this.label = setup.label; }
     this.tactic = { focus: state.tactic?.focus ?? "front", holdStun: state.tactic?.holdStun === true };
     const form = formationOf(fair ? "free" : state.formation);
@@ -310,7 +314,12 @@ export class Battle {
     const id = TRAIT_OF[u.defId];
     if (!id) return;
     u.trait = id; u.ts = { next: this.t + 3, stacks: 0, decoyUntil: 0 };
-    if (id === "thorns") u.stats = { ...u.stats, reflect: u.stats.reflect + TN.thornsReflect };
+    if (id === "thorns") u.stats = { ...u.stats, reflect: u.stats.reflect + (this.rule === "thorns" ? PROTO.thornsReflect : TN.thornsReflect) };
+    if (id === "silence" && this.rule === "silence") { // the rule: one charged spell that silences the whole team, instead of the small periodic curse
+      u.ts.next = 1e9;
+      u.skill = { def: { id: "em_nihun_all", name: "溺魂水咒", cd: PROTO.silenceCd, effects: [{ type: "damage", target: "enemy_all", coef: PROTO.drownCoef }, { type: "silence", target: "enemy_all", dur: PROTO.silenceAll }] } as any, cdUntil: this.t + 3, mult: 1 };
+      u.windupLen = PROTO.silenceWindup;
+    }
     if (id === "gaze") {
       u.skill = { def: { id: "es_xiezhou", name: GAZE_NAME[u.defId] ?? "凝視", cd: TN.gaze.cd, effects: [{ type: "stun", target: "enemy_one", dur: TN.gaze.stun }] }, cdUntil: this.t + TN.gaze.cd * 0.5, mult: 1 };
       u.windupLen = TN.gaze.windup;
@@ -327,6 +336,7 @@ export class Battle {
       const tough = B.campaignTough(this.stage) * endlessToughOf(this.stage, B);
       stats.hp = Math.floor(stats.hp * B.campaignHp * tough * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
       stats.atk = Math.floor(stats.atk * B.campaignAtk(this.stage) * tough * (isBossStage(this.stage) ? 1 : B.earlyHp(this.stage)));
+      if (protoStage(this.stage)) { stats.hp = Math.floor(stats.hp * PROTO.hp * PROTO_TUNE.enemyMul); stats.atk = Math.floor(stats.atk * PROTO.atk * PROTO_TUNE.enemyMul); }
       const eskill = monsterSkill(def.arch, id);
       return {
         uid: this.nextUid++, side: "enemy", defId: id, name: def.name, faction: def.faction, slot: slot++, depth: 0, lane: 1,
@@ -558,7 +568,7 @@ export class Battle {
     if (dst.side !== "enemy") return m;
     if (dst.trait === "pack") m *= 1 - Math.min(TN.packMax, TN.packPer * this.friends(dst).filter((x) => x !== dst && x.trait === "pack").length);
     if (dst.trait === "ironhide" && basic) m *= TN.ironhideBasic;
-    if (dst.trait === "decoy" && (dst.ts?.decoyUntil ?? 0) > this.t) m *= TN.decoyTaken;
+    if (dst.trait === "decoy" && (dst.ts?.decoyUntil ?? 0) > this.t) m *= this.rule === "decoy" ? PROTO.decoyTaken : TN.decoyTaken;
     if (dst.trait !== "guard" && this.friends(dst).some((x) => x.trait === "guard")) m *= 1 - TN.guardCut;
     return m;
   }
@@ -783,7 +793,7 @@ export class Battle {
         if (!hurt) { ts.next = this.t + 1; return; }
         this.heal(hurt, Math.floor(hurt.maxHp * TN.mendPct), u); this.mark(u, "回春"); ts.next = this.t + TN.mendEvery; break;
       }
-      case "decoy": u.tauntUntil = this.t + TN.decoyDur; ts.decoyUntil = this.t + TN.decoyDur; this.mark(u, "替身！"); ts.next = this.t + TN.decoyEvery; break;
+      case "decoy": { const dur = this.rule === "decoy" ? PROTO.decoyDur : TN.decoyDur; u.tauntUntil = this.t + dur; ts.decoyUntil = this.t + dur; } this.mark(u, "替身！"); ts.next = this.t + TN.decoyEvery; break;
       case "silence": {
         const withSkill = heroes.filter((a) => a.skill);
         const t = withSkill.sort((a, b) => (a.skill as NonNullable<Unit["skill"]>).cdUntil - (b.skill as NonNullable<Unit["skill"]>).cdUntil)[0];
@@ -822,6 +832,9 @@ export class Battle {
     // or stunned ally) until its usual time. A fixed cast at 0.3s healed a full-health team and cost the bot 4 stages
     // of chapter 1 in the pacing check.
     if (ready && sk && u.side === "ally" && u.role === "support" && !u.opened && !u.forceCast && this.t < (sk.def.cd ?? 9) * 0.5 && !this.allyNeedsHelp()) ready = false;
+    // 溺魂水咒 rule: a god whose skill can break a charge saves it for the water ghost's charge (up to PROTO.holdMax seconds late)
+    if (ready && sk && u.side === "ally" && this.rule === "silence" && !u.forceCast && sk.def.effects?.some(breaksCharge) && this.t < sk.cdUntil + PROTO.holdMax
+      && this.enemies.some((e) => e.alive && e.skill?.def.id === "em_nihun_all") && !this.enemies.some((e) => e.alive && e.windup)) ready = false;
     if (ready && sk) {
       // monster skills are telegraphed: they charge first, and a stun during the charge cancels them
       const charges = u.windupLen != null ? u.windupLen > 0 : u.arch === "caster" || u.arch === "boss";
@@ -971,7 +984,8 @@ export class Battle {
         // integer tick count: no floating-point drift can drop the last tick
         const due = Math.min(d.total, Math.floor(this.t - d.start + 1e-9));
         while (d.done < due && u.alive) {
-          const dmg = Math.max(1, Math.floor(d.atk * d.coef));
+          const amp = this.rule === "thorns" && u.trait === "thorns" ? PROTO.thornsDotAmp : 1; // the rule: thorns burn and rot from inside
+          const dmg = Math.max(1, Math.floor(d.atk * d.coef * amp));
           const src = [...this.allies, ...this.enemies].find((x) => x.uid === d.src) ?? u;
           this.applyHit(src, u, dmg, false, true);
           d.done++;
