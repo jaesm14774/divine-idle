@@ -78,7 +78,14 @@ function lossNotes(b: Battle, r: BattleReport): string[] {
   else if (r.wave === r.waves && r.foeHpLeft < 0.2) out.push(`差一點：最後一波敵人只剩 ${Math.round(r.foeHpLeft * 100)}% 血，再升幾級或換個戰術通常就能過。`);
   const sustain = r.heroes.reduce((a, h) => a + h.heal + h.shield, 0);
   const taken = r.heroes.reduce((a, h) => a + h.taken, 0);
-  if (taken > 0 && sustain < taken * 0.1) out.push("隊伍幾乎沒有治療或護盾，硬吃傷害撐不久：試著放一位輔助上場。");
+  if (taken > 0 && sustain < taken * 0.1) {
+    // with a support already fielded, "add a support" is wrong advice (live run: 幽泉引魂使 in the team, note still said it)
+    const sup = b.allies.find((u) => u.role === "support");
+    const pct = Math.round((sustain / taken) * 100);
+    out.push(sup
+      ? `治療和護盾${pct < 1 ? "幾乎沒補到血" : `只補回受到傷害的 ${pct}%`}，${sup.name} 一個人跟不上：升級祂，或換上能補全隊、上護盾的輔助。`
+      : "隊伍幾乎沒有治療或護盾，硬吃傷害撐不久：試著放一位輔助上場。");
+  }
   const top = r.heroes[0];
   if (top && top.share >= 0.6 && r.heroes.length > 2) out.push(`${top.name} 一人打了 ${Math.round(top.share * 100)}% 的傷害，養成資源先給祂最划算。`);
   const firstDown = r.heroes.filter((h) => !h.alive).sort((a, z) => z.taken - a.taken)[0];
