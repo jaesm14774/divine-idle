@@ -911,7 +911,7 @@ export class App {
         <div class="pickrow"><button class="small" data-act="gup" ${maxed ? "disabled" : ""}>強化（${fmt(cost)} 靈石）</button>
         <button class="small primary" data-act="gupmax" ${maxed ? "disabled" : ""}>強化到上限</button>
         <button class="small" data-act="gsmelt" ${eqUids.has(sel.uid) ? "disabled" : ""}>分解（+${fmt(smeltGold(sel))}）</button></div>
-        <div class="pickrow">${team.map((id) => `<button class="small" data-act="gequip" data-id="${id}">裝備給 ${heroById.get(id)!.name.slice(0, 4)}</button>`).join("")}</div></div>`;
+        <div class="pickrow">${team.map((id) => `<button class="small" data-act="gequip" data-id="${id}">裝備給 ${shortName(heroById.get(id)!.name)}</button>`).join("")}</div></div>`;
     }
     const merges = GEAR.slots.map((sl) => {
       const row = [0, 1, 2, 3].map((t) => {
@@ -1035,12 +1035,12 @@ export class App {
       const fit = d && f.pos && roleFit(d.role, depth as number);
       return `<div class="node ${d ? "has" : ""} ${f.pos && i === f.eye ? "eye" : ""} ${this.fmSel === i ? "sel" : ""}" data-act="fmnode" data-id="${i}" style="left:${x}%;top:${y}%">
         ${f.pos && i === f.eye ? `<span class="eyeb">陣眼</span>` : ""}${d ? pic("heroes", d.id, d.name, FACTION_COLOR[d.faction]) : "＋"}
-        <span class="tag">${d ? esc(d.name.slice(0, 4)) : "空位"}${fit ? " ✓" : ""}</span></div>`;
+        <span class="tag">${d ? esc(shortName(d.name)) : "空位"}${fit ? " ✓" : ""}</span></div>`;
     }).join("");
     const cols = f.pos ? [["前排", 76], ["中排", 47], ["後排", 18]].map(([n, x]) => `<span class="col-l" style="left:${x}%">${n}</span>`).join("")
       + ["上路", "中路", "下路"].map((n, l) => `<span class="lane-band" style="top:${15 + l * 31}%"><i>${n}</i></span>`).join("") : `<span class="col-l" style="left:50%">依序站位：前方為前排，末 1～2 位為後排</span>`;
     const lanes = seatLanes(f, [0, 1, 2, 3, 4].map((i) => !!s.team[i]));
-    const nm = (i?: number) => { const h = i != null ? heroById.get(s.team[i] as string) : undefined; return h ? h.name.slice(0, 4) : ""; };
+    const nm = (i?: number) => { const h = i != null ? heroById.get(s.team[i] as string) : undefined; return h ? shortName(h.name) : ""; };
     const laneNote = (i: number): string => {
       if (!f.pos) return "";
       const { front, behind } = lanes[i] ?? {}; const depth = (f.pos[i] as { depth: number }).depth;
@@ -1057,7 +1057,7 @@ export class App {
     const inTeam = new Set(s.team);
     const bench = Object.keys(s.heroes).map((id) => {
       const d = heroById.get(id)!;
-      return `<div class="item ${inTeam.has(id) ? "used" : ""}" data-act="fmbench" data-id="${id}">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}${esc(d.name.slice(0, 4))}<br>${ROLE_NAME[d.role]}</div>`;
+      return `<div class="item ${inTeam.has(id) ? "used" : ""}" data-act="fmbench" data-id="${id}">${pic("heroes", id, d.name, FACTION_COLOR[d.faction])}${esc(shortName(d.name))}<br>${ROLE_NAME[d.role]}</div>`;
     }).join("");
     const selHero = this.fmSel != null && s.team[this.fmSel];
     return `<div class="fmwrap"><div class="fmhead"><h3>佈陣：${f.name}</h3><div class="pickrow"><button class="small gold" data-act="bestteam" title="用模擬戰鬥挑出最適合下一關的五位神明、陣法與戰術，並排好站位">⚡ 最佳陣容</button><button class="small primary" data-act="fmarr">一鍵最佳站位</button>${selHero ? `<button class="small" data-act="fmoff">移出</button>` : ""}</div></div>
