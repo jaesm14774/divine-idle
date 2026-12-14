@@ -87,7 +87,7 @@
   {
    "id": "e_hundun",
    "name": "混沌影",
-   "faction": "yao",
+   "faction": "xuan",
    "arch": "swarm",
    "art": "a shapeless black shadow blob with many small white eyes and a wide wavy mouth, cute spooky"
   },
@@ -150,14 +150,14 @@
   {
    "id": "e_zhizhu",
    "name": "盤絲蜘蛛精",
-   "faction": "yao",
+   "faction": "tian",
    "arch": "swarm",
    "art": "chibi spider spirit maiden with violet silk threads and cute fierce fangs"
   },
   {
    "id": "e_honghaier",
    "name": "聖嬰・紅孩兒",
-   "faction": "yao",
+   "faction": "fan",
    "arch": "brute",
    "art": "chibi fiery demon boy with red topknots, fire spear and samadhi flame ring"
   },
