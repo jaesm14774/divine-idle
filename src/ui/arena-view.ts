@@ -190,8 +190,8 @@ export class ArenaView {
 
   // ------------------------------------------------------------------ layout
   /** centre of a unit as left% / top% of the stage: depth picks the column, lane the row (mirrored for the enemy side) */
-  private unitPos(side: "ally" | "enemy", depth: number, lane: number, boss: boolean, rank = 0): { x: number; y: number } {
-    const COL = [35, 22, 10] as const;
+  private unitPos(side: "ally" | "enemy", depth: number, lane: number, boss: boolean, rank = 0, zig = true): { x: number; y: number } {
+    const COL = [38, 24, 9] as const;
     const x = COL[Math.min(2, Math.max(0, Math.round(depth)))] as number;
     const rh = this.rh || 600, k = this.uk || 1;
     // the lowest unit (name included) must end cleanly above the hero-card bar, so the grid is fitted to the free height
@@ -207,7 +207,7 @@ export class ArenaView {
     ypx = Math.max(0.07 * rh, Math.min(ypx, limit - unitH));
     // neighbouring lanes zig-zag sideways so one unit never covers the next one's name and health bar
     const rw = this.rw || 800;
-    const dx = boss ? 0 : (rank % 2 ? 1 : -1) * ((0.52 * 94 * k) / rw) * 100;
+    const dx = boss || !zig ? 0 : (rank % 2 ? 1 : -1) * ((0.4 * 94 * k) / rw) * 100;
     const halfW = ((boss ? 84 : 48) * k / rw) * 100; // keep the whole sprite on screen
     const xs = Math.min(45, Math.max(halfW + 1.2, x + dx));
     return { x: side === "ally" ? xs : 100 - xs, y: (ypx / rh) * 100 };
@@ -224,8 +224,14 @@ export class ArenaView {
     }
     for (const a of cols.values()) {
       a.sort((p, q) => Number(p.dataset.lane) - Number(q.dataset.lane));
+      // zig-zag only a column whose units stand closer than a sprite's height; a spread column stays straight, so the
+      // columns (front / middle / back) never slide into each other
+      const side = (n: HTMLElement) => (n.dataset.side === "ally" ? "ally" : "enemy");
+      const ys = a.map((n) => this.unitPos(side(n), Number(n.dataset.depth), Number(n.dataset.lane), n.classList.contains("boss"), 0, false).y);
+      const rh = this.rh || 600, unitPct = ((112 * (this.uk || 1)) / rh) * 100;
+      const crowded = ys.some((y, i) => i > 0 && y - (ys[i - 1] as number) < unitPct);
       a.forEach((n, rank) => {
-        const pos = this.unitPos(n.dataset.side === "ally" ? "ally" : "enemy", Number(n.dataset.depth), Number(n.dataset.lane), n.classList.contains("boss"), rank);
+        const pos = this.unitPos(side(n), Number(n.dataset.depth), Number(n.dataset.lane), n.classList.contains("boss"), rank, crowded);
         n.style.left = `${pos.x}%`; n.style.top = `${pos.y}%`;
         n.style.setProperty("--zi", String(2 + Math.round(pos.y / 2)));
       });
