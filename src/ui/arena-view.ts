@@ -477,7 +477,7 @@ export class ArenaView {
     ub.classList.toggle("ready", full);
     const sub = ub.querySelector("#ultsub") as HTMLElement | null;
     const auto = b.ultAutoIn();
-    const txt = !full ? `${Math.floor(st.gauge)}%` : auto != null && auto > 0 ? `點擊！${auto.toFixed(1)}s` : "發動";
+    const txt = !full ? `${Math.floor(st.gauge)}%` : auto === Infinity ? "點擊發動" : auto != null && auto > 0 ? `點擊！${auto.toFixed(1)}s` : "發動";
     if (sub && sub.textContent !== txt) sub.textContent = txt;
   }
 
@@ -1193,7 +1193,11 @@ export class ArenaView {
     (bn.children[1] as HTMLElement).textContent = mv ? mv.desc : "";
     (bn.children[2] as HTMLElement).textContent = mv?.counter ? `破解：${mv.counter}` : "";
     bn.classList.remove("show"); void bn.offsetWidth; bn.classList.add("show");
+    // also take it down by timer: a paused animation (hidden tab, reduced motion) used to leave a stale plate into the next fight
+    window.clearTimeout(this.eBannerTimer);
+    this.eBannerTimer = window.setTimeout(() => bn.classList.remove("show"), 2700);
   }
+  private eBannerTimer = 0;
 
   private setBanner(text: string, icon?: string): void {
     const bn = this.host.querySelector("#banner") as HTMLElement;

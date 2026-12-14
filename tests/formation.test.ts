@@ -78,11 +78,13 @@ describe("Formations: seats, bonuses and targeting", () => {
     expect(at(b, "h_puti").depth).toBe(1); expect(at(b, "h_yecha").depth).toBe(1); expect(at(b, "h_fumo").depth).toBe(2);
   });
 
-  it("Given the same hero, Then the 陣眼 seat of 鋒矢陣 hits harder than the same hero in 自由陣", () => {
+  it("Given the same hero, Then the 陣眼 (arrowhead) of 鋒矢陣 is sturdier than the same hero in 自由陣, and the rest hit harder", () => {
     const s1 = stateWith(TEAM, "arrow"), s0 = stateWith(TEAM, "free");
     const eyeId = TEAM[formationById.get("arrow")!.eye]!;
-    expect(at(fight(s1), eyeId).stats.atk).toBeGreaterThan(at(fight(s0), eyeId).stats.atk * 1.1);
-    expect(at(fight(s1), eyeId).stats.crit).toBeCloseTo(at(fight(s0), eyeId).stats.crit + 0.04, 5);
+    expect(at(fight(s1), eyeId).stats.hp).toBeGreaterThan(at(fight(s0), eyeId).stats.hp * 1.1);
+    expect(at(fight(s1), eyeId).stats.def).toBeGreaterThan(at(fight(s0), eyeId).stats.def * 1.1);
+    const other = TEAM[4]!;
+    expect(at(fight(s1), other).stats.atk).toBeGreaterThan(at(fight(s0), other).stats.atk * 1.04);
   });
 
   it("Given a role standing well, Then the role-fit bonus is added; standing badly adds none", () => {
@@ -164,15 +166,14 @@ describe("Formations: moving heroes", () => {
     expect(setTeamSlot(solo, 0, null).ok).toBe(false);
   });
 
-  it("arrangeTeam puts sturdy heroes in front, a striker on the 陣眼 of 鋒矢陣 and healers behind", () => {
+  it("arrangeTeam puts sturdy heroes in front (a guard on the 鋒矢陣 arrowhead) and healers behind", () => {
     const s = stateWith(TEAM, "arrow");
     arrangeTeam(s);
     const role = (i: number) => heroById.get(s.team[i]!)!.role;
     expect(s.team.filter(Boolean).length).toBe(5);
     expect(new Set(s.team).size).toBe(5);
     const f = formationById.get("arrow")!;
-    const strikers = TEAM.filter((id) => heroById.get(id)!.role === "striker");
-    if (strikers.length) expect(role(f.eye)).toBe("striker");
+    if (TEAM.some((id) => heroById.get(id)!.role === "guard")) expect(role(f.eye)).toBe("guard");
     const depthOf = (i: number) => f.pos![i]!.depth;
     const supports = s.team.map((id, i) => ({ id, i })).filter((x) => x.id && heroById.get(x.id)!.role === "support");
     const guards = s.team.map((id, i) => ({ id, i })).filter((x) => x.id && heroById.get(x.id)!.role === "guard");
