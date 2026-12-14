@@ -126,6 +126,10 @@ export const B = {
   // becomes a 慈光 ward (one per god, refreshed, capped), so an opening heal on a full-health team still blunts the burst.
   supportOpen: 0.3, supportOpenHurt: 0.9,
   overhealWard: 0.3, overhealWardCap: 0.15, overhealWardDur: 5,
+  // ---- heal stacking (playtester B, round 12): one team of four heal-all supports (觀音、媽祖、天照、老君 + 通天) was best on 19 of 20
+  // stages and needed 2.6× less stats than a median team. A second group heal on the same god within this window heals this much,
+  // so one healer is full value and a fourth one adds little; a god can be saved by 不死庇護 only once a fight.
+  groupHealWindow: 4, groupHealStack: 0.45,
   // tenth playtest: all four stall/climb times are play time (playMs), not hours away. A casual player is in the game about an hour a
   // day; late climbs back took 35–70 minutes of play, and a ×1.11 step whose climb took 69 minutes bought nothing in four days
   /** even a big step waits until the wall has held this long (ninth playtest: the hint showed at minute 13 on a wall that fell on the next try) */
