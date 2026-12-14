@@ -191,7 +191,7 @@ export class ArenaView {
   // ------------------------------------------------------------------ layout
   /** centre of a unit as left% / top% of the stage: depth picks the column, lane the row (mirrored for the enemy side) */
   private unitPos(side: "ally" | "enemy", depth: number, lane: number, boss: boolean, rank = 0, zig = true): { x: number; y: number } {
-    const COL = [38, 24, 9] as const;
+    const COL = [40, 25, 9] as const;
     const x = COL[Math.min(2, Math.max(0, Math.round(depth)))] as number;
     const rh = this.rh || 600, k = this.uk || 1;
     // the lowest unit (name included) must end cleanly above the hero-card bar, so the grid is fitted to the free height
@@ -428,7 +428,7 @@ export class ArenaView {
       auraHex: this.color(u), isSSR: hDef?.rarity === "SSR", isBoss: boss,
     });
     n.innerHTML = `<div class="spr"><div class="shadow"></div><div class="aura"></div><img src="${art(cat, u.defId)}" alt="${esc(u.name)}" data-ph="${esc(u.name.slice(0, 1))}" data-c="${this.color(u)}"></div>
-      <div class="hp"><b></b><i></i></div><div class="nm"><span>${esc(u.name)}</span>${u.trait ? `<em class="tr">${esc(TRAITS[u.trait].name)}</em>` : ""}</div><div class="st"></div>`;
+      <div class="hp"><b></b><i></i></div><div class="nm"><span title="${esc(u.name)}">${esc(u.side === "ally" ? shortName(u.name, 6) : u.name)}</span>${u.trait ? `<em class="tr">${esc(TRAITS[u.trait].name)}</em>` : ""}</div><div class="st"></div>`;
     return n;
   }
 
