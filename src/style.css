@@ -501,7 +501,10 @@ button.ghost { background: rgba(255, 255, 255, 0.04); border-color: var(--line);
 .hud { position: absolute; z-index: 8; pointer-events: none; }
 .hud > * { pointer-events: auto; }
 .hud-tl { left: 12px; top: 10px; display: flex; flex-direction: column; gap: 5px; max-width: min(48%, 500px); }
-.hud-tr { left: 12px; top: calc(44px * var(--ku)); display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-start; max-width: 55%; }
+.hud-tr { left: 12px; top: calc(44px * var(--ku)); display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; max-width: 55%; }
+/* a monster's move card sits on its own line under the pills, so the wave and affix pills keep their height (15th playtest) */
+.hud-tr .ebanner { order: 5; }
+.hud-tr .ebanner.show { flex: 0 0 100%; }
 .banner {
   display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
   background: rgba(10, 9, 16, 0.78); padding: 3px 10px; border-radius: 14px;
@@ -1467,6 +1470,7 @@ button.drow:hover { border-color: var(--gold); border-left-color: var(--fc); bac
   .ctl::-webkit-scrollbar { display: none; }
   .ctl button { padding: 3px 9px; font-size: 11px; flex: none; }
   .hud-tr { left: auto; right: 8px; top: 8px; max-width: 34%; flex-wrap: nowrap; justify-content: flex-end; }
+  .hud-tr .ebanner.show { flex: 0 1 auto; }
   .wavebar { font-size: 10.5px; padding: 3px 8px; }
   .affixtag, .banner { display: none; }
   .chbar { top: 8px; font-size: 11.5px; padding: 3px 6px 3px 12px; }
