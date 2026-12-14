@@ -657,10 +657,10 @@ export class App {
     const ctl = document.getElementById("ctl");
     if (ctl) {
       const h = this.se.challenge
-        ? `<button data-act="speed" title="切換戰鬥倍速">×${this.speed}</button><button data-act="autocast" class="${this.se.autoCast ? "on" : ""}">${this.se.autoCast ? "自動技" : "手動技"}</button>`
+        ? `<button data-act="speed" title="切換戰鬥倍速">×${this.speed}</button><button data-act="autocast" class="${this.se.autoCast ? "on" : ""}">${this.se.autoCast ? "自動施法" : "手動施法"}</button>`
         : `<button data-act="speed" title="切換戰鬥倍速">×${this.speed}</button>
            <button data-act="auto" class="${s.autoPush ? "on" : ""}" title="自動往下一關推進">${s.autoPush ? "推關" : "刷關"}</button>
-           <button data-act="autocast" class="${this.se.autoCast ? "on" : ""}" title="自動施放主動技能">${this.se.autoCast ? "自動技" : "手動技"}</button>
+           <button data-act="autocast" class="${this.se.autoCast ? "on" : ""}" title="自動施法：技能和神通由神明自己放。手動施法：全部等你點">${this.se.autoCast ? "自動施法" : "手動施法"}</button>
            <button data-act="fx" class="icon-ctl ${this.view.effects ? "on" : ""}" title="切換華麗特效演出">${this.view.effects ? "✦" : "✧"}</button>
            ${!s.autoPush ? `<button data-act="challenge" class="primary">挑戰 ${s.cleared + 1}</button>` : ""}
            <button data-act="quick" class="gold" ${quickUnlocked(s) ? "" : "disabled"} title="${quickUnlocked(s) ? `領取 ${quickHours(s) < 1 ? `${quickHours(s) * 60} 分鐘` : `${quickHours(s)} 小時`} 100% 放置收益` : `通關第 ${B.quickMinStage} 關開放巡遊`}">${quickUnlocked(s) ? `巡遊 ${left}/${quickMax(s, this.clock())}` : `巡遊 🔒${B.quickMinStage}`}</button>

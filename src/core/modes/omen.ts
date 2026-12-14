@@ -16,7 +16,7 @@ export const OMEN = {
   gapMin: 70,
   gapMax: 120,
   /** real seconds a spirit stays tappable */
-  life: 6.5,
+  life: 9,
   /** chance that two different spirits appear together (catch one, the other leaves) */
   pairChance: 0.25,
   /** boon sizes: catching every spirit adds roughly half the idle rate on top of battle income (tuned with a 10-minute sim) */

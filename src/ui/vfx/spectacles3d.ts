@@ -516,7 +516,7 @@ export const olympusSpear3D: Recipe3D = (c) => {
       }
     }
     v3.shockRing(midFoot, 0.2, 5.2, "#ffe448", 0.65, { floor: true, thickness: 0.11 });
-    v3.burst(midFoot.clone().add(new THREE.Vector3(0, 0.5, 0)), 75, { speed: 7.8, life: 0.85, size: 0.4, color: "#ffffff", colorEnd: "#ffd828", shape: 2, gravity: -5.0, floorY: midFoot.y });
+    v3.burst(midFoot.clone().add(new THREE.Vector3(0, 0.5, 0)), 45, { speed: 7.8, life: 0.7, size: 0.34, color: "#ffe88a", colorEnd: "#ffb820", shape: 2, gravity: -5.0, floorY: midFoot.y });
     tgts.forEach((_, i) => v3.at(i * 0.04, () => c.land(i)));
   });
 
