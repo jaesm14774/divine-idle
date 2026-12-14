@@ -1006,6 +1006,10 @@ export class ArenaView {
       else deathFx(this.vfx, p, u.faction, u.arch === "boss");
     }
     if (u.arch === "boss") { this.shake(10, 420); this.screenFlash(0.4); }
+    if (u.side === "ally" && e.src != null) {
+      const by = this.unit(b, e.src);
+      if (by) this.textAt(Math.max(p.x, 100 / (this.k || 1)), p.y - 40, `被${by.name}擊倒・${e.text ?? ""}`, "mark ko");
+    }
   }
 
   /** gold drops fly from the dead enemy */

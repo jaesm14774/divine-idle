@@ -633,7 +633,7 @@ export class Battle {
     const ev: BEvent = { t: this.t, kind: isDot ? "dot" : crit ? "crit" : "hit", src: src.uid, dst: dst.uid, amt: dmg };
     if (label) ev.text = label;
     this.events.push(ev);
-    if (dst.hp <= 0) this.kill(dst, burn);
+    if (dst.hp <= 0) this.kill(dst, burn, src);
   }
 
   private heal(dst: Unit, amt: number, src: Unit): void {
@@ -657,7 +657,7 @@ export class Battle {
     }
   }
 
-  private kill(u: Unit, byBurn = false): void {
+  private kill(u: Unit, byBurn = false, by?: Unit): void {
     if (!u.alive) return;
     // 屍變: the first death is undone (stunned for a moment, so it is also 破綻), unless a burn finished it
     if (u.trait === "revive" && u.ts && !u.ts.revived && !byBurn) {
@@ -677,7 +677,10 @@ export class Battle {
     }
     u.alive = false; u.hp = 0; u.windup = 0;
     if (this.focus === u.uid) this.focus = null;
-    this.events.push({ t: this.t, kind: "death", dst: u.uid });
+    const dev: BEvent = { t: this.t, kind: "death", dst: u.uid };
+    // a fallen god says who felled it and how (15th playtest: "nothing on screen explains why the top lane died first")
+    if (u.side === "ally" && by && by.side === "enemy") { dev.src = by.uid; dev.text = byBurn ? "灼燒" : by.arch === "caster" ? "法術" : by.arch === "boss" ? "首領" : by.arch === "hero" ? "鬥法" : "近戰"; }
+    this.events.push(dev);
     this.charge(u.side === "enemy" ? "ally" : "enemy", ULT.perKill);
     if (u.side === "enemy" && this.bonus.killHeal) for (const a of this.allies) if (a.alive) this.heal(a, Math.floor(a.maxHp * this.bonus.killHeal), a);
     if (u.side === "enemy") {
