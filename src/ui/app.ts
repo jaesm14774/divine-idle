@@ -281,7 +281,7 @@ export class App {
     const from = this.powerShown, t0 = performance.now(), dur = 650;
     cancelAnimationFrame(this.powerAnim);
     const step = (now: number): void => {
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3); // a frame time can be earlier than t0
       this.powerShown = Math.round(from + (this.powerTarget - from) * e);
       const b = pw.querySelector("b"); if (b) b.textContent = fmt(this.powerShown);
       if (k < 1) this.powerAnim = requestAnimationFrame(step);
