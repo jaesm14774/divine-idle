@@ -683,7 +683,7 @@ export class ArenaView {
         case "interrupt": this.interruptAt(e); break;
         case "phase": this.phaseAt(e, b); break;
         case "domain": this.domainAt(e); break;
-        case "mark": if (e.dst != null && e.text) this.text(e.dst, e.text, "mark"); break;
+        case "mark": if (e.dst != null && e.text) { if (/^冷卻 [−+]/.test(e.text)) this.cdMark(e.dst, e.text); else this.text(e.dst, e.text, "mark"); } break;
         default: break;
       }
     }
@@ -1307,6 +1307,15 @@ export class ArenaView {
     const el = this.textAt(x, y, s, cls);
     this.liveTexts.push({ uid, s, cls, el, px: p.x, py: p.y, t: now, k: 1 });
   }
+  /** a team-wide cooldown cut marks every god at once: one small 「全隊 冷卻 −4秒」 instead of five labels over the heroes
+   * (playtest round 17: ultimate moments read as clutter) */
+  private cdMark(uid: number, s: string): void {
+    const now = performance.now(), c = this.cdNote;
+    if (c && c.s === s && now - c.t < 400 && c.el.isConnected) { c.n++; c.t = now; c.el.textContent = c.n >= 3 ? `全隊 ${s}` : `${s} ×${c.n}`; return; }
+    const p = this.center(uid); if (!p) return;
+    this.cdNote = { t: now, s, n: 1, el: this.textAt(p.x, Math.max(0.2 * this.ch, p.y - 46), s, "mark minor") };
+  }
+  private cdNote: { t: number; s: string; n: number; el: HTMLElement } | null = null;
   private recentTexts: { x: number; y: number; h: number; t: number }[] = [];
   private liveTexts: { uid: number; s: string; cls: string; el: HTMLElement; px: number; py: number; t: number; k: number }[] = [];
   private lastFlash = 0;
