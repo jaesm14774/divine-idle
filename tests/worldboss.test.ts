@@ -223,4 +223,21 @@ describe("world boss break window", () => {
     apply("stun");
     expect(boss.brokenUntil ?? 0).toBe(0);
   });
+  it("a 神通 that can interrupt waits for the charge when it fires by itself", () => {
+    const { b, boss } = fight();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ult = (b as any).ult as { def: { effects: { type: string }[] }; gauge: number; fullAt: number; casts: number };
+    ult.def = { ...ult.def, effects: [{ type: "stun", target: "enemy_all", dur: 1 } as never] };
+    b.autoUlt = false; b.autoCast = true;
+    ult.gauge = 100; ult.fullAt = b.t;
+    boss.windup = 0; boss.nextAct = 1e9; // the boss is not charging and will not start by itself
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const step = () => (b as any).ultStep();
+    b.t += 2; step();
+    expect(ult.casts).toBe(0); // past the usual 1 s, but no charge yet: held
+    boss.windup = b.t + 2; step();
+    expect(ult.casts).toBe(1);
+    expect(b.interrupts).toBeGreaterThan(0);
+  });
 });
+

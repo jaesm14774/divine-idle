@@ -182,6 +182,8 @@ export class Battle {
   pendingKills: { uid: number; boss: boolean; defId: string }[] = [];
   /** total damage the player's side dealt (before shields); the 世界王 score */
   dmgDealt = 0;
+  /** charges broken by a stun or silence this fight (the 世界王 result names it) */
+  interrupts = 0;
   bossKilled = false;
   pet: PetRuntime | null = null;
   /** false = heroes hold their active skill until the player taps it (castNow) */
@@ -562,6 +564,7 @@ export class Battle {
 
   /** an interrupt's floating text; in 世界王 it also opens the break window (the reason to save a stun or the 神通 for the charge) */
   private openBreak(t: Unit): string {
+    this.interrupts++;
     const w = this.setup?.breakWindow;
     if (!w) return "打斷！";
     t.brokenUntil = this.t + w.dur;
@@ -1028,7 +1031,11 @@ export class Battle {
       // the arena rival fires 1 s after its gauge fills; the player's side waits for a tap unless autoUlt is on
       // in 手動技 the player's 神通 never fires by itself
       const wait = side === "enemy" ? (this.even ? 0 : 1) : this.autoUlt ? 0 : this.autoCast ? ULT.autoDelay : Infinity;
-      if (q == null && this.t - st.fullAt >= wait) q = ULT.quality.auto;
+      // 世界王: a 神通 that breaks charges waits (up to PROTO.holdMax s) for the boss's charge when it fires by itself,
+      // so the auto team gets the 破綻 window too (live: it fired a second before 魔威 and the charge landed)
+      const hold = side === "ally" && !!this.setup?.breakWindow && st.def.effects.some(breaksCharge)
+        && this.t - st.fullAt < wait + PROTO.holdMax && !this.enemies.some((e) => e.alive && e.windup);
+      if (q == null && !hold && this.t - st.fullAt >= wait) q = ULT.quality.auto;
       if (q == null) continue;
       st.gauge = 0; st.queued = null; st.fullAt = -1; st.casts++;
       // the ult is drawn from the strongest living member, so crit / damage stats still matter

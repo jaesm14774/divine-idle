@@ -73,6 +73,8 @@ export function prepareWorldBoss(s: GameState, now: number, _rng: Rng): MResult<
       const lines = [`本次傷害 ${dmg.toLocaleString("en-US")}（${(dmg / unit).toFixed(1)} 隻同級 Boss 的血量）`,
         dmg > bestBefore ? `刷新今日最佳（原 ${bestBefore.toLocaleString("en-US")}）` : `今日最佳 ${wb.best.toLocaleString("en-US")}`];
       const ready = wbReady(s, now).length;
+      const n = battle?.interrupts ?? 0;
+      lines.push(n ? `打斷魔威 ${n} 次，每次露出 ${W.breakWindow.dur} 秒破綻（傷害 ×${W.breakWindow.mult}）` : "這場沒有打斷魔威：帶有眩暈或沉默技能的神明，分數會高很多");
       if (ready) lines.push(`有 ${ready} 階獎勵可領取（回到「世界王」頁）`);
       return { won: dmg > 0, neutral: true, title: `${name}　傷害 ${dmg.toLocaleString("en-US")}`, lines };
     },
