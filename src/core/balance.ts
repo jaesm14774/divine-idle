@@ -163,6 +163,9 @@ export const B = {
    *  `tiers[i].x` is a multiple of an ordinary stage boss's HP at the player's strength; each tier can be claimed once per day. */
   worldBoss: {
     attempts: 3, limit: 60, strength: 1.6, minStage: 8,
+    /** interrupting the boss's 2 s charge (stun, silence, a 神通 that stuns) leaves it open this long at this damage multiplier:
+     *  without it the 60 s was watch-only (playtest); now saving a stun or the 神通 for the charge is the skill of the mode */
+    breakWindow: { dur: 4, mult: 1.5 },
     /** the boss and its tiers are set at this share of the record stage */
     stageScale: 0.85,
     /** unused attempts carry over to the next day, up to this many (one day's base): a missed day is not lost */

@@ -4,6 +4,7 @@ import { oneClickDaily } from "../src/core/bulk";
 import { CHAPTERS } from "../src/core/data";
 import { createState } from "../src/core/game";
 import { Rng } from "../src/core/rng";
+import { Battle } from "../src/core/battle";
 import { MemorySaveStore, deserialize, normalize, serialize } from "../src/core/save";
 import { Session } from "../src/core/session";
 import { claimWbAll, claimWbTier, prepareWorldBoss, wbAttemptsLeft, wbBossId, wbReady, wbRoll, wbTarget, wbUnit, wbUnlocked } from "../src/core/modes/worldboss";
@@ -192,5 +193,34 @@ describe("world boss strength", () => {
     const { wbStageEq } = await import("../src/core/modes/worldboss");
     const s = createState(1, 10 * DAY); s.maxCleared = 200; s.cleared = 200;
     expect(wbStageEq(s)).toBe(170);
+  });
+});
+
+describe("world boss break window", () => {
+  const fight = () => {
+    const s = strong();
+    const r = prepareWorldBoss(s, 10 * DAY, new Rng(3));
+    if (!r.ok) throw new Error(r.msg);
+    const b = new Battle(s, 1, new Rng(3), r.value.setup);
+    const boss = b.enemies[0]!, god = b.allies[0]!;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const apply = (type: string) => (b as any).applyEffect(god, type === "stun" ? { type, target: "enemy_all", dur: 1 } : { type, target: "enemy_all", dur: 2 }, 1, new Map());
+    return { b, boss, apply };
+  };
+  it("a stun during the charge breaks it even after 抗控, and opens 破綻 for the window", () => {
+    const { b, boss, apply } = fight();
+    boss.ccDr = { n: B.bossCcDr.length + 1, until: 1e9 }; // every later stun is shrugged off
+    boss.windup = b.t + 2;
+    apply("stun");
+    expect(boss.windup).toBe(0);
+    expect(boss.brokenUntil).toBeCloseTo(b.t + B.worldBoss.breakWindow.dur);
+    expect(b.isExposed(boss)).toBe(true);
+  });
+  it("outside a charge 抗控 still holds and opens nothing", () => {
+    const { boss, apply } = fight();
+    boss.ccDr = { n: B.bossCcDr.length + 1, until: 1e9 };
+    boss.windup = 0;
+    apply("stun");
+    expect(boss.brokenUntil ?? 0).toBe(0);
   });
 });
