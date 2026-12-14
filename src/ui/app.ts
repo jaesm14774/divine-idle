@@ -37,7 +37,7 @@ import { weeklyReady } from "../core/modes/weekly";
 import { TAB_UNLOCK, lockReason, nextUnlock, subUnlocked, tabUnlocked } from "../core/unlocks";
 import { domainUnlocked } from "../core/modes/domain";
 import { warUnlocked } from "../core/modes/war";
-import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatMods } from "../core/formation";
+import { FORMATIONS, describeMods, formationOf, isUnlocked, roleFit, seatLanes, seatMods } from "../core/formation";
 import {
   GROW_POLICY_NAME, buyTalents, dewReserve, trainBench, offerIncenseAll, refineTeam, catchUpHero, catchUpReach, growHero, growHeroes, growMounts, growPets, mergeAll, oneClickDaily, oneClickGrow, quickAll,
   smeltBulk, smeltPreview, summonAll, upgradeGearMax, upgradeWornGear, type BulkReport, type GrowPolicy,
@@ -1037,11 +1037,22 @@ export class App {
         ${f.pos && i === f.eye ? `<span class="eyeb">陣眼</span>` : ""}${d ? pic("heroes", d.id, d.name, FACTION_COLOR[d.faction]) : "＋"}
         <span class="tag">${d ? esc(d.name.slice(0, 4)) : "空位"}${fit ? " ✓" : ""}</span></div>`;
     }).join("");
-    const cols = f.pos ? [["前排", 76], ["中排", 47], ["後排", 18]].map(([n, x]) => `<span class="col-l" style="left:${x}%">${n}</span>`).join("") : `<span class="col-l" style="left:50%">依序站位：前方為前排，末 1～2 位為後排</span>`;
+    const cols = f.pos ? [["前排", 76], ["中排", 47], ["後排", 18]].map(([n, x]) => `<span class="col-l" style="left:${x}%">${n}</span>`).join("")
+      + ["上路", "中路", "下路"].map((n, l) => `<span class="lane-band" style="top:${15 + l * 31}%"><i>${n}</i></span>`).join("") : `<span class="col-l" style="left:50%">依序站位：前方為前排，末 1～2 位為後排</span>`;
+    const lanes = seatLanes(f, [0, 1, 2, 3, 4].map((i) => !!s.team[i]));
+    const nm = (i?: number) => { const h = i != null ? heroById.get(s.team[i] as string) : undefined; return h ? h.name.slice(0, 4) : ""; };
+    const laneNote = (i: number): string => {
+      if (!f.pos) return "";
+      const { front, behind } = lanes[i] ?? {}; const depth = (f.pos[i] as { depth: number }).depth;
+      if (f.draw && i === f.eye) return `箭頭：近戰妖物都衝著你打${behind != null ? `，重擊會穿透到身後的${nm(behind)}` : ""}`;
+      if (front != null) return `${nm(front)}在前面替你擋近戰；重擊妖物打${nm(front)}時會穿透到你`;
+      if (depth > 0) return f.draw ? "這一路前面沒人：箭頭倒下後近戰妖物會直接打你" : "這一路前面沒人擋：近戰妖物會直接打你";
+      return behind != null ? `替身後的${nm(behind)}擋近戰` : "";
+    };
     const report = s.team.map((id, i) => {
       if (!id) return "";
-      const d = heroById.get(id)!; const m = seatMods(f, i, d.role);
-      return `<div class="meta"><b>${esc(d.name)}</b>（${ROLE_NAME[d.role]}）${f.pos ? `：${esc(describeMods(m.mods) || "沒有加成")}${m.notes.length ? `<br><small>${m.notes.map(esc).join("・")}</small>` : ""}` : ""}</div>`;
+      const d = heroById.get(id)!; const m = seatMods(f, i, d.role); const ln = laneNote(i);
+      return `<div class="meta"><b>${esc(d.name)}</b>（${ROLE_NAME[d.role]}）${f.pos ? `：${esc(describeMods(m.mods) || "沒有加成")}${m.notes.length ? `<br><small>${m.notes.map(esc).join("・")}</small>` : ""}${ln ? `<br><small class="lane-n">⚔ ${esc(ln)}</small>` : ""}` : ""}</div>`;
     }).join("");
     const inTeam = new Set(s.team);
     const bench = Object.keys(s.heroes).map((id) => {

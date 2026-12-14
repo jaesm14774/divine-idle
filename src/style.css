@@ -1588,3 +1588,7 @@ button.drow:hover { border-color: var(--gold); border-left-color: var(--fc); bac
 .intel-det .trl small.ctr-ok, .intel-det .trl small.ctr-no { display: block; margin-top: 2px; font-size: 11.5px; }
 .intel-det .trl small.ctr-ok { color: #a6f0bd; }
 .intel-det .trl small.ctr-no { color: #ffb0a8; }
+/* 站位: the three lanes on the 佈陣 board (a god is shielded by whoever stands in front of it in the same lane) */
+.board .lane-band { position: absolute; left: 0; right: 0; height: 26%; transform: translateY(-50%); border-top: 1px dashed rgba(255, 255, 255, 0.07); border-bottom: 1px dashed rgba(255, 255, 255, 0.07); background: rgba(255, 255, 255, 0.025); pointer-events: none; }
+.board .lane-band i { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 10px; color: var(--faint); letter-spacing: 1px; writing-mode: vertical-rl; }
+.meta small.lane-n { color: #ffcf9a; }

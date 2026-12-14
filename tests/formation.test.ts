@@ -1,7 +1,7 @@
 // 佈陣: seats, bonuses, targeting by depth, unlocks, and the v2 -> v3 save.
 import { describe, expect, it } from "vitest";
 import { Battle, type BattleSetup, type FoeSpec, type Unit } from "../src/core/battle";
-import { FORMATIONS, applyMods, arrange, formationById, formationOf, isUnlocked, roleFit, seatMods } from "../src/core/formation";
+import { FORMATIONS, applyMods, arrange, formationById, formationOf, isUnlocked, roleFit, seatLanes, seatMods } from "../src/core/formation";
 import { arrangeTeam, createState, setFormation, setTeamSlot, swapTeamSlots } from "../src/core/game";
 import { enemyStats, heroStats } from "../src/core/formulas";
 import { heroById } from "../src/core/data";
@@ -233,4 +233,16 @@ describe("Formations: saves", () => {
     const s = createState(1, 0); s.maxCleared = 30; s.formation = "crane";
     expect(deserialize(serialize(s), 0)!.formation).toBe("crane");
   });
+
+  it("Given 鋒矢陣, Then the 佈陣 lane notes say who shields whom: the arrowhead's swing carries to a back seat, the wings stand open", () => {
+    const f = FORMATIONS.find((x) => x.id === "arrow")!;
+    const l = seatLanes(f, [true, true, true, true, true]);
+    expect(l[f.eye]?.front).toBeUndefined();
+    expect(l[f.eye]?.behind).toBeDefined();
+    const wings = [0, 1, 2, 3, 4].filter((i) => f.pos![i]!.depth === 1);
+    for (const w of wings) expect(l[w]?.front).toBeUndefined(); // a full lane away from the arrowhead
+    for (const i of [0, 1, 2, 3, 4].filter((j) => f.pos![j]!.depth === 2)) expect(f.pos![l[i]!.front!]!.depth).toBe(1); // the nearest one in front
+    expect(seatLanes(f, [true, false, false, false, false]).every((x) => x.front == null && x.behind == null)).toBe(true);
+  });
 });
+
