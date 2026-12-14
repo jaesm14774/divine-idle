@@ -19,7 +19,7 @@ import { adventureBuff } from "./modes/adventure";
 import type { Mods } from "./formation";
 
 /** stun and silence both break a monster's charge */
-const breaksCharge = (e: { type: string }) => e.type === "stun" || e.type === "silence";
+export const breaksCharge = (e: { type: string }) => e.type === "stun" || e.type === "silence";
 
 export interface Unit {
   uid: number; side: "ally" | "enemy"; defId: string; name: string; faction: Faction;
@@ -1010,6 +1010,16 @@ export class Battle {
     if (!st || st.gauge < ULT.max || this.result !== "ongoing" || !this.allies.some((a) => a.alive)) return false;
     st.queued = Math.max(ULT.quality.miss, Math.min(ULT.quality.perfect, quality));
     return true;
+  }
+
+  /** an enemy is charging a move that a stun or silence can break right now */
+  chargeOpen(): boolean { return this.enemies.some((e) => e.alive && !!e.windup); }
+
+  /** 世界王: a full 神通 that breaks charges is being held for the boss's charge (it would otherwise have fired by itself) */
+  ultHeldForCharge(): boolean {
+    const st = this.ult;
+    return !!st && st.gauge >= ULT.max && !!this.setup?.breakWindow && this.autoCast && !this.autoUlt
+      && st.def.effects.some(breaksCharge) && !this.chargeOpen() && this.t - st.fullAt < ULT.autoDelay + PROTO.holdMax;
   }
 
   /** seconds until a full gauge fires by itself (null = not full) */

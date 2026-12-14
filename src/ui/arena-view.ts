@@ -4,7 +4,7 @@
 import { shortName } from "./names";
 import { moveOf } from "../core/enemy-moves";
 import { TRAITS } from "../core/traits";
-import type { Battle, BEvent, Unit } from "../core/battle";
+import { breaksCharge, type Battle, type BEvent, type Unit } from "../core/battle";
 import { chapterOf, heroById } from "../core/data";
 import type { Faction } from "../core/types";
 import { Vfx, burst, flare, floorRing, ramp, shockRing, type Pt } from "./vfx/engine";
@@ -503,7 +503,10 @@ export class ArenaView {
     ub.classList.toggle("ready", full);
     const sub = ub.querySelector("#ultsub") as HTMLElement | null;
     const auto = b.ultAutoIn();
-    const txt = !full ? `${Math.floor(st.gauge)}%` : auto === Infinity ? "點擊發動" : auto != null && auto > 0 ? `點擊！${auto.toFixed(1)}s` : "發動";
+    // an enemy charge the 神通 can break: say so, so the tap is the player's interrupt (playtest round 16: nobody saw the chance)
+    const breaker = full && b.chargeOpen() && st.def.effects.some(breaksCharge);
+    ub.classList.toggle("breaker", breaker);
+    const txt = !full ? `${Math.floor(st.gauge)}%` : breaker ? "打斷！" : b.ultHeldForCharge() ? "等蓄力" : auto === Infinity ? "點擊發動" : auto != null && auto >= 0.1 ? `點擊！${auto.toFixed(1)}s` : "發動";
     if (sub && sub.textContent !== txt) sub.textContent = txt;
   }
 
@@ -576,6 +579,7 @@ export class ArenaView {
   }
 
   private syncSkillbar(b: Battle): void {
+    const charging = b.result === "ongoing" && b.chargeOpen();
     for (const [uid, btn] of this.btns) {
       const u = b.allies.find((a) => a.uid === uid);
       if (!u || !u.skill) continue;
@@ -584,6 +588,8 @@ export class ArenaView {
       const ready = u.alive && left <= 0;
       btn.classList.toggle("ready", ready);
       btn.classList.toggle("dead", !u.alive);
+      // a ready stun or silence while an enemy charges: the card says it can break the charge now
+      btn.classList.toggle("breaker", ready && charging && !!u.skill.def.effects?.some(breaksCharge));
       btn.style.setProperty("--p", `${ready ? 360 : (1 - left / cd) * 360}deg`);
       const hb = btn.querySelector(".hpb i") as HTMLElement | null;
       if (hb) hb.style.width = `${Math.max(0, ((this.held.get(uid)?.hp ?? u.hp) / u.maxHp) * 100)}%`;
@@ -1161,10 +1167,11 @@ export class ArenaView {
     const d = heroById.get(src.defId);
     // only a god's own 神威奧義 gets the portrait cut-in; every SSR skill doing it covered half the field every few seconds
     if (!d || !isPersonalUlt) return;
+    // never over an enemy's charge: the banner covered the boss's 「蓄力」 warning right when it mattered (playtest round 16)
+    if (b.chargeOpen()) return;
     const now = this.now();
     if (now - this.lastCutin < (isPersonalUlt ? 2600 : 4200)) return;
     this.lastCutin = now;
-    void b;
     const c = this.host.querySelector("#cutin") as HTMLElement;
     c.style.setProperty("--fc", this.color(src));
     const pan = d.pantheon ? `<em class="cpantheon">${esc(d.pantheon)}</em>` : "";
