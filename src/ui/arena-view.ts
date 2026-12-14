@@ -318,6 +318,12 @@ export class ArenaView {
       window.clearTimeout(this.eBannerTimer); this.host.querySelector("#ebanner")?.classList.remove("show"); this.lastEBanner = "";
       const db = this.host.querySelector("#domainbar") as HTMLElement | null;
       if (db) db.textContent = "";
+      // nor the last fight's skill pill and floating words (playtest A: a rift fight opened under 奧林匹斯雷穹 from the
+      // campaign, and a tower floor opened on the old 擊破 stamp)
+      const bn = this.host.querySelector("#banner") as HTMLElement | null;
+      if (bn) bn.innerHTML = "";
+      this.inner.querySelectorAll(":scope > .fx").forEach((n) => n.remove());
+      this.liveTexts = []; this.textStack.clear(); this.emoteAt.clear();
       const bg = b.bgId ?? chapterOf(b.stage).id;
       (this.host.querySelector("#abg") as HTMLElement).style.backgroundImage = `url(${art("bg", bg)})`;
       this.ambientFor(bg);
