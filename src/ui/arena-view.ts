@@ -204,7 +204,7 @@ export class ArenaView {
     // spread the lanes first and only then pick where the grid starts: starting low (0.36) and squeezing the lanes to fit
     // left a 3-lane team ~60 px apart with 150 px sprites, so the back row's names and bars piled on each other
     const L = Math.max(2, this.laneMax), minTop = 0.19 * rh;
-    const step = Math.min(0.135 * rh, Math.max(0.08 * rh, (limit - 130 * k - minTop) / L));
+    const step = Math.min(0.18 * rh, Math.max(0.08 * rh, (limit - 130 * k - minTop) / L));
     const top0 = Math.max(minTop, Math.min(0.36 * rh, limit - 130 * k - L * step));
     let ypx = top0 + lane * step - (boss ? 0.08 * rh : 0);
     ypx = Math.max(0.07 * rh, Math.min(ypx, limit - unitH));
@@ -283,8 +283,11 @@ export class ArenaView {
   private fitScale(force = false): void {
     const h = this.rh, w = this.rw;
     if (!h || !w) return;
-    const sbH = (this.skillbar?.offsetHeight || 78 * Math.min(1.5, Math.max(0.8, this.k)) + 24) + 10;
-    const byH = (h - sbH - 0.1 * h) / (85 * this.laneMax + 105);
+    const sbH = (this.skillbar?.offsetHeight || 78 * Math.min(1.5, Math.max(0.8, this.k)) + 24) + 34;
+    // the lanes must sit at least ~0.62 of a sprite apart (with the zig-zag that clears every name plate), between the HUD
+    // (top 19%) and the card bar; the old 85 px-per-lane budget let 210 px sprites stand 100 px apart and pile up
+    const L = Math.max(2, this.laneMax);
+    const byH = (h - sbH - 8 - 0.19 * h) / (0.62 * 136 * L + 136);
     // a tall, narrow stage (phone in 沉浸 mode, ~375x700) has the width for bigger sprites than k = w/520 allows: let them grow up to 1.35x
     const tall = w < 520 && h / w > 1.5;
     const byW = w * (tall ? 0.0026 : 0.00155);
