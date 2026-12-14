@@ -1335,6 +1335,12 @@ export class App {
   }
 
   private showOffline(r: IdleReward, title: string): void {
+    // a short time away (a reload, a quick switch of tabs) is a toast, not a window over the fight (playtester A, round 12)
+    if (title === "離線歸來" && (r.away ?? r.seconds) < 10 * 60 && !r.capped) {
+      this.toast(`離開 ${fmtTime(r.away ?? r.seconds)}：靈石 +${fmt(r.gold)}、仙露 +${fmt(r.dew)}${r.gear ? `、法器 ×${r.gear}` : ""}`);
+      this.afterAct();
+      return;
+    }
     // say how the number was made: time away, the cap, the efficiency, what was not counted, and how to raise the cap
     const how = r.away !== undefined && r.capHours !== undefined
       ? `<div class="offhow">離開 ${fmtTime(r.away)}，計入 ${fmtTime(r.seconds)}（上限 ${r.capHours} 小時）・離線效率 ${Math.round((r.efficiency ?? 1) * 100)}%${r.capped ? `<br><span class="warn">超出上限的 ${fmtTime(r.away - r.seconds)} 沒有收益。</span>提高上限：典藏 › 輪迴天命裡的「久坐參禪」（每級 +1 小時），或 VIP／終身卡。快速巡遊是 100% 效率。` : ""}</div>`
