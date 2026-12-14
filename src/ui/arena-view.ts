@@ -1217,6 +1217,7 @@ export class ArenaView {
   triumph(title: string, sub: string, big: boolean): void {
     const c = this.host.querySelector("#triumph") as HTMLElement | null;
     if (!c) return;
+    this.host.querySelectorAll(".fx.stamp").forEach((n) => n.remove()); // the 討伐 stamp landed on the seal (live, stage 80)
     c.innerHTML = `<div class="rays"></div><small>${big ? "章節平定" : "首勝"}</small><b>${esc(title)}</b><span>${esc(sub)}</span>`;
     c.classList.toggle("big", big);
     c.classList.remove("go"); void c.offsetWidth; c.classList.add("go");
