@@ -135,7 +135,7 @@ export const B = {
   /** even a big step waits until the wall has held this long (ninth playtest: the hint showed at minute 13 on a wall that fell on the next try) */
   rebirthBigStallMs: 10 * 60_000,
   /** after a wall loss: farm wins before trying the wall again (doubles with each loss in a row, up to ×8), or a 戰力 rise of this much */
-  wallRetryWins: 15, wallRetryPower: 1.03,
+  wallRetryWins: 15, wallRetryPower: 1.03, farmClimbWins: 3,
   /** 仙露煉魂: late-game dew sink. Owned gods buy their own 魂魄碎片 with 仙露 once the account has cleared this stage */
   refineOpenStage: 120, refineDewPerShard: { R: 80, SR: 200, SSR: 400 } as Record<string, number>, refineBatch: 10, refineStarStep: 0.5, // price x (1 + 0.5 x current star): the last stars cost three times the first
   /** all the 道果 a rebirth record is worth: a rebirth pays daoTotal(cleared) - daoTotal(best stage of any earlier rebirth),

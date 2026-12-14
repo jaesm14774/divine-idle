@@ -85,6 +85,8 @@ export interface GameState {
   /** set when a wall fight is lost and the team falls back to farming: farm wins since, and 戰力 at the loss. The wall is tried
    *  again by itself after enough wins or a 戰力 rise (wallRetryDue). Cleared when the player turns 自動推關 on or off by hand. */
   wallRetry?: { wins: number; power: number } | null;
+  /** farm wins in a row below the cleared stage: after B.farmClimbWins the farm steps back up one stage */
+  farmWins?: number;
   /** 自動找打法 is off (the player turned it off); on when absent */
   autoPlanOff?: boolean;
   /** the wall and team 戰力 of the last 自動找打法 search: it runs again only on a new wall or 戰力 up 3% */
