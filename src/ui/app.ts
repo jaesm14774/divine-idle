@@ -1134,13 +1134,13 @@ export class App {
       <div class="sub">神明（灰色＝已在隊伍）</div><div class="bench">${bench}</div></div>`;
   }
 
-  private fmApply(change: () => { ok: boolean; msg?: string }, okMsg?: string): void {
+  private fmApply(change: () => { ok: boolean; msg?: string }, okMsg?: string, sameMsg?: string): void {
     const key = () => { const s = this.se.state; return [s.team.join("|"), s.formation, s.tactic.focus].join("#"); };
     const before = key();
     const r = change();
     if (!r.ok) { this.toast((r as { msg: string }).msg); return; }
     this.fmSel = null;
-    if (key() === before) { this.renderPanel(); return; }
+    if (key() === before) { if (sameMsg) this.toast(sameMsg); this.renderPanel(); return; }
     if (okMsg) this.toast(okMsg);
     if (this.se.challenge) this.toast("挑戰進行中：新站位從下一場開始生效");
     this.se.restartBattle(); this.afterAct();
@@ -1227,7 +1227,8 @@ export class App {
         this.fmApply(() => setTeamSlot(s, at, id)); break;
       }
       case "fmoff": if (this.fmSel != null) { const a = this.fmSel; this.fmApply(() => setTeamSlot(s, a, null)); }; break;
-      case "fmarr": this.fmApply(() => arrangeBest(s), "已用模擬戰鬥排出最佳站位"); break;
+      // round 20: pressed twice with no change and no word, it read as a dead button
+      case "fmarr": this.fmApply(() => arrangeBest(s), "已用模擬戰鬥排出最佳站位", "現在的站位已經是模擬裡最好的，不用再換"); break;
       case "bestteam": { this.closeModal(); let m = ""; this.fmApply(() => { const r = applyBestTeam(s); m = r.msg; return r; }); if (m) this.toast(m); break; }
       case "slotpick": this.pickHero(Number(id)); break;
       case "slotset": { const [slot, hid] = id.split(":"); const r = setTeamSlot(s, Number(slot), hid === "-" ? null : (hid as string)); if (!r.ok) { this.toast(r.msg); break; } this.closeModal(); this.se.restartBattle(); this.afterAct(); break; }

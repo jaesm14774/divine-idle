@@ -90,7 +90,7 @@ export function claimWbTier(s: GameState, now: number, i: number): WbResult {
   s.worldBoss.claimed.push(i);
   const r = wbTierReward(s, i);
   s.dew += r.dew; s.ticket += r.ticket; s.gold += r.gold;
-  return { ok: true, lines: [`第 ${i + 1} 階：仙露 +${fmtNum(r.dew)}${r.ticket ? `　天命符 +${r.ticket}` : ""}　靈石 +${fmtNum(r.gold)}`] };
+  return { ok: true, lines: [`第 ${i + 1} 階：仙露 +${fmtNum(r.dew)}${r.ticket ? `　天命符 +${r.ticket}` : ""}${r.gold ? `　靈石 +${fmtNum(r.gold)}` : ""}`] };
 }
 export function claimWbAll(s: GameState, now: number): WbResult {
   const lines: string[] = [];
