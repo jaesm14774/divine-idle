@@ -39,8 +39,8 @@ export const FORMATIONS: Formation[] = [
   { id: "turtle", name: "玄武陣", desc: "三人築牆，兩人躲在牆後。全隊防禦 +5%、生命 +4%；後排治療 +8%；陣眼（中路前排）防禦 +8%、反彈 +3%。", unlock: 60,
     pos: [P(0, 1), P(0, 0), P(0, 2), P(2, 0.5), P(2, 1.5)], eye: 0, all: { def_pct: 0.05, hp_pct: 0.04 }, row: { 2: { heal_pct: 0.08 } }, eyeMods: { def_pct: 0.08, reflect: 0.03 }, team: {},
     tip: "耐久：撐過 Boss 的蓄力與狂暴" },
-  { id: "bagua", name: "八卦陣", desc: "四人守住四角，一人居中。全隊攻防生命各 +2%、技能冷卻 −4%；陣眼（中央）攻擊與生命 +12%——敵方不易先打到他。", unlock: 100,
-    pos: [P(1, 1), P(0, 0), P(0, 2), P(2, 0), P(2, 2)], eye: 0, all: { atk_pct: 0.02, def_pct: 0.02, hp_pct: 0.02 }, row: {}, eyeMods: { atk_pct: 0.12, hp_pct: 0.12 }, team: { cdr: 0.04 },
+  { id: "bagua", name: "八卦陣", desc: "四人守住四角，一人居中。全隊攻防生命各 +2%、技能冷卻 −4%；陣眼（中央）攻擊與生命 +8%——敵方不易先打到他。", unlock: 100,
+    pos: [P(1, 1), P(0, 0), P(0, 2), P(2, 0), P(2, 2)], eye: 0, all: { atk_pct: 0.02, def_pct: 0.02, hp_pct: 0.02 }, row: {}, eyeMods: { atk_pct: 0.08, hp_pct: 0.08 }, team: { cdr: 0.04 },
     tip: "均衡：中央是最強輸出位" },
 ];
 export const formationById = new Map(FORMATIONS.map((f) => [f.id, f]));
