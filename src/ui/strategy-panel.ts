@@ -19,6 +19,7 @@ import { peakUnlocked } from "../core/modes/peak";
 import { defaultWarUi, renderPeak, renderWar, warAct, type WarUiState } from "./war-panel";
 import { art } from "./art";
 import { mmss } from "./panel-badges";
+import { shortName } from "./names";
 
 export type StratSub = "domain" | "nbrs" | "duel" | "war" | "peak" | "log";
 const SUBS: [StratSub, string][] = [["domain", "洞天"], ["nbrs", "鄰居"], ["duel", "論道"], ["war", "爭鋒"], ["peak", "巔峰"], ["log", "記事"]];
@@ -188,7 +189,7 @@ function duel(se: Session, st: StratState): string {
   }
   const topic = topicById.get(run.topic)!, per = PERSONA[run.foe.persona];
   const head = `<div class="card topic"><h3>論題・${esc(topic.name)}　<small class="meta">${run.ranked ? "排位" : "切磋"}</small></h3><div class="tdesc">${esc(topic.desc)}</div><div class="meta">${esc(topic.hint)}</div>
-    <div class="meta">對手 <b>${esc(run.foe.name)}</b>（${per.name}：${per.desc}）　閉關：${run.out.map((id) => heroById.get(id)!.name.slice(0, 4)).join("、")}</div></div>`;
+    <div class="meta">對手 <b>${esc(run.foe.name)}</b>（${per.name}：${per.desc}）　閉關：${run.out.map((id) => shortName(heroById.get(id)!.name)).join("、")}</div></div>`;
   const steps = Array.from({ length: STEPS }, (_, i) => `<i class="${sideAt(run, i)} ${stepKind(i)} ${i < run.step ? "done" : i === run.step ? "cur" : ""}">${stepKind(i) === "ban" ? "禁" : "選"}</i>`).join("");
   const board = `<div class="card dboard"><div class="dsteps">${steps}</div>
     <div class="dside me"><b>你</b><span class="dban">禁 ${mini(run.banMe, run.banMe ? "" : "—")}</span><div class="dpicks">${[0, 1, 2, 3, 4].map((i) => mini(run.mine[i] ?? null)).join("")}</div></div>
@@ -200,7 +201,7 @@ function duel(se: Session, st: StratState): string {
       <div class="meta">${ban ? "禁掉你最不想面對的，或最合這場論題的那位。" : "右邊的標籤是事實（搭檔、同陣營人數、相剋、是否合論題、對方是否也想要），怎麼取捨由你決定。"}</div>${pool}
       <div class="bar"><button class="small ghost" data-act="duelquit">放棄這場${run.ranked ? "（算一敗）" : ""}</button></div></div>`;
   }
-  const seats = run.mine.map((id, i) => `<button class="seat ${st.seat === i ? "sel" : ""} f-${heroById.get(id)!.faction}-b" data-act="duelseat" data-id="${i}"><em>${i >= 3 ? "後排" : "前排"}</em><img src="${art("heroes", id)}" alt=""><b>${esc(heroById.get(id)!.name.slice(0, 4))}</b><small>${ROLE_NAME[heroById.get(id)!.role]}</small></button>`).join("");
+  const seats = run.mine.map((id, i) => `<button class="seat ${st.seat === i ? "sel" : ""} f-${heroById.get(id)!.faction}-b" data-act="duelseat" data-id="${i}"><em>${i >= 3 ? "後排" : "前排"}</em><img src="${art("heroes", id)}" alt=""><b>${esc(shortName(heroById.get(id)!.name))}</b><small>${ROLE_NAME[heroById.get(id)!.role]}</small></button>`).join("");
   return head + board + `<div class="card"><h3>站位　<small class="meta">點兩個位置互換；最後兩位站後排</small></h3><div class="seats">${seats}</div>
     <div class="syn"><div class="meta">你的共鳴與搭檔</div><div class="chips">${synLine(run.mine)}</div><div class="meta" style="margin-top:6px">對手的共鳴與搭檔</div><div class="chips">${synLine(run.theirs)}</div></div>
     <div class="bar big1"><button class="gold grow" data-act="duelgo" ${se.challenge ? "disabled" : ""}>開戰</button></div>
