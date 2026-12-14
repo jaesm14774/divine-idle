@@ -313,6 +313,8 @@ export class ArenaView {
       this.timers = []; this.held.clear(); this.vfx.clear(); this.vfx3d.clear(); this.live.clear(); this.lastBattle = b;
       const dv = this.host.querySelector("#domveil") as HTMLElement | null;
       if (dv) dv.className = "domain-veil";
+      // the last fight's enemy-move plate must not open the next one (live: 溺魂水咒 sat over the start of a 世界王 fight)
+      window.clearTimeout(this.eBannerTimer); this.host.querySelector("#ebanner")?.classList.remove("show"); this.lastEBanner = "";
       const db = this.host.querySelector("#domainbar") as HTMLElement | null;
       if (db) db.textContent = "";
       const bg = b.bgId ?? chapterOf(b.stage).id;
