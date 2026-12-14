@@ -306,7 +306,7 @@ export class ArenaView {
     if (this.lastBattle !== b) {
       this.switchAt = 0; this.lastUnits.clear(); this.gone.clear();
       this.laneMax = 2; this.pendingFit = true;
-      this.units.innerHTML = ""; this.els.clear(); this.btns.clear(); this.skillbar.innerHTML = "";
+      this.units.innerHTML = ""; this.els.clear(); this.btns.clear();
       this.timers = []; this.held.clear(); this.vfx.clear(); this.vfx3d.clear(); this.live.clear(); this.lastBattle = b;
       const dv = this.host.querySelector("#domveil") as HTMLElement | null;
       if (dv) dv.className = "domain-veil";
@@ -435,7 +435,25 @@ export class ArenaView {
     return n;
   }
 
+  /** same team, same 神通 as the last fight: keep the buttons (and their loaded portraits) and only point them at the new units.
+   *  Rebuilding every fight (one every ~10 s while farming) blanked the portraits and swallowed taps that landed mid-rebuild. */
+  private barSig = "";
   private buildSkillbar(b: Battle): void {
+    const sig = b.allies.filter((u) => u.skill).map((u) => `${u.defId}:${u.depth}:${u.skill!.def.id}`).join("|") + `#${b.ult?.def.name ?? ""}`;
+    const kept = Array.from(this.skillbar.querySelectorAll<HTMLElement>("button[data-uid]"));
+    if (sig === this.barSig && kept.length === b.allies.filter((u) => u.skill).length) {
+      let i = 0;
+      for (const u of b.allies) {
+        if (!u.skill) continue;
+        const btn = kept[i++]!;
+        btn.dataset.uid = String(u.uid);
+        this.btns.set(u.uid, btn);
+      }
+      this.ultBtn = this.skillbar.querySelector("#ultbtn");
+      return;
+    }
+    this.barSig = sig;
+    this.skillbar.innerHTML = "";
     this.ultBtn = null;
     for (const u of b.allies) {
       if (!u.skill) continue;
