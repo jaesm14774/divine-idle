@@ -351,7 +351,7 @@ export function planChanges(s: GameState, p: Plan): string[] {
   const add = [...next].filter((id) => !now.has(id)) as string[], out = [...now].filter((id) => !next.has(id)) as string[];
   const lines: string[] = [];
   const why = add.length ? swapReasons(p.stage, add, out, p.team.filter(Boolean) as string[]) : [];
-  if (add.length) lines.push(`換上 ${add.map(name).join("、")}${out.length ? `、換下 ${out.map(name).join("、")}` : ""}${why.length ? `（${why.join("；")}）` : ""}`);
+  if (add.length) lines.push(`換上 ${add.map(name).join("、")}${out.length ? `；換下 ${out.map(name).join("、")}` : ""}${why.length ? `（${why.join("；")}）` : ""}`);
   if (p.formation !== s.formation) lines.push(`陣法改為${formationById.get(p.formation)?.name ?? p.formation}`);
   if (p.focus !== s.tactic.focus) lines.push(`戰術改為${FOCUS_NAME[p.focus]}`);
   if (!lines.length && p.team.join("|") !== s.team.join("|")) lines.push("重排站位");
