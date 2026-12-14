@@ -54,14 +54,14 @@ export function growthAdvice(s: GameState, max = 3): GrowthTip[] {
 }
 
 /** a tool the team can bring against a monster trait */
-export type Tool = "aoe" | "dot" | "cleanse" | "stun" | "silence" | "shield" | "back";
+export type Tool = "aoe" | "dot" | "burn" | "cleanse" | "stun" | "silence" | "shield" | "back";
 export const TOOL_NAME: Record<Tool, string> = {
-  aoe: "範圍技能", dot: "灼燒", cleanse: "淨化", stun: "眩暈", silence: "沉默", shield: "護盾", back: "打後排",
+  aoe: "範圍技能", dot: "灼燒", burn: "範圍灼燒", cleanse: "淨化", stun: "眩暈", silence: "沉默", shield: "護盾", back: "打後排",
 };
 /** which tools answer which trait (any one of them is enough); traits without an entry are solved by tactics alone */
 export const TRAIT_TOOLS: Partial<Record<TraitId, Tool[]>> = {
   pack: ["aoe"], ironhide: ["dot"], mend: ["back"], decoy: ["aoe"], thorns: ["dot", "shield"],
-  silence: ["back"], poison: ["cleanse", "shield"], dodge: ["aoe", "dot"], revive: ["dot"],
+  silence: ["back"], poison: ["cleanse", "shield"], dodge: ["aoe", "dot"], revive: ["burn"],
   curse: ["cleanse"], guard: ["aoe"], split: ["aoe"], frenzy: ["stun", "shield"], gaze: ["stun", "silence"],
 };
 
@@ -75,6 +75,8 @@ export function heroTools(heroId: string): Set<Tool> {
     for (const e of sk?.effects ?? []) {
       if ((e.type === "damage" || e.type === "dot") && e.target === "enemy_all") out.add("aoe");
       if (e.type === "dot" || e.type === "detonate") out.add("dot");
+      // 屍變 zombies stand in front; a burn that only reaches the weakest back-row foe (血月夜叉, 黑白無常) never finishes them
+      if ((e.type === "dot" || e.type === "detonate") && e.target !== "enemy_back") out.add("burn");
       if (e.type === "cleanse") out.add("cleanse");
       if (e.type === "stun") out.add("stun");
       if (e.type === "silence") out.add("silence");

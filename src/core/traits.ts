@@ -19,7 +19,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   silence: { id: "silence", name: "水咒", desc: "每 6 秒讓一名神明的主動技冷卻 +4 秒。", counter: "優先殺水鬼（後排）；技能被拖慢時，讓冷卻短的神明輸出。" },
   poison: { id: "poison", name: "劇毒", desc: "每次命中都附帶 3 秒中毒。", counter: "帶淨化的輔助，或讓護盾先吃掉毒。" },
   dodge: { id: "dodge", name: "飄忽", desc: "有 35% 閃開單體攻擊；範圍技能與灼燒一定命中。", counter: "用範圍技能與灼燒；把單體輸出留給別的怪。" },
-  revive: { id: "revive", name: "屍變", desc: "第一次倒下後 2 秒起身，帶著 40% 生命。被灼燒打死就不會起身。", counter: "用灼燒補最後一擊，或先去打別的怪、等它起身再一起收。" },
+  revive: { id: "revive", name: "屍變", desc: "第一次倒下後 2 秒起身，帶著 40% 生命。被灼燒打死就不會起身。", counter: "用範圍灼燒補最後一擊（只燒後排的刺客燒不到它），或先去打別的怪、等它起身再一起收。" },
   curse: { id: "curse", name: "咒羽", desc: "每 7 秒讓攻擊最高的神明攻擊 −20%，持續 6 秒。", counter: "帶淨化解咒，或先殺墮羽侍。" },
   guard: { id: "guard", name: "守護", desc: "它活著時，其他怪受到的傷害 −30%；它站在後排。", counter: "石魔很耐打，追著它打不划算：用「威脅優先」戰術先清會作怪的妖物，石魔留到最後。" },
   split: { id: "split", name: "分裂", desc: "倒下時分裂成兩團小雲霧（35% 生命）。", counter: "用範圍技能，或把它留到最後一個殺。" },

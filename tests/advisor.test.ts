@@ -29,6 +29,13 @@ describe("卡關診斷 (stuck-stage advice)", () => {
     for (const id of Object.keys(s.heroes)) s.heroes[id]!.shards = 0;
     expect(growthAdvice(s).filter((t) => t.act === "growhero")).toEqual([]);
   });
+  it("User facing 屍變 zombies Then only a burn that reaches the front counts, not a back-row assassin's", () => {
+    expect(TRAIT_TOOLS.revive).toEqual(["burn"]);
+    expect(heroTools("h_yecha").has("dot")).toBe(true);
+    expect(heroTools("h_yecha").has("burn")).toBe(false);
+    expect(heroTools("h_wuchang").has("burn")).toBe(false);
+    for (const id of ["h_nezha", "h_amaterasu", "h_yanluo", "h_fenyu", "h_daji"]) expect(heroTools(id).has("burn"), id).toBe(true);
+  });
   it("Every trait with a needed tool names tools that at least one hero in the roster brings", () => {
     for (const [trait, tools] of Object.entries(TRAIT_TOOLS)) {
       expect(TRAITS[trait as TraitId]).toBeDefined();
