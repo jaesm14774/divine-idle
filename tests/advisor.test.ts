@@ -63,4 +63,14 @@ describe("卡關診斷 (stuck-stage advice)", () => {
     const s = createState(3, 0); s.tactic.focus = "back";
     for (let st = 1; st <= 240; st++) for (const c of stageCounters(s, st)) if (c.tools.length === 1 && c.tools[0] === "back") expect(c.byTactic).toBe(true);
   });
+
+  it("User reading counters Then only answers that won more in sim are offered", () => {
+    expect(TRAIT_TOOLS.ironhide).toBeUndefined();
+    expect(TRAIT_TOOLS.thorns).toBeUndefined();
+    expect(TRAIT_TOOLS.poison).toEqual(["cleanse"]);
+    expect(TRAIT_TOOLS.frenzy).not.toContain("stun");
+    expect(TRAIT_TOOLS.gaze).not.toContain("silence");
+    expect(TRAITS.curse.counter).toContain("墮羽使");
+  });
 });
+

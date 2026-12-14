@@ -60,9 +60,11 @@ export const TOOL_NAME: Record<Tool, string> = {
 };
 /** which tools answer which trait (any one of them is enough); traits without an entry are solved by tactics alone */
 export const TRAIT_TOOLS: Partial<Record<TraitId, Tool[]>> = {
-  pack: ["aoe"], ironhide: ["dot"], mend: ["back"], decoy: ["aoe"], thorns: ["dot", "shield"],
-  silence: ["back"], poison: ["cleanse", "shield"], dodge: ["aoe", "dot"], revive: ["burn"],
-  curse: ["cleanse"], guard: ["aoe"], split: ["aoe"], frenzy: ["stun", "shield"], gaze: ["stun", "silence"],
+  // only answers that raised wins in sim stay here (playtest B, round 19: 28 gods swapped into fixed cores at each trait's stage).
+  // Dropped: 鐵皮 → dot and 荊棘 → dot (dot gods did worse), shield against 劇毒 / 荊棘, stun against 狂怒, silence against 凝視.
+  pack: ["aoe"], mend: ["back"], decoy: ["aoe"],
+  silence: ["back"], poison: ["cleanse"], dodge: ["aoe", "dot"], revive: ["burn"],
+  curse: ["cleanse"], guard: ["aoe"], split: ["aoe"], frenzy: ["shield"], gaze: ["stun"],
 };
 
 /** the tools one hero brings, read from its active skill and personal ultimate */

@@ -533,7 +533,7 @@ export class App {
     const rb = stage === s.cleared + 1 ? rebirthBoost(s) : null;
     // a growth tap worth more than 5% comes first: rebirthing with that left undone threw it away (eighth playtest: ×1.13 rebirth with 79k 仙露 idle)
     const growFirst = !!tips[0] && tips[0].gain > teamPower(s) * 0.05;
-    const reb = rb && !growFirst && rebirthWorth(s, s.playMs ?? 0) ? `<div class="plan"><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。${this.rebirthNote()}<button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
+    const reb = rb && !growFirst && rebirthWorth(s, s.playMs ?? 0) ? `<div class="plan"><div><b>可以考慮輪迴</b>：可得 ${pendingDao(s)} 道果，攻擊和生命各 ×${((1 + rb.after) / (1 + rb.before)).toFixed(2)}，以前的關卡會推得很快。${this.rebirthNote()}</div><button class="small" data-act="tab" data-id="prestige">看輪迴</button></div>` : "";
     // nothing left to grow: the rebirth is the next step, so it goes first and the plan line stops pointing at growth (ninth playtest: a day at stage 212)
     const first = reb && !tips.length;
     const auto = stage === s.cleared + 1 ? `<div class="plan autoplan"><small>自動找打法：${s.autoPlanOff ? "關" : planIsPlayers(stage) ? "開，但這關怎麼破由你決定：輸了只列出建議，不會自動換陣" : "開，輸了這關會自己模擬並換上明顯更好的打法"}</small><button class="small" data-act="autoplan">${s.autoPlanOff ? "開啟" : "關閉"}</button></div>` : "";
