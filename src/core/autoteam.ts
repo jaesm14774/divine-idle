@@ -393,6 +393,12 @@ export function runAutoPlan(s: GameState): { advice: PlanAdvice; applied: boolea
   if (best === now || best.wins <= now.wins || !planChanges(s, best).length) return { advice, applied: false, msg: "", retry: false };
   // 對策章原型 and boss stages: the choice is the player's, so the plan is only offered on the stuck card
   if (planIsPlayers(wall)) return { advice, applied: false, msg: "", retry: false };
+  // a plan that may still lose the wall must keep farming the stage before it: live round 18, a swap for wall 84 (贏 1 → 5)
+  // then lost the farm fights at 83, 82, 81 and 80 in a row, stepping the idle team back four stages
+  if (best.wins < VERIFY_SEEDS.length - 2 && s.cleared >= 1) {
+    const farm = (p: Plan) => trial(s, p.team, s.cleared, VERIFY_SEEDS, { formation: p.formation, focus: p.focus }).wins;
+    if (farm(best) < Math.min(farm(now), VERIFY_SEEDS.length - 2)) return { advice, applied: false, msg: "", retry: false };
+  }
   const r = applyPlan(s, best);
   const retry = best.wins * 2 >= best.tries;
   if (retry) challengeNext(s);
