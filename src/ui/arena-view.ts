@@ -4,6 +4,7 @@
 import { shortName } from "./names";
 import { moveOf } from "../core/enemy-moves";
 import { TRAITS } from "../core/traits";
+import { kitOf } from "../core/boss";
 import { breaksCharge, type Battle, type BEvent, type Unit } from "../core/battle";
 import { chapterOf, heroById } from "../core/data";
 import type { Faction } from "../core/types";
@@ -1241,8 +1242,12 @@ export class ArenaView {
     this.lastEBanner = key; this.lastEBannerAt = now;
     bn.innerHTML = `<b></b><span></span><i></i>`;
     (bn.children[0] as HTMLElement).textContent = `${src.name}・${name}`;
-    (bn.children[1] as HTMLElement).textContent = mv ? mv.desc : "";
-    (bn.children[2] as HTMLElement).textContent = mv?.counter ? `破解：${mv.counter}` : "";
+    // a boss's own cast had a bare name plate (live, 世界王 萬骨魔主・魔威 with nothing under it): say what it does and how to answer it
+    const boss = !mv && src.arch === "boss" ? kitOf(src.defId).skill : null;
+    const desc = mv ? mv.desc : boss ? (boss.name === name ? boss.desc : "打中我方全隊。") : "";
+    const counter = mv?.counter ?? (boss ? "眩暈或沉默打斷它的蓄力" : "");
+    (bn.children[1] as HTMLElement).textContent = desc;
+    (bn.children[2] as HTMLElement).textContent = counter ? `破解：${counter}` : "";
     bn.classList.remove("show"); void bn.offsetWidth; bn.classList.add("show");
     // also take it down by timer: a paused animation (hidden tab, reduced motion) used to leave a stale plate into the next fight
     window.clearTimeout(this.eBannerTimer);

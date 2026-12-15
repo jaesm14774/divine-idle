@@ -172,7 +172,7 @@ function dungeons(se: Session, ps: PanelState): string {
   const s = se.state;
   const anySweep = B.dungeons.some((d) => entriesLeft(s, d.id) > 0 && (s.dungeon.cleared[d.id] ?? 0) >= 1);
   const canPush = dungeonPushOpen(s);
-  const head = `<div class="card"><div class="bar"><button class="gold grow" data-act="sweepall" ${anySweep ? "" : "disabled"}>⚡ 一鍵掃蕩全部副本</button><button class="primary" data-act="dgpush" ${canPush ? "" : "disabled"}>⏩ 新層連闖到輸</button></div><div class="meta">掃蕩：把每個已通關副本的剩餘次數用完。連闖：每個打過第 1 層的副本瞬間連打新層，輸了就停，新層不扣次數。</div></div>`;
+  const head = `<div class="card"><div class="bar"><button class="gold grow" data-act="sweepall" ${anySweep ? "" : "disabled"}>⚡ 一鍵掃蕩全部副本</button><button class="primary" data-act="dgpush" ${canPush && !se.challenge ? "" : "disabled"}>⏩ 新層連闖到輸</button></div><div class="meta">掃蕩：把每個已通關副本的剩餘次數用完。連闖：每個打過第 1 層的副本瞬間連打新層，輸了就停，新層不扣次數。</div></div>`;
   return head + B.dungeons.map((d) => {
     const un = unlockedLevel(s, d.id);
     const sel = Math.min(Math.max(1, ps.dgSel[d.id] ?? un), un);
@@ -185,7 +185,7 @@ function dungeons(se: Session, ps: PanelState): string {
       <div class="row2"><button class="small" data-act="dgstep" data-id="${d.id}:-1">◀</button><b>第 ${sel} 層${sel % 5 === 0 ? "（Boss）" : ""}</b><button class="small" data-act="dgstep" data-id="${d.id}:1">▶</button></div>
       <div class="meta">${fresh ? `首通獎勵：${rewardText(firstClearReward(d.id, sel, s))}（之後每次 ${rewardText(r)}）` : `獎勵：${rewardText(r)}`}</div>
       <details><summary>本層怪物與破解法</summary>${themeBox(dungeonTheme(d.id), dungeonStageEq(sel))}</details>
-      <div class="bar"><button class="primary grow" data-act="dggo" data-id="${d.id}:${sel}" ${!fresh && left <= 0 ? "disabled" : ""}>${fresh ? "挑戰新層（不扣次數）" : "挑戰（扣 1 次）"}</button>
+      <div class="bar"><button class="primary grow" data-act="dggo" data-id="${d.id}:${sel}" ${se.challenge || (!fresh && left <= 0) ? "disabled" : ""}>${fresh ? "挑戰新層（不扣次數）" : "挑戰（扣 1 次）"}</button>
         <button class="gold" data-act="dgsweep" data-id="${d.id}" ${left <= 0 || cleared < 1 ? "disabled" : ""}>${cleared >= 1 ? `掃蕩第 ${cleared} 層` : "通關後可掃蕩"}</button></div></div>`;
   }).join("") + `<div class="card meta">挑戰沒打過的新層不扣次數，輸了也能馬上再試，首通給三分之一的獎勵。每天 3 次是給已通關的層刷獎勵用的：重打或「掃蕩」各扣 1 次，UTC 00:00（台北 08:00）重置。</div>`;
 }
@@ -198,7 +198,7 @@ function arena(se: Session): string {
       <div class="minis">${f.heroes.map((h) => `<img src="${art("heroes", h)}" alt="${esc(heroById.get(h)?.name ?? h)}" title="${esc(heroById.get(h)?.name ?? h)}">`).join("")}</div>
       <div style="flex:1"><b>${esc(f.name)}</b><div class="meta">戰力 ${fmt(f.power)}　勝率約 ${Math.round(expectedWin(f.factor) * 100)}%</div>
       <div class="meta">陣容：${f.heroes.map((h) => esc(heroById.get(h)?.name ?? h)).join("、")}</div>
-      <button class="primary small" data-act="arenago" data-id="${f.id}" ${ticketsLeft(s) <= 0 ? "disabled" : ""}>挑戰</button></div></div></div>`).join("");
+      <button class="primary small" data-act="arenago" data-id="${f.id}" ${se.challenge || ticketsLeft(s) <= 0 ? "disabled" : ""}>挑戰</button></div></div></div>`).join("");
   return `<div class="card" style="padding:0;overflow:hidden">
     <div class="mode-hero" style="background-image:url('${art("bg", "arena")}')"><span>演武論劍・${esc(t.name)}</span><h3>競技場　${s.arena.rating} 分</h3></div>
     <div style="padding:10px 12px 12px">
@@ -263,7 +263,7 @@ function worldBoss(se: Session, now: number): string {
     <div class="wbhero"><img src="${art("enemies", id)}" alt=""><div><div class="meta">血量沒有上限，限時 ${B.worldBoss.limit} 秒；結果是你打出的總傷害。每天換一隻章節 Boss，次日 0 點（UTC）重置獎勵；沒用完的次數會留到隔天（最多多存 ${B.worldBoss.carryMax} 次）。</div>
     <div class="meta">今日最佳 <b>${fmt(wb.best)}</b>（${(wb.best / unit).toFixed(1)} 隻同級 Boss）　歷史最佳 ${fmt(wb.top)}　剩餘 ${left}/${wbAttemptsMax(se.state, now)} 次${wb.carry ? `（含之前留下的 ${wb.carry} 次）` : ""}</div></div></div>
     <div class="puzzle">${wbFactionTip(s, def?.faction)}<div class="tip">打法提示：Boss 蓄力「魔威」時用眩暈或沉默打斷它，會露出 ${BW.dur} 秒破綻，這段時間傷害 ×${BW.mult}。有眩暈或沉默技能的神明會把技能留到它蓄力時才放，你的隊伍有 ${breakers} 位${breakers ? "" : "，換幾位進來分數會高很多"}。${ultBreaks ? "你的神通也能打斷，留到它蓄力時再點。" : ""}</div></div>
-    <div class="bar"><button class="primary grow" data-act="wbgo" ${left > 0 ? "" : "disabled"}>挑戰世界王（${left}/${wbAttemptsMax(se.state, now)}）</button>${wbQuickOpen(s) ? `<button class="grow" data-act="wbquick" ${left > 0 ? "" : "disabled"}>⏩ 快速挑戰全部</button>` : ""}<button class="gold grow" data-act="wbclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
+    <div class="bar"><button class="primary grow" data-act="wbgo" ${left > 0 && !se.challenge ? "" : "disabled"}>挑戰世界王（${left}/${wbAttemptsMax(se.state, now)}）</button>${wbQuickOpen(s) ? `<button class="grow" data-act="wbquick" ${left > 0 && !se.challenge ? "" : "disabled"}>⏩ 快速挑戰全部</button>` : ""}<button class="gold grow" data-act="wbclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
     <div class="card"><h3>傷害獎勵（每階每天領一次）</h3>${rows}</div>`;
 }
 
@@ -285,7 +285,7 @@ function weekly(se: Session, now: number): string {
     <div class="puzzle"><div class="tip"><b>本週規則</b>：${esc(rule.desc)}</div><div class="tip">打法提示：${esc(rule.tip)}</div></div>
     <div class="meta">${W.waves} 波、限時 ${W.limit} 秒，最後一波有章節 Boss。每清一波 1000 分，倒下的那一波依打掉的血量計分；全部通關再加剩餘秒數 ×10。可以無限重試，只記最高分。</div>
     <div class="meta">本週最佳 <b>${wk.best}</b> 分　歷史最佳 ${wk.top} 分　已挑戰 ${wk.tries} 次　還剩 ${days} 天 ${hours} 小時換規則（下週：${esc(nextRule.name)}）</div>
-    <div class="bar"><button class="primary grow" data-act="wkgo">挑戰周天試煉</button><button class="gold grow" data-act="wkclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
+    <div class="bar"><button class="primary grow" data-act="wkgo" ${se.challenge ? "disabled" : ""}>挑戰周天試煉</button><button class="gold grow" data-act="wkclaimall" ${ready.length ? "" : "disabled"}>⚡ 一鍵領取（${ready.length} 階）</button></div></div>
     <div class="card"><h3>分數獎勵（每階每週領一次）</h3>${rows}</div>
     <div class="card"><h3>過去幾週</h3>${hist}</div>`;
 }
