@@ -10,6 +10,9 @@ import { settleInterrupted } from "./modes/rift";
 import { advance as advanceDomain } from "./modes/domain";
 import { advanceWar } from "./modes/war";
 import { maybeTriggerAdventure } from "./modes/adventure";
+import { ensureEvents } from "./modes/events";
+import { ensureHorde } from "./modes/horde";
+import { ensurePuzzles } from "./modes/puzzle";
 import { OMEN, applyOmen, nextOmenGap, omenUnlocked, rollOmens, type OmenKind } from "./modes/omen";
 import type { Challenge, ChallengeResult } from "./modes/common";
 import { Rng } from "./rng";
@@ -51,6 +54,8 @@ export class Session {
   lastReport: (BattleReport & { stage: number }) | null = null;
   /** the last loss on the frontier stage (not saved): shown as 卡關 while you farm below it */
   lastWall: (BattleReport & { stage: number }) | null = null;
+  /** 挑戰模式戰報 (世界王 / 試煉之塔 / 副本 / 競技場 / 魔潮 / 殘局): shown inside the challenge result modal */
+  lastChallengeReport: BattleReport | null = null;
   ev: SessionEvents = {};
   /** 天降祥瑞 currently flying over the campaign battle (not saved) */
   omens: ActiveOmen[] = [];
@@ -69,6 +74,9 @@ export class Session {
       rollDays(state, now);
       advanceDomain(state, now); // 洞天 kept working (and being raided) while the game was closed
       advanceWar(state, now); // 三界爭鋒 kept running while closed
+      ensureEvents(state, now);
+      ensureHorde(state, now);
+      ensurePuzzles(state);
       const lost = settleInterrupted(state);
       if (lost) this.loadNotice = `${lost.title}：${lost.lines.join("、")}`;
       const battle = new Battle(state, state.stage, rng);
@@ -101,7 +109,7 @@ export class Session {
     if (this.holdS > 0) { this.holdS -= Math.min(realDt, 1); return; }
     this.acc += Math.min(realDt, 1) * speed;
     const now = this.clock();
-    if (now - this.dayCheckAt > 1000) { this.dayCheckAt = now; rollDays(this.state, now); advanceDomain(this.state, now); advanceWar(this.state, now); maybeTriggerAdventure(this.state, now, new Rng((this.state.maxCleared * 2654435761 ^ this.state.adventure.made * 97 ^ 0x517cc1b7) >>> 0)); }
+    if (now - this.dayCheckAt > 1000) { this.dayCheckAt = now; rollDays(this.state, now); ensureEvents(this.state, now); ensureHorde(this.state, now); advanceDomain(this.state, now); advanceWar(this.state, now); maybeTriggerAdventure(this.state, now, new Rng((this.state.maxCleared * 2654435761 ^ this.state.adventure.made * 97 ^ 0x517cc1b7) >>> 0)); }
     let guard = 0;
     while (this.acc >= STEP && guard++ < 200) {
       this.acc -= STEP;
@@ -132,6 +140,7 @@ export class Session {
     const ch = this.challenge;
     if (!ch) return;
     this.challenge = null;
+    this.lastChallengeReport = battleReport(this.battle);
     const res = ch.onEnd(won, this.battle);
     this.restartBattle();
     this.save();
@@ -147,6 +156,7 @@ export class Session {
       if (b.events.length > this.seenEvents) {
         const fresh = b.events.slice(this.seenEvents);
         this.seenEvents = b.events.length;
+        this.trackEventStats(fresh);
         this.ev.onBattleEvents?.(fresh, b);
       }
       if (b.result !== "ongoing") this.finishChallenge(b.result === "win");
@@ -162,6 +172,7 @@ export class Session {
     if (b.events.length > this.seenEvents) {
       const fresh = b.events.slice(this.seenEvents);
       this.seenEvents = b.events.length;
+      this.trackEventStats(fresh);
       this.ev.onBattleEvents?.(fresh, b);
     }
     if (b.result !== "ongoing") {
@@ -191,6 +202,16 @@ export class Session {
       this.ev.onStageEnd?.(won, b.stage, reward);
       this.restartBattle();
       this.save();
+    }
+  }
+
+  /** Track fun tactical stats (神通施放 / 成功打斷蓄力) for 諸天盛典 & 天命星宿 bingo */
+  private trackEventStats(ev: BEvent[]): void {
+    const st = this.state.events?.stats;
+    if (!st) return;
+    for (const e of ev) {
+      if (e.kind === "ult" && e.dst === 0) st.ultsCast++;
+      else if (e.kind === "interrupt") st.interrupts++;
     }
   }
 

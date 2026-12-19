@@ -1642,3 +1642,124 @@ button.drow:hover { border-color: var(--gold); border-left-color: var(--fc); bac
 @keyframes triumphspin { from { rotate: 0deg; } to { rotate: 40deg; } }
 @media (prefers-reduced-motion: reduce) { .triumph.go, .triumph.big.go { animation: triumphfade 2.8s ease forwards; } .triumph.go .rays { animation: none; }
   @keyframes triumphfade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
+
+
+/* =====================================================================
+ * 諸天盛典 / 雙心法 / 神格覺醒 / 神算殘局 / 祈願儀式 / 挑戰戰報
+ * ===================================================================== */
+.festbtn { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 999px;
+  background: linear-gradient(135deg, rgba(224, 152, 46, .24), rgba(168, 74, 34, .32));
+  border: 1px solid rgba(255, 206, 112, .52); color: #ffe7a8; font-weight: 700; font-size: 12px; cursor: pointer; transition: .15s; white-space: nowrap; }
+.festbtn:hover, .festbtn.on { background: linear-gradient(135deg, rgba(246, 178, 64, .38), rgba(196, 86, 40, .46)); border-color: #ffd97d; box-shadow: 0 0 12px rgba(255, 198, 92, .35); }
+
+.arch-bar { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; }
+.arch-chip { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  color: var(--ac, #ffd97d); background: color-mix(in srgb, var(--ac, #ffd97d) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ac, #ffd97d) 42%, transparent); }
+
+.stance-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(16, 18, 30, .72); border: 1px solid rgba(255, 214, 130, .24); }
+.stance-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+.stance-btns { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.stance-desc { font-size: 12px; color: #f1e3c4; line-height: 1.45; padding: 5px 8px; border-radius: 6px; background: rgba(255, 214, 130, .07); }
+.awaken-list { display: flex; flex-direction: column; gap: 4px; margin-top: 7px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, .12); }
+.awk-row { display: flex; flex-direction: column; gap: 1px; font-size: 11.5px; color: rgba(220, 214, 200, .62); }
+.awk-row.on { color: #ffe8a6; }
+.awk-row.on b { color: #ffd063; }
+
+.eopt.cameo { border-color: rgba(255, 212, 102, .75); background: linear-gradient(135deg, rgba(255, 204, 86, .18), rgba(140, 82, 24, .22)); }
+.eopt.cameo b { color: #ffe08a; }
+
+/* 諸天盛典 */
+.fest-banner { background: linear-gradient(145deg, rgba(46, 30, 14, .88), rgba(20, 22, 36, .92)); border-color: rgba(255, 204, 102, .45); }
+.fest-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.fest-tag { display: inline-block; font-size: 11px; color: #ffd47a; background: rgba(255, 204, 102, .14); border: 1px solid rgba(255, 204, 102, .35); border-radius: 999px; padding: 1px 8px; margin-bottom: 3px; }
+.fest-cur { display: flex; gap: 8px; font-size: 12px; color: #f6e7c6; }
+.fest-cur span { padding: 3px 8px; border-radius: 8px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 214, 130, .25); }
+.fest-key-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: rgba(255, 198, 92, .18); border: 1px solid rgba(255, 198, 92, .5); color: #ffe299; font-weight: 700; font-size: 12px; }
+.ev-double-alert { margin: 8px 0; padding: 6px 10px; border-radius: 8px; background: linear-gradient(90deg, rgba(255, 180, 48, .25), rgba(255, 106, 48, .2)); border: 1px solid rgba(255, 206, 98, .65); color: #ffe8a3; font-size: 12px; font-weight: 700; text-align: center; }
+
+.fest-ssr.ready { border-color: rgba(255, 214, 102, .75); box-shadow: 0 0 18px rgba(255, 194, 72, .18); }
+.ssr-pick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.ssr-pick { display: flex; gap: 8px; padding: 8px; border-radius: 10px; background: rgba(14, 16, 26, .82); border: 1px solid rgba(255, 214, 130, .22); align-items: center; }
+.ssr-pick img { width: 52px; height: 64px; object-fit: contain; flex-shrink: 0; }
+.ssr-pick-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.ssr-pick-info b { font-size: 13px; color: #fff3d2; }
+.ssr-pick-info small { font-size: 11px; color: var(--muted); line-height: 1.3; }
+
+.ev-goal-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.ev-goal { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; background: rgba(16, 18, 30, .7); border: 1px solid rgba(255, 255, 255, .08); }
+.ev-goal.can { border-color: rgba(255, 214, 102, .55); background: rgba(255, 204, 102, .08); }
+.ev-goal.done { opacity: .65; }
+.ev-goal-body { min-width: 0; flex: 1; }
+.ev-rw { font-size: 11.5px; color: #f6ce74; margin-top: 2px; }
+
+/* 天宮寶庫 4x4 翻牌盤 */
+.vgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.vtile { aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 10px; border: 1px solid rgba(255, 212, 120, .35); cursor: pointer; transition: transform .15s, border-color .15s; padding: 4px; }
+.vtile.closed { background: linear-gradient(145deg, #2a2236, #181424); color: #ffd982; }
+.vtile.closed:not(:disabled):hover { transform: translateY(-2px); border-color: #ffe299; box-shadow: 0 4px 12px rgba(255, 200, 96, .25); }
+.vtile.closed b { font-size: 20px; font-family: var(--serif); }
+.vtile.closed small { font-size: 10.5px; opacity: .8; }
+.vtile.open { background: rgba(20, 26, 38, .85); border-color: rgba(255, 255, 255, .14); color: #e8e0cf; cursor: default; }
+.vtile.open i { font-style: normal; font-size: 20px; }
+.vtile.open small { font-size: 10.5px; text-align: center; line-height: 1.2; }
+.vtile.k-portal { background: linear-gradient(145deg, rgba(255, 198, 72, .32), rgba(154, 72, 24, .4)); border-color: #ffd86e; color: #fff2c2; }
+.vtile.k-double { background: linear-gradient(145deg, rgba(84, 184, 255, .28), rgba(62, 68, 160, .36)); border-color: #7cd4ff; color: #e2f6ff; }
+.vtile.k-ticket, .vtile.k-jade { border-color: rgba(196, 132, 252, .55); }
+
+/* 天命星宿 4x4 賓果盤 */
+.bgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.bcell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 66px; padding: 5px 4px;
+  border-radius: 8px; background: rgba(18, 20, 32, .85); border: 1px solid rgba(255, 255, 255, .1); color: #ddd4c2; text-align: center; cursor: pointer; }
+.bcell b { font-size: 11.5px; line-height: 1.2; }
+.bcell small { font-size: 10.5px; color: var(--muted); }
+.bcell span { font-size: 10.5px; color: #ffd47a; }
+.bcell.can { border-color: #ffd86e; background: rgba(255, 204, 86, .16); box-shadow: 0 0 10px rgba(255, 204, 86, .22); }
+.bcell.done { background: rgba(46, 128, 92, .22); border-color: rgba(74, 222, 128, .45); color: #d8ffe6; cursor: default; }
+.bcell.lined { background: linear-gradient(145deg, rgba(246, 188, 66, .26), rgba(46, 128, 92, .28)); border-color: #ffd86e; }
+
+/* 神算殘局 */
+.pz-nav { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.pz-nav button.done { border-color: rgba(74, 222, 128, .45); color: #b7f7cc; }
+.pz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 6px; }
+.pz-hero { display: flex; flex-direction: column; gap: 3px; padding: 5px; border-radius: 9px; background: rgba(16, 18, 28, .75); border: 1px solid rgba(255, 255, 255, .1); }
+.pz-hero.on { border-color: rgba(255, 210, 110, .65); background: rgba(255, 204, 102, .1); }
+.pz-pick { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; color: inherit; cursor: pointer; padding: 0; }
+.pz-pick img { width: 46px; height: 54px; object-fit: contain; }
+.pz-pick b { font-size: 11.5px; }
+.pz-pick small { font-size: 10.5px; color: var(--muted); }
+.pz-stance { font-size: 10.5px; padding: 2px 4px; border-radius: 6px; border: 1px solid rgba(255, 214, 120, .35); background: rgba(0, 0, 0, .35); color: #ffe199; cursor: pointer; }
+
+/* 祈願儀式感翻牌揭曉 */
+.gacha-ceremony { display: flex; flex-direction: column; gap: 8px; }
+.gacha-beam { text-align: center; padding: 8px 12px; border-radius: 10px; font-weight: 800; letter-spacing: 1px; font-size: 15px; }
+.gacha-ceremony.tier-SSR .gacha-beam { background: linear-gradient(90deg, rgba(255, 174, 38, .12), rgba(255, 218, 104, .42), rgba(255, 174, 38, .12)); color: #fff2b8; border: 1px solid rgba(255, 214, 102, .75); box-shadow: 0 0 22px rgba(255, 198, 72, .35); }
+.gacha-ceremony.tier-SR .gacha-beam { background: linear-gradient(90deg, rgba(168, 85, 247, .12), rgba(192, 132, 252, .34), rgba(168, 85, 247, .12)); color: #f3e0ff; border: 1px solid rgba(192, 132, 252, .65); }
+.gacha-ceremony.tier-R .gacha-beam { background: linear-gradient(90deg, rgba(96, 165, 250, .1), rgba(96, 165, 250, .25), rgba(96, 165, 250, .1)); color: #dbeeff; border: 1px solid rgba(147, 197, 253, .45); }
+.gacha-sub { text-align: center; font-size: 12.5px; color: #ffe299; }
+.gacha-controls { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.gacha-quote { text-align: center; font-size: 12px; color: #f0e3c6; padding: 6px 10px; border-radius: 8px; background: rgba(255, 214, 130, .08); border: 1px solid rgba(255, 214, 130, .2); }
+.gacha-after { display: flex; flex-direction: column; gap: 6px; animation: cardReveal .25s ease-out; }
+.gacha-after.hidden { display: none; }
+.pull.sealed { cursor: pointer; position: relative; min-height: 118px; justify-content: center; }
+.pull.sealed .pull-front { display: none; }
+.pull.sealed .pull-back { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px 4px; }
+.pull.sealed.SSR { border-color: #ffd86e; box-shadow: 0 0 14px rgba(255, 206, 84, .45); }
+.pull.sealed.SR { border-color: #c084fc; box-shadow: 0 0 10px rgba(192, 132, 252, .3); }
+.pb-aura { font-size: 26px; color: #ffe08a; }
+.pull.flipped .pull-back { display: none; }
+.pull.flipped .pull-front { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; animation: cardReveal .28s ease-out; }
+.pr-new { position: absolute; top: 4px; right: 4px; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px; background: #ef4444; color: #fff; }
+.pr-arch { font-size: 10px; color: var(--ac, #ffd97d); font-weight: 700; }
+@keyframes cardReveal { from { opacity: 0; transform: scale(.86) rotateY(45deg); } to { opacity: 1; transform: scale(1) rotateY(0deg); } }
+
+/* 挑戰模式戰報 */
+.ch-rep { margin: 8px 0; padding: 7px 10px; border-radius: 8px; background: rgba(14, 16, 26, .75); border: 1px solid rgba(255, 255, 255, .1); }
+.ch-rep summary { cursor: pointer; font-size: 12.5px; color: #ffe299; font-weight: 700; }
+.ch-rep-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.ch-rep-row { display: grid; grid-template-columns: 88px 1fr auto; gap: 6px; align-items: center; font-size: 11.5px; }
+.cr-nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-bar { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.cr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); }
+.mvp { font-style: normal; font-size: 9.5px; font-weight: 800; padding: 0 4px; margin-left: 3px; border-radius: 4px; background: #f59e0b; color: #1b1104; }

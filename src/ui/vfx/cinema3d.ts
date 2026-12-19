@@ -57,8 +57,8 @@ function instance(src: THREE.Group, v3: Vfx3D): { root: THREE.Group; mats: THREE
     const mat = (m.material as THREE.MeshStandardMaterial).clone();
     mat.transparent = true;
     mat.envMap = e;
-    mat.envMapIntensity = 1.4;
-    mat.userData.emit = mat.emissiveIntensity;
+    mat.envMapIntensity = 0.72;
+    mat.userData.emit = Math.min(0.6, mat.emissiveIntensity);
     m.material = mat;
     mats.push(mat);
   });
@@ -85,17 +85,17 @@ export function artifactDescent(v3: Vfx3D, fac: Faction, targets: Pt[], W: numbe
   const rig = new THREE.Group();
   rig.add(root);
   // lighting only exists while the artifact does: warm key from the front, faction-coloured rim from behind
-  const key = new THREE.DirectionalLight("#fff1d6", 3.2); key.position.set(2, 4, 6); rig.add(key);
-  const rim = new THREE.PointLight(pal.main, 40, 12, 1.6); rim.position.set(-1.5, 1.5, -2); rig.add(rim);
-  rig.add(new THREE.HemisphereLight("#fff6e0", "#1a1030", 0.9));
+  const key = new THREE.DirectionalLight("#fff1d6", 1.55); key.position.set(2, 4, 6); rig.add(key);
+  const rim = new THREE.PointLight(pal.main, 12, 10, 1.8); rim.position.set(-1.5, 1.5, -2); rig.add(rim);
+  rig.add(new THREE.HemisphereLight("#ffeacc", "#1a1030", 0.55));
 
-  const S = fac === "tian" ? 2.0 : 1.75;
+  const S = fac === "tian" ? 1.85 : 1.55;
   const LAND = 0.62, DUR = 2.15;
   let slammed = false;
   const slam = (): void => {
     slammed = true;
     v3.cameraKick(0.55, 1.4, 0.5);
-    v3.flashSphere(ground.clone().add(new THREE.Vector3(0, 0.6, 0)), 0.3, 3.2, pal.hot, 0.32);
+    v3.flashSphere(ground.clone().add(new THREE.Vector3(0, 0.6, 0)), 0.25, 1.8, pal.hot, 0.28);
     v3.shockRing(ground, 0.3, 5.2, pal.main, 0.75, { floor: true, thickness: 0.12 });
     v3.shockRing(ground, 0.2, 3.4, pal.hot, 0.55, { floor: true, thickness: 0.07, delay: 0.08 });
     v3.burst(ground.clone().add(new THREE.Vector3(0, 0.4, 0)), 60, { speed: 8, life: 0.9, size: 0.4, color: "#ffffff", colorEnd: pal.main, shape: 2, gravity: -6, floorY: ground.y });
@@ -127,9 +127,9 @@ export function artifactDescent(v3: Vfx3D, fac: Faction, targets: Pt[], W: numbe
     if (fac === "tian") root.rotation.set(0, Math.sin(s * 2) * 0.25, Math.sin(s * 9) * 0.04 * (s < LAND ? 1 : 0.3));
     else if (fac === "you") root.rotation.set(0.15, s * 0.8, Math.sin(s * 7) * (s < LAND ? 0.05 : 0.32 * Math.exp(-(s - LAND) * 1.6)));
     else root.rotation.set(0.12, Math.sin(s * 1.5) * 0.2, -(s < LAND ? 18 * s : 18 * LAND + (s - LAND) * 2.2));
-    const glow = s < LAND ? 1 : 1 + 2.5 * Math.exp(-(s - LAND) * 3);
-    for (const m of mats) { m.opacity = fade; m.emissiveIntensity = (m.userData.emit as number) * glow; }
-    key.intensity = 3.2 * fade; rim.intensity = 40 * fade * glow;
+    const glow = s < LAND ? 0.8 : 0.8 + 0.7 * Math.exp(-(s - LAND) * 3);
+    for (const m of mats) { m.opacity = fade * 0.92; m.emissiveIntensity = (m.userData.emit as number) * glow; }
+    key.intensity = 1.55 * fade; rim.intensity = 12 * fade * glow;
     void k;
   });
   return true;
@@ -149,17 +149,17 @@ export function ascension(v3: Vfx3D, pt: Pt, fac: Faction): void {
   const pal = FAC3D[fac] ?? FAC3D.tian;
   const style = CIRCLE_OF[fac] ?? "star";
   const s = v3.pxScale();
-  // three circles stacked up the body, opening one after another
-  v3.magicCircle(pt, 74, style, pal.main, 1.25, { spin: 1.8, intensity: 0.95 });
-  v3.magicCircle(pt, 52, style, pal.hot, 1.05, { spin: -2.6, delay: 0.1, yOffset: -6, intensity: 0.75 });
-  v3.magicCircle(pt, 34, style, pal.hot, 0.9, { spin: 3.4, delay: 0.2, yOffset: -44, intensity: 0.6 });
+  // three crisp circles stacked up the body, balanced so overlapping ultimates never white-out the arena
+  v3.magicCircle(pt, 64, style, pal.main, 1.1, { spin: 1.8, intensity: 0.55 });
+  v3.magicCircle(pt, 46, style, pal.hot, 0.95, { spin: -2.6, delay: 0.1, yOffset: -6, intensity: 0.45 });
+  v3.magicCircle(pt, 30, style, pal.hot, 0.85, { spin: 3.4, delay: 0.2, yOffset: -40, intensity: 0.38 });
   const base = v3.toWorld(pt.x, pt.y + 30);
-  v3.energyPillar(base, 26 * s, 210 * s, pal.hot, pal.main, 1.05, { spin: 3.2, taperTop: 0.55 });
-  v3.shockRing(base, 10 * s, 92 * s, pal.hot, 0.6, { floor: true, thickness: 0.06 });
-  v3.flashSphere(v3.toWorld(pt.x, pt.y - 10), 4 * s, 46 * s, pal.hot, 0.32, 0.05);
+  v3.energyPillar(base, 16 * s, 140 * s, pal.hot, pal.main, 0.85, { spin: 3.0, taperTop: 0.55 });
+  v3.shockRing(base, 8 * s, 72 * s, pal.hot, 0.5, { floor: true, thickness: 0.05 });
+  v3.flashSphere(v3.toWorld(pt.x, pt.y - 10), 3 * s, 26 * s, pal.hot, 0.24, 0.05);
   // motes spiralling up the column
-  v3.burst(base, 34, { speed: 1.2, life: 1.15, size: 0.3, color: pal.hot, colorEnd: pal.main, up: 3.6, gravity: 0.6, swirl: 5, spreadZ: 0.5 });
-  v3.burst(v3.toWorld(pt.x, pt.y - 20), 14, { speed: 2.6, life: 0.55, size: 0.34, color: "#ffffff", colorEnd: pal.hot, shape: 1, gravity: -2 });
+  v3.burst(base, 24, { speed: 1.2, life: 1.0, size: 0.25, color: pal.hot, colorEnd: pal.main, up: 3.2, gravity: 0.6, swirl: 5, spreadZ: 0.5 });
+  v3.burst(v3.toWorld(pt.x, pt.y - 20), 10, { speed: 2.2, life: 0.48, size: 0.26, color: pal.hot, colorEnd: pal.main, shape: 1, gravity: -2 });
 }
 
 /** the killing blow of a wave: a vertical light slash and a ring of embers where the last enemy fell */

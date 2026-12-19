@@ -7,6 +7,9 @@ import { track } from "./modes/daily";
 import { addPassXp, defaultPremium } from "./premium";
 import { defaultDomain } from "./modes/domain";
 import { defaultAdventure, defaultPeak, defaultWar } from "./modes/v11-state";
+import { defaultEvents } from "./modes/events";
+import { defaultHorde } from "./modes/horde";
+import { defaultPuzzles } from "./modes/puzzle";
 import { extraBought, perks } from "./vip";
 import { DEFAULT_FORMATION, FORMATIONS, arrange, formationById, isUnlocked } from "./formation";
 import { Rng } from "./rng";
@@ -23,7 +26,7 @@ export function dayKey(now: number): number {
 }
 
 export function createState(seed: number, now: number): GameState {
-  const hero = (): HeroState => ({ level: 1, star: 0, rank: 0, shards: 0 });
+  const hero = (): HeroState => ({ level: 1, star: 0, rank: 0, shards: 0, stance: 0, investedGold: 0, investedDew: 0 });
   return {
     version: SAVE_VERSION, savedAt: now, playMs: 0, rngState: seed >>> 0,
     stage: 1, cleared: 0, maxCleared: 0, autoPush: true,
@@ -54,6 +57,9 @@ export function createState(seed: number, now: number): GameState {
     war: defaultWar(),
     peak: defaultPeak(dayKey(now)),
     adventure: defaultAdventure(),
+    events: defaultEvents(now, seed),
+    horde: defaultHorde(now),
+    puzzles: defaultPuzzles(),
   };
 }
 
@@ -68,7 +74,7 @@ export function levelUpHero(s: GameState, id: string, times = 1): Result<number>
     if (h.level >= levelCap(h)) break;
     const cost = B.levelCost(h.level);
     if (s.gold < cost) break;
-    s.gold -= cost; h.level++; n++;
+    s.gold -= cost; h.level++; h.investedGold = (h.investedGold ?? 0) + cost; n++;
   }
   if (n === 0) return fail(h.level >= levelCap(h) ? "已達等級上限，請先進階" : "靈石不足");
   track(s, "levelup", n);
@@ -82,7 +88,7 @@ export function rankUpHero(s: GameState, id: string): Result<number> {
   if (h.level < levelCap(h)) return fail("需先升至等級上限");
   const cost = B.rankCostDew(h.rank);
   if (s.dew < cost) return fail("仙露不足");
-  s.dew -= cost; h.rank++;
+  s.dew -= cost; h.rank++; h.investedDew = (h.investedDew ?? 0) + cost;
   track(s, "levelup", 1);
   return ok(h.rank);
 }
@@ -96,6 +102,43 @@ export function starUpHero(s: GameState, id: string): Result<number> {
   h.shards -= need; h.star++;
   track(s, "levelup", 1);
   return ok(h.star);
+}
+
+/** 雙心法流派: switch a hero's active combat stance (0 = 正宗本源, 1 = 心法甲, 2 = 心法乙) */
+export function setHeroStance(s: GameState, id: string, stance: 0 | 1 | 2): Result<0 | 1 | 2> {
+  const h = s.heroes[id];
+  if (!h) return fail("尚未獲得此神明");
+  const next: 0 | 1 | 2 = stance === 1 ? 1 : stance === 2 ? 2 : 0;
+  if ((h.stance ?? 0) === next) return ok(next);
+  h.stance = next;
+  if (s.events) s.events.stats.stanceSwaps++;
+  return ok(next);
+}
+
+/** 返本歸元 preview: exact gold/dew that resetting this hero to Lv1 Rank 0 will return (exploit-proof: never refunds free 傳功 dew) */
+export function resetHeroPreview(s: GameState, id: string): { gold: number; dew: number } | null {
+  const h = s.heroes[id];
+  if (!h || (h.level <= 1 && h.rank <= 0)) return null;
+  let nominalGold = 0;
+  for (let lv = 1; lv < h.level; lv++) nominalGold += B.levelCost(lv);
+  const gold = h.investedGold !== undefined ? Math.max(0, Math.floor(h.investedGold)) : Math.floor(nominalGold * 0.8);
+  const dew = h.investedDew !== undefined ? Math.max(0, Math.floor(h.investedDew)) : 0;
+  return { gold, dew };
+}
+
+/** 返本歸元: reset one hero to Lv1 / Rank 0 and return the real gold & dew invested (stars, shards, gear, stance are kept) */
+export function resetHero(s: GameState, id: string): Result<{ gold: number; dew: number }> {
+  const h = s.heroes[id];
+  if (!h) return fail("尚未獲得此神明");
+  const p = resetHeroPreview(s, id);
+  if (!p) return fail("此神明已是 1 級 0 階，無需回溯");
+  h.level = 1;
+  h.rank = 0;
+  h.investedGold = 0;
+  h.investedDew = 0;
+  s.gold += p.gold;
+  s.dew += p.dew;
+  return ok(p);
 }
 
 /** 仙露煉魂: turn 仙露 into this god's own 魂魄碎片 (up to `refineBatch`, never past the next star; a full bar stars up at once) */
@@ -186,9 +229,11 @@ export function pullChances(s: GameState): { ssr: number; sr: number } {
 
 export function summon(s: GameState, count: 1 | 10, rng: Rng): Result<PullResult[]> {
   if (s.ticket < count) return fail("天命符不足");
+  const firstTen = count === 10 && s.gacha.total === 0;
   s.ticket -= count;
   track(s, "summon");
   const out: PullResult[] = [];
+  let newCount = 0;
   for (let i = 0; i < count; i++) {
     const { ssr, sr } = pullChances(s);
     let rarity: "R" | "SR" | "SSR";
@@ -196,14 +241,20 @@ export function summon(s: GameState, count: 1 | 10, rng: Rng): Result<PullResult
     if (roll < ssr) rarity = "SSR";
     else if (roll < ssr + sr || s.gacha.sinceSR + 1 >= B.gacha.srGuaranteeEvery) rarity = "SR";
     else rarity = "R";
+    // First-ever 10-pull bad-luck protection: if 9 pulls produced < 2 new heroes, guarantee the 10th pull is an unowned SR+
+    if (firstTen && i === 9 && newCount < 2 && rarity === "R") {
+      rarity = "SR";
+    }
     s.gacha.total++;
     if (rarity === "SSR") { s.gacha.sinceSSR = 0; s.gacha.sinceSR = 0; }
     else { s.gacha.sinceSSR++; s.gacha.sinceSR = rarity === "SR" ? 0 : s.gacha.sinceSR + 1; }
     const pool = HEROES.filter((h) => h.rarity === rarity);
-    const hero = rng.pick(pool);
+    const unowned = firstTen && i === 9 && newCount < 2 ? pool.filter((h) => !s.heroes[h.id]) : [];
+    const hero = rng.pick(unowned.length ? unowned : pool);
     const owned = s.heroes[hero.id];
     if (!owned) {
-      s.heroes[hero.id] = { level: 1, star: 0, rank: 0, shards: 0 };
+      s.heroes[hero.id] = { level: 1, star: 0, rank: 0, shards: 0, stance: 0, investedGold: 0, investedDew: 0 };
+      newCount++;
       out.push({ heroId: hero.id, rarity, isNew: true, shards: 0 });
     } else {
       const sh = B.dupShards[rarity];
@@ -293,6 +344,22 @@ export function equipGear(s: GameState, heroId: string, uid: number): Result<nul
 export function unequipSlot(s: GameState, heroId: string, slot: Slot): void {
   const m = s.equipped[heroId];
   if (m) delete m[slot];
+}
+
+/** 法器重鑄套裝: change a Tier >= 1 gear item's set (天罡 / 菩提 / 九幽) for gold so players can complete 4pc builds */
+export const reforgeGearCost = (g: GearItem) => Math.floor(B.gearSmeltGold(g.tier) * 2.5);
+export function reforgeGearSet(s: GameState, uid: number, targetSet: string): Result<string> {
+  const g = s.gear.find((x) => x.uid === uid);
+  if (!g) return fail("找不到法器");
+  if (g.tier < 1) return fail("靈階以上法器才可重鑄套裝");
+  const setDef = GEAR.sets.find((x) => x.id === targetSet);
+  if (!setDef) return fail("無效的套裝");
+  if (g.set === targetSet) return fail("已是此套裝");
+  const cost = reforgeGearCost(g);
+  if (s.gold < cost) return fail(`靈石不足（需 ${cost}）`);
+  s.gold -= cost;
+  g.set = targetSet;
+  return ok(setDef.name);
 }
 
 /** the team wears the best items by (tier, level): a god already wearing one of them keeps it, and the rest go out from the front
@@ -417,7 +484,7 @@ export function prestige(s: GameState, now?: number): Result<number> {
   s.gold = 100; s.stage = 1; s.cleared = 0; s.autoPush = true; s.wallRetry = null; delete s.recordAt;
   // a 奇遇 buff counts cleared stages, which just went back to 0: drop it so it cannot last a whole new life
   if (s.adventure) s.adventure.buff = null;
-  for (const h of Object.values(s.heroes)) { h.level = 1; h.rank = 0; }
+  for (const h of Object.values(s.heroes)) { h.level = 1; h.rank = 0; h.investedGold = 0; h.investedDew = 0; }
   return ok(gain);
 }
 
