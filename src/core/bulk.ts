@@ -14,7 +14,7 @@ import { idleRatePerHour } from "./formulas";
 import { TALENTS, heroById } from "./data";
 import { GEAR } from "./data";
 import {
-  addMerit, autoEquip, buyTalent, claimQuick, convertOverflow, refineOpen, incenseUnlocked, levelCap, offerIncense, refineCost, refineShards, levelUpHero, levelUpMount, levelUpPet, mergeGear,
+  addMerit, autoEquip, buyTalent, claimQuick, convertOverflow, ensureInvested, refineOpen, incenseUnlocked, levelCap, offerIncense, refineCost, refineShards, levelUpHero, levelUpMount, levelUpPet, mergeGear,
   quickClaimsLeft, quickUnlocked, rankUpHero, smeltGear, starUpHero, summon, upgradeGear,
 } from "./game";
 import { claimMilestone, claimSignin, claimTask, signedToday } from "./modes/daily";
@@ -411,6 +411,7 @@ export function catchUpHero(s: GameState, id: string): BulkReport {
   const to = catchUpTarget(s, id);
   if (h.level >= to) return none("已經跟上隊伍的等級");
   const before = { level: h.level, rank: h.rank };
+  ensureInvested(h);
   let gold = 0, dew = 0;
   while (h.level < to) {
     if (h.level >= B.rankLevelCap(h.rank)) {
@@ -423,6 +424,8 @@ export function catchUpHero(s: GameState, id: string): BulkReport {
     s.gold -= c; gold += c; h.level++;
   }
   if (h.level === before.level) return none(h.level >= B.rankLevelCap(h.rank) ? "仙露不足，無法進階" : "靈石不足");
+  h.investedGold = (h.investedGold ?? 0) + gold;
+  h.investedDew = (h.investedDew ?? 0) + dew;
   const lines = [`${heroById.get(id)?.name ?? id} 等級 ${before.level} → ${h.level}${h.rank > before.rank ? `，境界 ${before.rank} → ${h.rank}` : ""}`, `花費靈石 ${fmtNum(gold)}（傳功只要四分之一，境界不花仙露）`];
   if (h.level < to) lines.push(`資源不夠，還差 ${to - h.level} 級才跟上隊伍`);
   return rep(lines);

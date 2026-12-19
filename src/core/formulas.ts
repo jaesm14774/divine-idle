@@ -7,6 +7,7 @@ import {
 } from "./data";
 import type { Arch, Faction, GameState, GearItem, Role, Slot, StatKey } from "./types";
 import { STAT_FX, teamFx } from "./strategy";
+import { GEAR_SET_TRAITS } from "./talents";
 
 export type Bonus = Partial<Record<StatKey, number>>;
 const add = (b: Bonus, k: StatKey, v: number) => { b[k] = (b[k] ?? 0) + v; };
@@ -62,14 +63,15 @@ export function petAura(state: GameState): { stat: StatKey; value: number } | nu
   return { stat: def.aura, value: def.base * (1 + B.petLevelGain * (st.level - 1)) * (1 + B.petStarGain * extra) };
 }
 
-/** combined 2/4-piece set bonuses for one hero */
+/** combined 2/4-piece set bonuses for one hero (each set has its own 2pc identity + shared 4pc stat base & unique combat effect) */
 export function setBonuses(items: GearItem[]): Bonus {
   const count: Record<string, number> = {};
   for (const it of items) count[it.set] = (count[it.set] ?? 0) + 1;
   const b: Bonus = {};
-  for (const n of Object.values(count)) {
-    if (n >= 2) for (const [k, v] of Object.entries(B.setBonus2)) add(b, k as StatKey, v);
-    if (n >= 4) for (const [k, v] of Object.entries(B.setBonus4)) add(b, k as StatKey, v);
+  for (const [setId, n] of Object.entries(count)) {
+    const tr = GEAR_SET_TRAITS[setId];
+    if (n >= 2) for (const [k, v] of Object.entries(tr ? tr.twoStat : B.setBonus2)) add(b, k as StatKey, v as number);
+    if (n >= 4) for (const [k, v] of Object.entries(tr ? tr.fourStat : B.setBonus4)) add(b, k as StatKey, v as number);
   }
   return b;
 }

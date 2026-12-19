@@ -66,7 +66,14 @@ export interface PetDef {
 export interface MountDef { id: string; name: string; unlock: { stage: number }; art: string }
 export interface TalentDef { id: string; name: string; desc: string; max: number; stat: string; per: number }
 
-export interface HeroState { level: number; star: number; rank: number; shards: number }
+export interface HeroState {
+  level: number; star: number; rank: number; shards: number;
+  /** 雙心法流派: 0 (正宗本源), 1 (心法甲), 2 (心法乙) */
+  stance?: 0 | 1 | 2;
+  /** exact gold / dew actually spent on this hero's current level & rank (for exploit-proof 返本歸元 reset) */
+  investedGold?: number;
+  investedDew?: number;
+}
 export interface GearItem { uid: number; set: string; slot: Slot; tier: number; level: number }
 
 /** 戰術: how the team picks its targets and spends stuns on its own (auto-battle follows it; a manual tap still wins). Added in save v4. */
@@ -147,6 +154,70 @@ export interface GameState {
   peak: PeakState;
   /** 奇遇抉擇 (save v11): event cards with choices during the campaign */
   adventure: AdventureState;
+  /** 諸天盛典 (added after v11; normalize fills defaults): newcomer festival, rotating live-ops events & event shop */
+  events?: EventsState;
+  /** 魔潮無盡 (added after v11; normalize fills defaults): segmented push-your-luck endless wave survival */
+  horde?: HordeState;
+  /** 神算殘局 (added after v11; normalize fills defaults): curated fair tactical puzzle trials */
+  puzzles?: PuzzleState;
+}
+
+// ---------------------------------------------------------------- 諸天盛典 / 魔潮無盡 / 神算殘局
+export interface VaultTile { opened: boolean; reward: string }
+export interface EventsState {
+  /** newcomer 封神之路 claimed milestone ids */
+  newcomerClaimed: string[];
+  /** newcomer SSR selector box claimed */
+  newcomerSsrClaimed: boolean;
+  /** tracked live-ops fun stats (cumulative) */
+  stats: { stanceSwaps: number; ultsCast: number; interrupts: number; puzzlesCleared: number; hordeWaves: number };
+  /** rotating festival cycle number (changes every 7 days) */
+  cycle: number;
+  /** event currency (盛典靈幣) kept within the current cycle */
+  tokens: number;
+  /** 寶庫靈鑰 for 天宮寶庫 flip board */
+  keys: number;
+  /** daily free key claim day */
+  keyDay: number;
+  /** 天宮寶庫 current floor (1+) and 16-tile board state */
+  vaultFloor: number;
+  vaultSeed: number;
+  vaultOpened: number[];
+  vaultDouble: boolean;
+  vaultFoundPortal: boolean;
+  /** 天命星宿 4x4 bingo claimed cells & claimed lines */
+  bingoClaimed: number[];
+  bingoLines: number[];
+  bingoGrand: boolean;
+  /** lifetime totals of the 16 bingo metrics when this festival week began (absent in the first week: lifetime totals count) */
+  bingoBase?: number[];
+  /** 盛典兌換坊 purchase counts per item id in this cycle */
+  shopBought: Record<string, number>;
+}
+
+export interface HordeRun {
+  seed: number;
+  team: (string | null)[];
+  stageEq: number;
+  /** waves cleared so far in this run (each segment = 3 waves) */
+  wavesCleared: number;
+  segment: number;
+  hp: Record<string, number>;
+  perks: string[];
+  pendingPerks: string[] | null;
+  started?: boolean;
+}
+
+export interface HordeState {
+  day: number;
+  used: number;
+  bestWaves: number;
+  totalRuns: number;
+  run: HordeRun | null;
+}
+
+export interface PuzzleState {
+  cleared: string[];
 }
 
 // ---------------------------------------------------------------- 洞天福地

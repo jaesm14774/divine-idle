@@ -1,7 +1,7 @@
 import { goalById, goalProgress } from "./codex";
 import { B } from "./balance";
 import { GEAR, TALENTS, enemyById, heroById, mountById, petById, setById } from "./data";
-import { SAVE_VERSION, createState, dayKey } from "./game";
+import { SAVE_VERSION, createState, dayKey, ensureInvested } from "./game";
 import { enemyStats } from "./formulas";
 import { DEFAULT_FORMATION, formationById, isUnlocked } from "./formation";
 import { FOCUS_POLICIES, type GameState } from "./types";
@@ -10,6 +10,9 @@ import { normalizeRift } from "./modes/rift";
 import { normalizeDomain } from "./modes/domain";
 import { normalizeDuel } from "./modes/duel";
 import { normalizeAdventureShell, normalizePeakShell, normalizeWarShell } from "./modes/v11-state";
+import { normalizeEvents } from "./modes/events";
+import { normalizeHorde } from "./modes/horde";
+import { normalizePuzzles } from "./modes/puzzle";
 
 /** Storage boundary. A future online build swaps this for an HTTP-backed store
  *  that sends the same versioned JSON to a server which re-validates it. */
@@ -107,8 +110,17 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
     if (!heroById.has(id) || !h || typeof h !== "object") continue;
     const r = h as unknown as Record<string, unknown>;
     const rank = Math.min(9, Math.max(0, Math.floor(num(r.rank, 0))));
-    heroes[id] = { level: Math.min(B.rankLevelCap(rank), Math.max(1, Math.floor(num(r.level, 1)))), star: Math.min(5, Math.max(0, Math.floor(num(r.star, 0)))),
-      rank, shards: Math.min(1e9, Math.max(0, Math.floor(num(r.shards, 0)))) };
+    const entry: GameState["heroes"][string] = {
+      level: Math.min(B.rankLevelCap(rank), Math.max(1, Math.floor(num(r.level, 1)))),
+      star: Math.min(5, Math.max(0, Math.floor(num(r.star, 0)))),
+      rank,
+      shards: Math.min(1e9, Math.max(0, Math.floor(num(r.shards, 0)))),
+      stance: r.stance === 1 ? 1 : r.stance === 2 ? 2 : 0,
+    };
+    if (r.investedGold !== undefined) entry.investedGold = Math.min(1e15, Math.max(0, Math.floor(num(r.investedGold, 0))));
+    if (r.investedDew !== undefined) entry.investedDew = Math.min(1e12, Math.max(0, Math.floor(num(r.investedDew, 0))));
+    ensureInvested(entry); // an older save has no record of what each god cost: estimate it once, here
+    heroes[id] = entry;
   }
   s.heroes = heroes;
   const rawTeam = Array.isArray(s.team) ? s.team : [];
@@ -278,6 +290,9 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
   s.war = normalizeWarShell((obj as Record<string, unknown>).war, s.heroes);
   s.peak = normalizePeakShell((obj as Record<string, unknown>).peak, dayKey(now));
   s.adventure = normalizeAdventureShell((obj as Record<string, unknown>).adventure);
+  s.events = normalizeEvents((obj as Record<string, unknown>).events, now, Number(obj.rngState ?? 1) >>> 0);
+  s.horde = normalizeHorde((obj as Record<string, unknown>).horde, now);
+  s.puzzles = normalizePuzzles((obj as Record<string, unknown>).puzzles);
   return s;
 }
 
