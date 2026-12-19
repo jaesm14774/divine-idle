@@ -17,6 +17,7 @@ import { ULT, ultOf, type UltDef } from "./divine";
 import { GAZE_NAME, moveOf } from "./enemy-moves";
 import { adventureBuff } from "./modes/adventure";
 import type { Mods } from "./formation";
+import { activeStanceOf, awakeningTier, heroBuildOf, heroFourSet, type GearSetTrait, type StanceEffect } from "./talents";
 
 /** stun and silence both break a monster's charge */
 export const breaksCharge = (e: { type: string }) => e.type === "stun" || e.type === "silence";
@@ -29,7 +30,7 @@ export interface Unit {
   stats: UnitStats; hp: number; maxHp: number;
   /** ward: the 慈光 ward a support's overhealing makes (one per unit, refreshed rather than stacked) */
   shields: { amt: number; until: number; ward?: true }[];
-  buffs: { stat: StatKey; value: number; until: number }[];
+  buffs: { stat: StatKey; value: number; until: number; tag?: string }[];
   dots: { coef: number; atk: number; start: number; total: number; done: number; src: number; tag?: string }[];
   stunUntil: number; tauntUntil: number;
   opened?: true; // a support has made its first cast (輔佑開場)
@@ -64,6 +65,12 @@ export interface Unit {
   ts?: { next: number; stacks: number; revived?: boolean; enraged?: boolean; decoyUntil: number };
   /** asset folder for the sprite when it is not heroes/enemies (e.g. a hero fighting on the enemy side) */
   heroImg?: string;
+  /** 雙心法流派 / 神格覺醒 / 4件套裝機制 */
+  stance?: StanceEffect;
+  awaken?: 0 | 1 | 2;
+  fourSet?: GearSetTrait["fourKey"] | null;
+  basicCount?: number;
+  critEchoAt?: number;
 }
 
 /** charge / interrupt / mark / domain carry presentation & field information */
@@ -113,6 +120,10 @@ export interface BattleSetup {
   rules?: DuelRules;
   /** the battle rolls from its own seed (a reload replays the same fight instead of rerolling it) */
   seed?: number;
+  /** optional stance overrides (神算殘局 puzzles: 0 = 本源, 1 = 心法甲, 2 = 心法乙) */
+  stances?: Record<string, 0 | 1 | 2>;
+  /** optional awakening tier override (神算殘局 / 論道) */
+  awakenOverride?: 0 | 1 | 2;
 }
 /** symmetric rules of a 論道 topic */
 export interface DuelRules {
@@ -257,6 +268,12 @@ export class Battle {
       const sk = skillById.get(def.active);
       const usk = def.ultimate ? skillById.get(def.ultimate) : undefined;
       const smult = fair ? fair.skillMult : 1 + B.starSkillMult * (state.heroes[id]?.star ?? 0);
+      const stanceIdx = setup?.stances?.[id];
+      const stanceEff = stanceIdx !== undefined
+        ? (stanceIdx === 0 ? undefined : heroBuildOf(id).stances[stanceIdx - 1]?.effect)
+        : activeStanceOf(state, id)?.effect;
+      const awk = setup?.awakenOverride ?? (fair ? 1 : awakeningTier(state.heroes[id]));
+      const fourSet = fair ? null : heroFourSet(state, id);
       this.allies.push({
         uid: this.nextUid++, side: "ally", defId: id, name: def.name, faction: def.faction, slot: slot++, depth: 0, lane: 1,
         stats, hp: stats.hp, maxHp: stats.hp, shields: [], buffs: [], dots: [], stunUntil: 0, tauntUntil: 0, spirit: 0,
@@ -264,6 +281,7 @@ export class Battle {
         skill: sk ? { def: sk, cdUntil: def.role === "support" ? B.supportOpen : (sk.cd ?? 9) * 0.5, mult: smult } : null,
         ultimate: usk ? { def: usk, mult: smult } : null,
         alive: true, arch: "hero", role: def.role,
+        stance: stanceEff, awaken: awk, fourSet, basicCount: 0, critEchoAt: -10,
       });
       const nu = this.allies[this.allies.length - 1] as Unit;
       if (hpMap) nu.hp = Math.max(1, Math.min(nu.maxHp, Math.round(nu.maxHp * (hpMap[id] as number))));
@@ -314,6 +332,7 @@ export class Battle {
     if (sb) this.armBoss(sb);
     if (!this.foeUlt && this.enemies.length && this.enemies.every((e) => e.arch === "hero")) this.foeUlt = { def: ultOf(this.enemies.map((e) => e.faction)), gauge: Math.min(ULT.max, this.rules.ultStart ?? 0), fullAt: (this.rules.ultStart ?? 0) >= ULT.max ? this.t : -1, queued: null, casts: 0 };
     this.focus = null;
+    this.waveStartPerks();
     this.events.push({ t: this.t, kind: "wave", amt: this.wave + 1 });
   }
 
@@ -345,7 +364,7 @@ export class Battle {
   }
 
   private spawnWave(): void {
-    if (this.setup) { this.spawnFromSetup(); if (this.bonus.waveShield) this.waveShield(); return; }
+    if (this.setup) { this.spawnFromSetup(); this.waveStartPerks(); return; }
     this.enemies = [];
     let slot = 0;
     const make = (id: string): Unit => {
@@ -377,6 +396,7 @@ export class Battle {
     const bs = this.affix?.fx.enemyShield;
     if (bs) for (const e of this.enemies) e.shields.push({ amt: Math.floor(e.maxHp * bs), until: this.t + 45 });
     this.focus = null;
+    this.waveStartPerks();
     this.events.push({ t: this.t, kind: "wave", amt: this.wave + 1 });
   }
 
@@ -449,7 +469,10 @@ export class Battle {
     for (const b of u.buffs) if (b.stat === stat && b.until > this.t) v += b.value;
     return v;
   }
-  private atk(u: Unit) { return u.stats.atk * (1 + this.mod(u, "atk_pct") + (u.side === "enemy" ? this.affix?.fx.enemyAtk ?? 0 : 0)); }
+  private atk(u: Unit) {
+    const fury = u.stance === "low_hp_fury" && u.hp / u.maxHp < 0.55 ? 0.2 : 0;
+    return u.stats.atk * (1 + this.mod(u, "atk_pct") + fury + (u.side === "enemy" ? this.affix?.fx.enemyAtk ?? 0 : 0));
+  }
   private def(u: Unit) { return u.stats.def * (1 + this.mod(u, "def_pct")); }
   private spd(u: Unit) { return u.stats.spd * (1 + this.mod(u, "spd_pct") + (this.affix?.fx.spd ?? 0) + (this.rules.spd ?? 0)); }
   private foes(u: Unit) { return (u.side === "ally" ? this.enemies : this.allies).filter((x) => x.alive); }
@@ -576,18 +599,27 @@ export class Battle {
     return (u.brokenUntil ?? 0) > this.t || u.stunUntil > this.t || u.dots.length > 0 || u.buffs.some((b) => b.stat === "def_pct" && b.value < 0 && b.until > this.t);
   }
 
-  private dealDamage(src: Unit, dst: Unit, coef: number, isDot = false, opt: { vsExposed?: number; execute?: { below: number; mult: number }; basic?: boolean; single?: boolean; ultScale?: number } = {}): void {
+  private dealDamage(src: Unit, dst: Unit, coef: number, isDot = false, opt: { vsExposed?: number; execute?: { below: number; mult: number }; basic?: boolean; single?: boolean; ultScale?: number; forceCrit?: boolean; followUp?: boolean } = {}): void {
     if (!dst.alive) return;
     // 飄忽: single-target hits can miss; area skills and burns always land
     if (!isDot && opt.single && dst.trait === "dodge" && this.rng.next() < TN.dodgeChance) { this.mark(dst, "閃避"); return; }
-    const crit = !isDot && this.rng.next() < src.stats.crit + this.mod(src, "crit");
+    const crit = !isDot && (opt.forceCrit || this.rng.next() < src.stats.crit + this.mod(src, "crit"));
     const defMod = this.mod(dst, "def_pct");
     let extra = 1; let label = "";
+    const exposed = this.isExposed(dst);
     if (!isDot) {
       if ((dst.brokenUntil ?? 0) > this.t) { extra *= this.setup?.breakWindow?.mult ?? B.exposedMult; label = "破綻 "; }
-      else if (this.isExposed(dst)) { extra *= B.exposedMult; label = "破綻 "; }
-      if (opt.vsExposed && this.isExposed(dst)) { extra *= 1 + opt.vsExposed; label = "借勢 "; }
+      else if (exposed) { extra *= B.exposedMult; label = "破綻 "; }
+      if (opt.vsExposed && exposed) { extra *= 1 + opt.vsExposed; label = "借勢 "; }
       if (opt.execute && dst.hp / dst.maxHp < opt.execute.below) { extra *= opt.execute.mult; label = "斬殺 "; }
+      // 雙心法 & 九幽四件套裝戰鬥乘區
+      if (src.stance === "exposed_surge" && exposed) {
+        extra *= 1.18;
+        if (!opt.followUp && src.ultimate) src.spirit = Math.min(100, (src.spirit ?? 0) + 6);
+      }
+      if (src.stance === "boss_slayer" && (dst.arch === "boss" || dst.hp / dst.maxHp >= 0.6)) extra *= 1.18;
+      if (src.fourSet === "exposed_dmg" && exposed) extra *= 1.1;
+      if (dst.stance === "taunt_ward" && dst.tauntUntil > this.t) extra *= 0.82;
       extra *= this.traitTaken(dst, !!opt.basic);
       if (this.rules.backTaken && this.isBack(dst)) extra *= 1 + this.rules.backTaken;
       if (opt.single && dst.side === "enemy" && dst.arch !== "hero" && dst.trait !== "guard" && this.isBack(dst) && this.enemies.some((e) => e.alive && !this.isBack(e))) extra *= 1 - TN.coverCut;
@@ -602,12 +634,22 @@ export class Battle {
       advMult: (isDot ? 1 : this.adv(src.faction, dst.faction)) * extra, crit, critDmg: src.stats.critDmg + this.mod(src, "crit_dmg"),
     });
     this.applyHit(src, dst, dmg, crit, isDot, src.side === "ally" ? label : "", isDot, opt.ultScale ?? 1);
-    const refl = dst.stats.reflect + this.mod(dst, "reflect");
+    if (crit && !isDot && src.side === "ally" && src.alive) {
+      if (src.fourSet === "crit_spirit" && src.ultimate) src.spirit = Math.min(100, (src.spirit ?? 0) + 4);
+      if (src.stance === "crit_echo" && this.t >= (src.critEchoAt ?? -10) + 1.0) {
+        src.critEchoAt = this.t;
+        if (src.skill) src.skill.cdUntil = Math.max(this.t, src.skill.cdUntil - 0.6);
+        if (src.ultimate) src.spirit = Math.min(100, (src.spirit ?? 0) + 4);
+      }
+    }
+    const shieldRefl = dst.stance === "shield_bash" && dst.shields.some((s) => s.until > this.t && s.amt > 0) ? 0.15 : 0;
+    const refl = dst.stats.reflect + this.mod(dst, "reflect") + shieldRefl;
     if (!isDot && refl > 0 && dst.alive && src.alive) {
       const back = Math.max(1, Math.floor(dmg * refl));
       this.applyHit(dst, src, back, false, true, "", false); // goes through shields and the kill path; a reflected kill is not a burn kill (屍變 still triggers)
     }
-    const ls = src.stats.lifesteal + this.mod(src, "lifesteal");
+    const furyLs = src.stance === "low_hp_fury" && src.hp / src.maxHp < 0.55 ? 0.1 : 0;
+    const ls = src.stats.lifesteal + this.mod(src, "lifesteal") + furyLs;
     if (ls > 0 && src.alive) this.heal(src, Math.floor(dmg * ls), src);
     // 劇毒: every hit leaves (or refreshes) a short poison, which also counts as 破綻 while it lasts
     if (!isDot && src.trait === "poison" && dst.alive) {
@@ -664,6 +706,12 @@ export class Battle {
     const real = Math.min(dst.maxHp - dst.hp, amt);
     dst.hp += real;
     this.events.push({ t: this.t, kind: "heal", src: src.uid, dst: dst.uid, amt: Math.max(real, 0) });
+    // 心法・甘露迅捷: healing an ally grants +15% SPD for 4s (refreshed, never stacked)
+    if (src.side === "ally" && dst.side === "ally" && src.stance === "heal_haste" && amt > 0) {
+      const old = dst.buffs.find((b) => b.tag === "heal_haste" && b.until > this.t);
+      if (old) old.until = this.t + 4;
+      else dst.buffs.push({ stat: "spd_pct", value: 0.15, until: this.t + 4, tag: "heal_haste" });
+    }
     // 慈光: a support god's overhealing on an ally becomes a ward (one per god: topped up to a cap and refreshed, never stacked)
     if (src.side === "ally" && dst.side === "ally" && src.role === "support" && amt > real) {
       const cap = Math.floor(dst.maxHp * B.overhealWardCap);
@@ -701,6 +749,11 @@ export class Battle {
     this.events.push(dev);
     this.charge(u.side === "enemy" ? "ally" : "enemy", ULT.perKill);
     if (u.side === "enemy" && this.bonus.killHeal) for (const a of this.allies) if (a.alive) this.heal(a, Math.floor(a.maxHp * this.bonus.killHeal), a);
+    if (u.side === "enemy" && by && by.alive && by.side === "ally" && by.stance === "kill_frenzy") {
+      this.heal(by, Math.floor(by.maxHp * 0.15), by);
+      if (by.skill) by.skill.cdUntil = Math.max(this.t, by.skill.cdUntil - 2.5);
+      this.mark(by, "心法・斬殺再動");
+    }
     if (u.side === "enemy") {
       if (!u.summoned) { this.kills++; this.pendingKills.push({ uid: u.uid, boss: u.arch === "boss", defId: u.defId }); }
       if (u.arch === "boss") this.bossKilled = true;
@@ -819,9 +872,16 @@ export class Battle {
             if (t.skill) t.skill.cdUntil = this.t + (t.skill.def.cd ?? 9) * 0.5;
             this.events.push({ t: this.t, kind: "interrupt", dst: t.uid, text: this.openBreak(t) });
           }
+          if (caster.stance === "interrupt_punish") {
+            t.buffs.push({ stat: "def_pct", value: -0.2, until: this.t + 5 });
+            this.charge(caster.side, 5);
+          }
           break;
         }
-        case "taunt": t.tauntUntil = this.t + e.dur; break;
+        case "taunt":
+          t.tauntUntil = this.t + e.dur;
+          if (caster.stance === "taunt_ward" && caster === t) this.heal(caster, Math.floor(caster.maxHp * 0.1), caster);
+          break;
         case "buff": t.buffs.push({ stat: e.stat, value: e.value, until: this.t + e.dur }); break;
         case "debuff": t.buffs.push({ stat: e.stat, value: e.value, until: this.t + e.dur }); break;
         case "detonate": {
@@ -853,6 +913,10 @@ export class Battle {
             this.events.push({ t: this.t, kind: "interrupt", dst: t.uid, text: this.openBreak(t) });
           }
           if (t.skill) t.skill.cdUntil = Math.max(t.skill.cdUntil, this.t) + e.dur * 0.7;
+          if (caster.stance === "interrupt_punish") {
+            t.buffs.push({ stat: "def_pct", value: -0.2, until: this.t + 5 });
+            this.charge(caster.side, 5);
+          }
           this.mark(t, `沉默 ${e.dur}秒`);
           break;
         case "revive": {
@@ -954,12 +1018,67 @@ export class Battle {
       sk.cdUntil = this.t + (sk.def.cd ?? 9) * (1 - this.fxOf(u).cdr);
       this.events.push({ t: this.t, kind: "cast", src: u.uid, text: castDef.name, icon: castDef.id, amt: useUlt ? 2 : 1 });
       const cache = new Map<Target, Unit[]>();
+      const preBurnUids = u.side === "ally" && u.stance === "burn_splash" ? new Set(this.enemies.filter((e) => e.alive && e.dots.length > 0).map((e) => e.uid)) : null;
       this.hitCause = u.side === "enemy" ? castDef.name : null;
       for (const e of castDef.effects ?? []) this.applyEffect(u, e, castMult, cache);
       this.hitCause = null;
-      if (u.side === "ally" && this.bonus.skillBurn && castDef.effects?.some((e) => e.type === "damage")) {
-        const hit = [...cache.entries()].filter(([k]) => k.startsWith("enemy")).flatMap(([, v]) => v);
-        for (const t of new Set(hit)) if (t.alive) t.dots.push({ coef: this.bonus.skillBurn, atk: this.atk(u), start: this.t, total: 4, done: 0, src: u.uid });
+      if (u.side === "ally") {
+        const enemyHits = [...new Set([...cache.entries()].filter(([k]) => k.startsWith("enemy")).flatMap(([, v]) => v))];
+        if (this.bonus.skillBurn && castDef.effects?.some((e) => e.type === "damage")) {
+          for (const t of enemyHits) if (t.alive) t.dots.push({ coef: this.bonus.skillBurn, atk: this.atk(u), start: this.t, total: 4, done: 0, src: u.uid });
+        }
+        // 雙心法: 聚氣傳功
+        if (u.stance === "spirit_battery") {
+          const mates = this.allies.filter((a) => a.alive && a.ultimate).sort((a, b) => (a.spirit ?? 0) - (b.spirit ?? 0)).slice(0, 2);
+          for (const m of mates) m.spirit = Math.min(100, (m.spirit ?? 0) + 12);
+          if (mates.length) this.mark(u, "心法・聚氣傳功");
+        }
+        // 雙心法: 業火蔓延
+        if (u.stance === "burn_splash" && preBurnUids && enemyHits.some((t) => preBurnUids.has(t.uid) || t.dots.length > 0)) {
+          const hitSet = new Set(enemyHits.map((t) => t.uid));
+          const spreadTo = this.enemies.filter((e) => e.alive && !hitSet.has(e.uid)).sort((a, b) => b.hp - a.hp)[0]
+            ?? this.enemies.filter((e) => e.alive).sort((a, b) => b.hp - a.hp)[0];
+          if (spreadTo) {
+            spreadTo.dots.push({ coef: 0.3 * this.fxOf(u).dot, atk: this.atk(u), start: this.t, total: 4, done: 0, src: u.uid });
+            this.mark(spreadTo, "心法・業火蔓延");
+          }
+        }
+        // 一覺・神格初開 (1★+ 且啟用心法甲／乙時生效)
+        const awkActive = !!u.stance;
+        if (awkActive && (u.awaken ?? 0) >= 1) {
+          if (u.role === "striker") {
+            const expTgt = enemyHits.find((t) => t.alive && this.isExposed(t));
+            if (expTgt) {
+              this.dealDamage(u, expTgt, 0.3, false, { single: true, followUp: true });
+              this.mark(u, "神格追擊");
+            }
+          } else if (u.role === "guard") {
+            const backAlly = this.weakest(this.allies.filter((a) => a.alive && a !== u && this.isBack(a))) ?? this.weakest(this.allies.filter((a) => a.alive && a !== u));
+            if (backAlly) {
+              const amt = Math.floor(u.maxHp * 0.08 * this.fxOf(u).shield);
+              backAlly.shields.push({ amt, until: this.t + 5 });
+              this.events.push({ t: this.t, kind: "shield", src: u.uid, dst: backAlly.uid, amt });
+            }
+          } else if (u.role === "support") {
+            for (const a of this.allies) if (a.alive && a !== u && a.skill && a.skill.cdUntil > this.t) a.skill.cdUntil = Math.max(this.t, a.skill.cdUntil - 0.8);
+          } else if (u.role === "controller") {
+            for (const t of enemyHits) if (t.alive) t.buffs.push({ stat: "def_pct", value: -0.1, until: this.t + 4 });
+          }
+        }
+        // 二覺・真神覺醒 (3★+ 且啟用心法甲／乙時生效，團隊增傷不疊加)
+        if (awkActive && useUlt && (u.awaken ?? 0) >= 2) {
+          u.spirit = Math.min(100, (u.spirit ?? 0) + 15);
+          for (const a of this.allies) {
+            if (!a.alive) continue;
+            const prev = a.buffs.find((b) => b.tag === "awaken_aura" && b.until > this.t);
+            if (prev) prev.until = this.t + 4;
+            else a.buffs.push({ stat: "dmg_pct", value: 0.08, until: this.t + 4, tag: "awaken_aura" });
+          }
+          if (this.activeDomain && this.activeDomain.side === "ally" && castDef.effects?.some((e) => e.type === "domain")) {
+            this.activeDomain.until += 2;
+          }
+          this.mark(u, "真神覺醒・餘韻");
+        }
       }
       if (u.afterCast) u.afterCast();
     } else {
@@ -968,6 +1087,13 @@ export class Battle {
         if (u.ultimate) u.spirit = Math.min(100, (u.spirit ?? 0) + 2);
         this.events.push({ t: this.t, kind: "cast", src: u.uid, text: "" });
         this.dealDamage(u, tgt, 1.0, false, { basic: true, single: true });
+        if (u.side === "ally" && u.stance === "tri_strike" && u.alive) {
+          u.basicCount = (u.basicCount ?? 0) + 1;
+          if (u.basicCount % 3 === 0 && tgt.alive) {
+            this.dealDamage(u, tgt, 0.65, false, { vsExposed: 0.3, single: true, forceCrit: true, followUp: true });
+            this.mark(u, "心法・三連追擊");
+          }
+        }
         // 站位: a brute's heavy swing carries through to whoever stands right behind its target in the same lane
         if (LANES.on && LANES.pierce > 0 && u.side === "enemy" && u.arch === "brute") {
           const b = this.behind(tgt, this.foes(u));
@@ -1059,6 +1185,25 @@ export class Battle {
 
   /** 論道 only: on odd ticks the rival side resolves first, so neither side owns the tie-break */
   private flip(): boolean { return this.even && Math.round(this.t * 10) % 2 === 1; }
+
+  /** Wave-start shields from Rift blessings, 心法・開盾反傷, and 菩提 4pc set */
+  private waveStartPerks(): void {
+    if (this.bonus.waveShield) this.waveShield();
+    for (const a of this.allies) {
+      if (!a.alive) continue;
+      if (a.stance === "shield_bash") {
+        const dst = this.isBack(a) ? (this.frontOf(this.allies.filter((x) => x.alive)) ?? a) : a;
+        const amt = Math.floor(a.maxHp * 0.14 * this.fxOf(a).shield);
+        dst.shields.push({ amt, until: this.t + 6 });
+        this.events.push({ t: this.t, kind: "shield", src: a.uid, dst: dst.uid, amt });
+      }
+      if (a.fourSet === "wave_shield") {
+        const amt = Math.floor(a.maxHp * 0.08 * this.fxOf(a).shield);
+        a.shields.push({ amt, until: this.t + 8 });
+        this.events.push({ t: this.t, kind: "shield", src: a.uid, dst: a.uid, amt });
+      }
+    }
+  }
 
   private waveShield(): void {
     for (const a of this.allies) if (a.alive) {

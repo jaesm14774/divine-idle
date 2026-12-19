@@ -246,7 +246,7 @@ export function createEnergyMaterial(
       uColorB: { value: new THREE.Color(colorB) },
       uSpeed: { value: opts.speed ?? 2.8 },
       uScale: { value: opts.noiseScale ?? 4.5 },
-      uIntensity: { value: opts.intensity ?? 1.15 },
+      uIntensity: { value: opts.intensity ?? 0.92 },
       uRadial: { value: opts.radialFade ? 1.0 : 0.0 },
     },
     vertexShader: `
@@ -1149,7 +1149,7 @@ export class Vfx3D {
         });
         renderer.setClearColor(0x000000, 1);
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 0.92;
+        renderer.toneMappingExposure = 0.84;
 
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(40, this.cw / this.ch, 0.1, 120);
@@ -1160,9 +1160,9 @@ export class Vfx3D {
         const renderPass = new RenderPass(scene, camera);
         const bloomPass = new UnrealBloomPass(
           new THREE.Vector2(Math.max(16, pixelW), Math.max(16, pixelH)),
-          0.42, // strength: crisp celestial glow without white-out on bright 2.5D stages
-          0.34, // radius: tight sharp halo preserving rune & blade detail
-          0.46, // threshold: only hot energy cores bloom
+          0.26, // strength: crisp faction glow without blinding white-out on bright 2.5D stages
+          0.25, // radius: tight halo preserving metallic artifact & rune detail
+          0.64, // threshold: only the hottest energy cores bloom
         );
         composer.addPass(renderPass);
         composer.addPass(bloomPass);
@@ -1401,7 +1401,7 @@ export class Vfx3D {
     const rTop = radius * (opts.taperTop ?? 1.25);
     const geo = new THREE.CylinderGeometry(rTop, radius, height, 24, 1, true);
     geo.translate(0, height * 0.5, 0);
-    const mat = createEnergyMaterial(colorA, colorB, { speed: 3.8, noiseScale: 4.0, intensity: 1.15, radialFade: true });
+    const mat = createEnergyMaterial(colorA, colorB, { speed: 3.8, noiseScale: 4.0, intensity: 0.68, radialFade: true });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.copy(origin);
     const spin = opts.spin ?? 2.8;
@@ -1412,7 +1412,7 @@ export class Vfx3D {
       const sx = 0.4 + 0.6 * (1 - Math.pow(1 - intro, 3));
       mesh.scale.set(sx * (1 + k * 0.25), 0.25 + 0.75 * intro, sx * (1 + k * 0.25));
       mesh.rotation.y = s * spin;
-      mat.uniforms.uOpacity!.value = intro * outro;
+      mat.uniforms.uOpacity!.value = intro * outro * 0.65;
     }, opts.delay ?? 0);
   }
 

@@ -27,9 +27,17 @@ import { ULTS, ultOf } from "../core/divine";
 import { art } from "./art";
 import { hasDailyClaim } from "./panel-badges";
 import { subUnlocked } from "../core/unlocks";
+import {
+  HORDE, HORDE_PERKS, cashOutHorde, ensureHorde, hordeEntriesLeft, hordePerkById, hordeRewardFor,
+  hordeUnlocked, pickHordePerk, prepareHordeSegment, startHorde,
+} from "../core/modes/horde";
+import { PUZZLES, PUZZLE_UNLOCK, ensurePuzzles, preparePuzzle, puzzleById, puzzleUnlocked } from "../core/modes/puzzle";
+import { FORMATIONS } from "../core/formation";
+import { heroBuildOf } from "../core/talents";
+import type { FocusPolicy } from "../core/types";
 
-export type Sub = "rift" | "tower" | "dungeon" | "arena" | "boss" | "weekly" | "daily";
-const SUBS: [Sub, string][] = [["rift", "秘境"], ["tower", "試煉之塔"], ["dungeon", "副本"], ["arena", "競技場"], ["boss", "世界王"], ["weekly", "周天"], ["daily", "每日"]];
+export type Sub = "rift" | "horde" | "puzzle" | "tower" | "dungeon" | "arena" | "boss" | "weekly" | "daily";
+const SUBS: [Sub, string][] = [["rift", "秘境"], ["horde", "魔潮"], ["puzzle", "殘局"], ["tower", "試煉之塔"], ["dungeon", "副本"], ["arena", "競技場"], ["boss", "世界王"], ["weekly", "周天"], ["daily", "每日"]];
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (n: number) => (n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "K" : String(Math.floor(n)));
 const rewardText = (r: { gold?: number; dew?: number; ticket?: number; gear?: number }) =>
@@ -42,15 +50,18 @@ function themeBox(t: Theme, stageEq: number): string {
     <div class="trl">${traits.map((x) => `<div><b>${esc(x.name)}</b>　${esc(x.desc)}<i>破解：${esc(x.counter)}</i></div>`).join("")}</div></div>`;
 }
 
-export interface PanelState { sub: Sub; dgSel: Record<string, number>; towerSel: number }
+export interface PanelState {
+  sub: Sub; dgSel: Record<string, number>; towerSel: number;
+  pzId?: string; pzTeam?: string[]; pzForm?: string; pzFocus?: FocusPolicy; pzStances?: Record<string, 0 | 1 | 2>;
+}
 
 export function renderChallenge(se: Session, now: number, ps: PanelState): string {
   const live = se.challenge ? `<div class="card inch"><h3>挑戰進行中</h3><div class="meta">${esc(se.challenge.title)}　正在左側戰場進行；你可以繼續操作其他分頁，結束後會有結算視窗，可直接「再戰／下一層」。</div><div class="bar"><button class="danger small" data-act="giveup">放棄挑戰</button></div></div>` : "";
   // modes show up as the player reaches them; a page that is not open yet falls back to the first one that is
-  const open = (k: Sub) => k === "rift" ? subUnlocked(se.state, "rift") : k === "boss" ? wbUnlocked(se.state) : k === "weekly" ? weeklyUnlocked(se.state) : true;
+  const open = (k: Sub) => k === "rift" ? subUnlocked(se.state, "rift") : k === "horde" ? hordeUnlocked(se.state) : k === "puzzle" ? puzzleUnlocked(se.state) : k === "boss" ? wbUnlocked(se.state) : k === "weekly" ? weeklyUnlocked(se.state) : true;
   if (!open(ps.sub)) ps.sub = SUBS.find(([k]) => open(k))![0];
-  const pills =`<div class="pills">${SUBS.filter(([k]) => open(k)).map(([k, n]) => `<button class="pill ${ps.sub === k ? "on" : ""}" data-act="chsub" data-id="${k}">${n}${(k === "daily" && hasDailyClaim(se)) || (k === "boss" && wbReady(se.state, now).length) || (k === "weekly" && weeklyReady(se.state, now).length) ? " <i class=\"dot\"></i>" : ""}</button>`).join("")}</div>`;
-  const body = ps.sub === "rift" ? rift(se, now) : ps.sub === "tower" ? tower(se, ps) : ps.sub === "dungeon" ? dungeons(se, ps) : ps.sub === "arena" ? arena(se) : ps.sub === "boss" ? worldBoss(se, now) : ps.sub === "weekly" ? weekly(se, now) : daily(se, now);
+  const pills = `<div class="pills">${SUBS.filter(([k]) => open(k)).map(([k, n]) => `<button class="pill ${ps.sub === k ? "on" : ""}" data-act="chsub" data-id="${k}">${n}${(k === "daily" && hasDailyClaim(se)) || (k === "boss" && wbReady(se.state, now).length) || (k === "weekly" && weeklyReady(se.state, now).length) ? " <i class=\"dot\"></i>" : ""}</button>`).join("")}</div>`;
+  const body = ps.sub === "rift" ? rift(se, now) : ps.sub === "horde" ? horde(se, now) : ps.sub === "puzzle" ? puzzle(se, ps) : ps.sub === "tower" ? tower(se, ps) : ps.sub === "dungeon" ? dungeons(se, ps) : ps.sub === "arena" ? arena(se) : ps.sub === "boss" ? worldBoss(se, now) : ps.sub === "weekly" ? weekly(se, now) : daily(se, now);
   return live + pills + body;
 }
 
@@ -290,6 +301,115 @@ function weekly(se: Session, now: number): string {
     <div class="card"><h3>過去幾週</h3>${hist}</div>`;
 }
 
+// ---------------------------------------------------------------- 魔潮無盡 (Push-your-luck endless wave survival)
+function horde(se: Session, now: number): string {
+  const s = se.state;
+  const hs = ensureHorde(s, now);
+  const run = hs.run;
+  if (!run) {
+    const left = hordeEntriesLeft(s, now);
+    const sample = hordeRewardFor(s, 6, Math.max(HORDE.unlock, Math.round(s.maxCleared * 0.85)), false);
+    return `<div class="card riftintro" style="padding:0;overflow:hidden">
+      <div class="mode-hero" style="background-image:url('${art("bg", "c5")}')"><span>無盡生存・見好就收還是搏翻倍？</span><h3>🔥 魔潮無盡</h3></div>
+      <div style="padding:10px 12px 12px">
+        <div class="meta">每 3 波為 1 節（第 3 波為章節魔王），血量跨節延續！每突破一節可 <b>三選一魔潮戰術印記</b>，並自由抉擇：<b>見好就收</b> 帶走 100% 戰利品，或 <b>深入下一節</b> 搏取遞增倍率獎勵（戰敗仍保底帶回 60%）！</div>
+        <div class="meta" style="margin-top:4px">歷史最高突破：<b>${hs.bestWaves}</b> 波・突破 6 波參考獎勵：靈石 ${fmt(sample.gold)}、仙露 ${fmt(sample.dew)}、盛典靈幣 ${sample.tokens}、寶庫靈鑰 ${sample.keys}</div>
+        <div class="bar"><button class="primary grow" data-act="hordestart" ${left > 0 && !se.challenge ? "" : "disabled"}>開啟魔潮戰役（今日剩 ${left}/${HORDE.daily} 次）</button></div>
+      </div></div>
+      <div class="card"><h3>魔潮戰術印記一覽（${HORDE_PERKS.length}）</h3><details><summary class="meta">展開全部可選印記</summary><div class="blinfo">${HORDE_PERKS.map((p) => `<div class="blrow r-${p.rarity}"><b>${esc(p.name)}</b><span>${esc(p.desc)}</span></div>`).join("")}</div></details></div>`;
+  }
+  const hp = run.team.filter((x): x is string => !!x).map((id) => {
+    const v = run.hp[id] ?? 0; const d = heroById.get(id)!;
+    return `<div class="rh ${v <= 0 ? "dead" : ""}"><img src="${art("heroes", id)}" alt=""><i><u style="width:${Math.round(v * 100)}%"></u></i><small>${v <= 0 ? "陣亡" : Math.round(v * 100) + "%"}</small><span title="${esc(d.name)}">${esc(shortName(d.name))}</span></div>`;
+  }).join("");
+  const curRw = hordeRewardFor(s, run.wavesCleared, run.stageEq, false);
+  const perksHtml = run.perks.length
+    ? run.perks.map((id) => { const p = hordePerkById.get(id); return p ? `<span class="bl r-${p.rarity}" title="${esc(p.desc)}">${esc(p.name)}</span>` : ""; }).join("")
+    : `<span class="meta">尚未選擇印記（突破第 1 節後三選一）</span>`;
+  let actionBox = "";
+  if (run.pendingPerks) {
+    actionBox = `<div class="card rpend"><h3>⚡ 突破成功！選擇 1 項魔潮戰術印記</h3>
+      <div class="blgrid">${run.pendingPerks.map((id) => {
+        const p = hordePerkById.get(id)!;
+        return `<button class="blcard r-${p.rarity}" data-act="hordeperk" data-id="${p.id}"><small>${p.rarity === "epic" ? "史詩" : p.rarity === "rare" ? "稀有" : "普通"}</small><b>${esc(p.name)}</b><span>${esc(p.desc)}</span></button>`;
+      }).join("")}</div></div>`;
+  } else {
+    actionBox = `<div class="card rpend">
+      <h3>⚔ 第 ${run.segment} 節（第 ${(run.segment - 1) * 3 + 1}–${run.segment * 3} 波・難度 ×${(HORDE.baseScale + (run.segment - 1) * HORDE.segStep).toFixed(2)}）</h3>
+      <div class="meta">目前累計戰利品：${run.wavesCleared > 0 ? `靈石 ${fmt(curRw.gold)}、仙露 ${fmt(curRw.dew)}${curRw.ticket ? `、天命符 ${curRw.ticket}` : ""}、🏮靈幣 ${curRw.tokens}、🗝靈鑰 ${curRw.keys}` : "尚未突破波次"}</div>
+      <div class="bar">
+        <button class="primary grow" data-act="hordefight" ${se.challenge ? "disabled" : ""}>${se.challenge ? "戰鬥進行中…" : `迎戰第 ${run.segment} 節`}</button>
+        ${run.wavesCleared > 0 ? `<button class="gold" data-act="hordecash" ${se.challenge ? "disabled" : ""}>💰 見好就收（領 100%）</button>` : `<button class="small danger" data-act="hordecash" ${se.challenge ? "disabled" : ""}>撤退</button>`}
+      </div>
+    </div>`;
+  }
+  return `<div class="card"><h3>🔥 魔潮無盡・已突破 ${run.wavesCleared} 波</h3>
+    <div class="rteam">${hp}</div>
+    <div class="blbar">${perksHtml}</div></div>` + actionBox;
+}
+
+// ---------------------------------------------------------------- 神算殘局 (Curated Fair Tactical Puzzles)
+const FOCUS_NAME: Record<FocusPolicy, string> = { front: "前排優先", back: "後排優先", weak: "殘血優先", threat: "威脅優先" };
+function puzzle(se: Session, ps: PanelState): string {
+  const s = se.state;
+  const pzState = ensurePuzzles(s);
+  const cur = puzzleById.get(ps.pzId ?? "") ?? PUZZLES[0]!;
+  if (ps.pzId !== cur.id) {
+    ps.pzId = cur.id;
+    ps.pzTeam = [...cur.defaultTeam];
+    ps.pzForm = "free";
+    ps.pzFocus = "front";
+    ps.pzStances = {};
+  }
+  const selTeam = ps.pzTeam ?? [...cur.defaultTeam];
+  const selForm = ps.pzForm ?? "free";
+  const selFocus = ps.pzFocus ?? "front";
+  const selStances = ps.pzStances ?? {};
+
+  const nav = `<div class="pz-nav">${PUZZLES.map((p, idx) => {
+    const ok = pzState.cleared.includes(p.id);
+    return `<button class="small ${p.id === cur.id ? "primary" : ""} ${ok ? "done" : ""}" data-act="pzsel" data-id="${p.id}">${ok ? "✔ " : ""}${idx + 1}. ${esc(p.tag)}</button>`;
+  }).join("")}</div>`;
+
+  const poolHtml = cur.pool.map((id) => {
+    const d = heroById.get(id)!;
+    const on = selTeam.includes(id);
+    const stIdx = selStances[id] ?? 0;
+    const build = heroBuildOf(id);
+    const stName = stIdx === 0 ? "本源" : build.stances[stIdx - 1]!.name;
+    return `<div class="pz-hero ${on ? "on" : ""}">
+      <button class="pz-pick" data-act="pztoggle" data-id="${id}">
+        <img src="${art("heroes", id)}" alt="${esc(d.name)}">
+        <b>${esc(shortName(d.name, 5))}</b>
+        <small>${on ? "✔ 上陣" : "點擊上陣"}</small>
+      </button>
+      ${on ? `<button class="pz-stance" data-act="pzstance" data-id="${id}" title="點擊切換心法流派">心法：${esc(stName)}</button>` : ""}
+    </div>`;
+  }).join("");
+
+  const forms = FORMATIONS.map((f) => `<button class="small ${selForm === f.id ? "primary" : ""}" data-act="pzform" data-id="${f.id}">${esc(f.name)}</button>`).join("");
+  const foci = (["front", "back", "weak", "threat"] as FocusPolicy[]).map((f) => `<button class="small ${selFocus === f ? "primary" : ""}" data-act="pzfocus" data-id="${f}">${FOCUS_NAME[f]}</button>`).join("");
+  const cleared = pzState.cleared.includes(cur.id);
+
+  return `<div class="card">
+    <h3>♟ 神算殘局（已破 ${pzState.cleared.length}/${PUZZLES.length} 局）</h3>
+    <div class="meta">公平數值純策略挑戰（統一 Lv50 / 2★ / 一覺）！自由挑選指定神明、陣法、集火與心法，無限重試不花體力！</div>
+    ${nav}
+  </div>
+  <div class="card">
+    <div class="fest-top"><h3>${esc(cur.name)}</h3><span class="meta">${cleared ? "✔ 已首破" : `首破：天命符 +${cur.reward.ticket}・仙玉 +${cur.reward.jade}・🏮${cur.reward.tokens}`}</span></div>
+    <div class="meta" style="margin:4px 0 8px">${esc(cur.desc)}</div>
+    <div class="meta"><b>1. 挑選上陣神明（${selTeam.length}/${cur.maxTeam} 位，點下方可切換心法）：</b></div>
+    <div class="pz-grid">${poolHtml}</div>
+    <div class="meta" style="margin-top:8px"><b>2. 選擇陣法：</b></div>
+    <div class="bar" style="flex-wrap:wrap">${forms}</div>
+    <div class="meta" style="margin-top:8px"><b>3. 選擇集火目標：</b></div>
+    <div class="bar" style="flex-wrap:wrap">${foci}</div>
+    <details style="margin-top:8px"><summary class="meta">💡 展開策士錦囊（破陣提示）</summary><div class="puzzle" style="margin-top:4px"><div class="tip">${esc(cur.hint)}</div></div></details>
+    <div class="bar" style="margin-top:10px"><button class="primary grow" data-act="pzgo" data-id="${cur.id}" ${se.challenge || selTeam.length === 0 ? "disabled" : ""}>${se.challenge ? "戰鬥進行中…" : "⚔ 開始破陣"}</button></div>
+  </div>`;
+}
+
 export interface ActCtx {
   se: Session; now: number; ps: PanelState;
   toast: (m: string) => void;
@@ -309,6 +429,37 @@ export function challengeAct(act: string, id: string, c: ActCtx): boolean {
   };
   switch (act) {
     case "chsub": c.ps.sub = id as Sub; c.rerender(); return true;
+    case "hordestart": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = startHorde(s, c.now, c.se.rng); if (!r.ok) c.toast(r.msg); c.se.save(); c.rerender(); return true; }
+    case "hordefight": if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } start(prepareHordeSegment(s, c.now)); c.rerender(); return true;
+    case "hordeperk": { const r = pickHordePerk(s, c.now, id); c.toast(r.ok ? r.value : r.msg); c.se.save(); c.rerender(); return true; }
+    case "hordecash": { if (c.se.challenge) { c.toast("戰鬥中不能撤退"); return true; } const r = cashOutHorde(s, c.now); if (!r.ok) c.toast(r.msg); else c.result("魔潮無盡・結算", r.value); c.se.save(); c.rerender(); return true; }
+    case "pzsel": {
+      const p = puzzleById.get(id);
+      if (p) { c.ps.pzId = p.id; c.ps.pzTeam = [...p.defaultTeam]; c.ps.pzForm = "free"; c.ps.pzFocus = "front"; c.ps.pzStances = {}; }
+      c.rerender(); return true;
+    }
+    case "pztoggle": {
+      const p = puzzleById.get(c.ps.pzId ?? "") ?? PUZZLES[0]!;
+      const t = [...(c.ps.pzTeam ?? p.defaultTeam)];
+      const idx = t.indexOf(id);
+      if (idx >= 0) t.splice(idx, 1);
+      else if (t.length < p.maxTeam) t.push(id);
+      else c.toast(`本關最多上陣 ${p.maxTeam} 位神明，請先點掉一位`);
+      c.ps.pzTeam = t; c.rerender(); return true;
+    }
+    case "pzstance": {
+      const st = { ...(c.ps.pzStances ?? {}) };
+      st[id] = (((st[id] ?? 0) + 1) % 3) as 0 | 1 | 2;
+      c.ps.pzStances = st; c.rerender(); return true;
+    }
+    case "pzform": c.ps.pzForm = id; c.rerender(); return true;
+    case "pzfocus": c.ps.pzFocus = id as FocusPolicy; c.rerender(); return true;
+    case "pzgo": {
+      if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; }
+      const p = puzzleById.get(id) ?? PUZZLES[0]!;
+      start(preparePuzzle(s, p.id, { team: c.ps.pzTeam ?? p.defaultTeam, formation: c.ps.pzForm, focus: c.ps.pzFocus, stances: c.ps.pzStances }));
+      return true;
+    }
     case "riftstart": { if (c.se.challenge) { c.toast("已有挑戰進行中"); return true; } const r = startRun(s, c.now, c.se.rng); if (!r.ok) c.toast(r.msg); c.se.save(); c.rerender(); return true; }
     case "riftextra": { const r = buyExtra(s, "rift", c.now); c.toast(r.ok ? `已加購秘境次數（${r.value}）` : r.msg); c.se.save(); c.rerender(); return true; }
     case "riftgo": { const r = enter(s, Number(id)); if (!r.ok) c.toast(r.msg); c.se.save(); c.rerender(); return true; }

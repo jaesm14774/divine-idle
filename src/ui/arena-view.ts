@@ -222,7 +222,7 @@ export class ArenaView {
     ypx = Math.max(0.07 * rh, Math.min(ypx, limit - unitH));
     // neighbouring lanes zig-zag sideways so one unit never covers the next one's name and health bar
     const rw = this.rw || 800;
-    const dx = boss || !zig ? 0 : (rank % 2 ? 1 : -1) * ((0.4 * 94 * k) / rw) * 100;
+    const dx = boss || !zig ? 0 : (rank % 2 ? 1 : -1) * ((0.52 * 94 * k) / rw) * 100;
     const halfW = ((boss ? 84 : 48) * k / rw) * 100; // keep the whole sprite on screen
     const xs = Math.min(45, Math.max(halfW + 1.2, x + dx));
     return { x: side === "ally" ? xs : 100 - xs, y: (ypx / rh) * 100 };
@@ -243,7 +243,7 @@ export class ArenaView {
       // columns (front / middle / back) never slide into each other
       const side = (n: HTMLElement) => (n.dataset.side === "ally" ? "ally" : "enemy");
       const ys = a.map((n) => this.unitPos(side(n), Number(n.dataset.depth), Number(n.dataset.lane), n.classList.contains("boss"), 0, false).y);
-      const rh = this.rh || 600, unitPct = ((136 * (this.uk || 1)) / rh) * 100; // a whole sprite: the next lane's head must not cover this one's name plate
+      const rh = this.rh || 600, unitPct = ((156 * (this.uk || 1)) / rh) * 100; // sprite + trait badge height so labels never collide
       const crowded = ys.some((y, i) => i > 0 && y - (ys[i - 1] as number) < unitPct);
       a.forEach((n, rank) => {
         const pos = this.unitPos(side(n), Number(n.dataset.depth), Number(n.dataset.lane), n.classList.contains("boss"), rank, crowded);
@@ -515,8 +515,8 @@ export class ArenaView {
   private ringTimer = 0;
   private curBattle: Battle | null = null;
   /** the shrinking circle meets the gold target at RING_HIT ms (scale 2.4 -> 0.4 over RING_MS, target at scale 1) */
-  private static readonly RING_MS = 1300;
-  private static readonly RING_HIT = 1300 * 0.7;
+  private static readonly RING_MS = 1650;
+  private static readonly RING_HIT = 1650 * 0.7;
 
   private syncUlt(b: Battle): void {
     this.curBattle = b;
@@ -556,8 +556,8 @@ export class ArenaView {
     let q: number = ULT.quality.auto; let label = "神通發動";
     if (tapAt != null) {
       const d = Math.abs(tapAt - this.ringAt - ArenaView.RING_HIT);
-      if (d <= 90) { q = ULT.quality.perfect; label = "完美！×1.5"; }
-      else if (d <= 210) { q = ULT.quality.good; label = "良好 ×1.2"; }
+      if (d <= 145) { q = ULT.quality.perfect; label = "完美！×1.5"; }
+      else if (d <= 310) { q = ULT.quality.good; label = "良好 ×1.2"; }
       else { q = ULT.quality.miss; label = "失準 ×0.85"; }
     }
     const r = this.host.querySelector("#ultring") as HTMLElement;
