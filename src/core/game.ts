@@ -66,9 +66,21 @@ export function createState(seed: number, now: number): GameState {
 // ---------------- heroes ----------------
 export function levelCap(h: HeroState): number { return B.rankLevelCap(h.rank); }
 
+/** 返本歸元 bookkeeping for a hero saved before it existed (or built without the fields): seed what it already spent with a
+ *  conservative estimate (80% of the nominal 靈石, no 仙露) so the first level-up after loading cannot leave only that one level on record */
+export function ensureInvested(h: HeroState): void {
+  if (h.investedGold === undefined) {
+    let nominal = 0;
+    for (let lv = 1; lv < h.level; lv++) nominal += B.levelCost(lv);
+    h.investedGold = Math.floor(nominal * 0.8);
+  }
+  if (h.investedDew === undefined) h.investedDew = 0;
+}
+
 export function levelUpHero(s: GameState, id: string, times = 1): Result<number> {
   const h = s.heroes[id];
   if (!h) return fail("尚未獲得此神明");
+  ensureInvested(h);
   let n = 0;
   for (let i = 0; i < times; i++) {
     if (h.level >= levelCap(h)) break;
@@ -88,6 +100,7 @@ export function rankUpHero(s: GameState, id: string): Result<number> {
   if (h.level < levelCap(h)) return fail("需先升至等級上限");
   const cost = B.rankCostDew(h.rank);
   if (s.dew < cost) return fail("仙露不足");
+  ensureInvested(h);
   s.dew -= cost; h.rank++; h.investedDew = (h.investedDew ?? 0) + cost;
   track(s, "levelup", 1);
   return ok(h.rank);

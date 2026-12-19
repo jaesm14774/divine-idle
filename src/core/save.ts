@@ -1,7 +1,7 @@
 import { goalById, goalProgress } from "./codex";
 import { B } from "./balance";
 import { GEAR, TALENTS, enemyById, heroById, mountById, petById, setById } from "./data";
-import { SAVE_VERSION, createState, dayKey } from "./game";
+import { SAVE_VERSION, createState, dayKey, ensureInvested } from "./game";
 import { enemyStats } from "./formulas";
 import { DEFAULT_FORMATION, formationById, isUnlocked } from "./formation";
 import { FOCUS_POLICIES, type GameState } from "./types";
@@ -119,6 +119,7 @@ export function normalize(obj: Record<string, unknown>, now: number): GameState 
     };
     if (r.investedGold !== undefined) entry.investedGold = Math.min(1e15, Math.max(0, Math.floor(num(r.investedGold, 0))));
     if (r.investedDew !== undefined) entry.investedDew = Math.min(1e12, Math.max(0, Math.floor(num(r.investedDew, 0))));
+    ensureInvested(entry); // an older save has no record of what each god cost: estimate it once, here
     heroes[id] = entry;
   }
   s.heroes = heroes;

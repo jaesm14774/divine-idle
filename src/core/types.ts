@@ -189,6 +189,8 @@ export interface EventsState {
   bingoClaimed: number[];
   bingoLines: number[];
   bingoGrand: boolean;
+  /** lifetime totals of the 16 bingo metrics when this festival week began (absent in the first week: lifetime totals count) */
+  bingoBase?: number[];
   /** 盛典兌換坊 purchase counts per item id in this cycle */
   shopBought: Record<string, number>;
 }

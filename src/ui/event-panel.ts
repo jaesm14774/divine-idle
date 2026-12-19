@@ -4,7 +4,7 @@ import { heroById } from "../core/data";
 import { fmtNum } from "../core/fmt";
 import {
   BINGO_CELLS, BINGO_LINES, EVENT_SHOP, NEWCOMER_GOALS, NEWCOMER_SSR_CHOICES, NEWCOMER_SSR_NEED,
-  buyEventShop, canClaimNewcomerSsr, claimBingoCell, claimNewcomerGoal, claimNewcomerSsr,
+  bingoDesc, bingoNeed, bingoProgress, buyEventShop, canClaimNewcomerSsr, claimBingoCell, claimNewcomerGoal, claimNewcomerSsr,
   currentFestival, ensureEvents, festivalEndsIn, flipVaultTile, nextVaultFloor, vaultLayout,
 } from "../core/modes/events";
 import type { Session } from "../core/session";
@@ -38,7 +38,7 @@ export function renderEventPanel(se: Session, now: number, ps: EventPanelState):
   const ev = ensureEvents(s, now);
   const fest = currentFestival(now);
   const ncReady = NEWCOMER_GOALS.some((g) => !ev.newcomerClaimed.includes(g.id) && g.progress(s) >= g.need) || canClaimNewcomerSsr(s, now);
-  const bgReady = BINGO_CELLS.some((b) => !ev.bingoClaimed.includes(b.idx) && b.progress(s) >= b.need);
+  const bgReady = BINGO_CELLS.some((b) => !ev.bingoClaimed.includes(b.idx) && bingoProgress(s, b) >= bingoNeed(s, b));
 
   const banner = `<div class="card fest-banner">
     <div class="fest-top">
@@ -147,12 +147,13 @@ function renderBingo(se: Session, now: number): string {
   const ev = ensureEvents(s, now);
   const cells = BINGO_CELLS.map((c) => {
     const claimed = ev.bingoClaimed.includes(c.idx);
-    const cur = Math.min(c.need, c.progress(s));
-    const can = !claimed && cur >= c.need;
+    const need = bingoNeed(s, c);
+    const cur = Math.min(need, bingoProgress(s, c));
+    const can = !claimed && cur >= need;
     const inLine = claimed && ev.bingoLines.some((li) => BINGO_LINES[li]?.includes(c.idx));
-    return `<button class="bcell ${claimed ? "done" : can ? "can" : ""} ${inLine ? "lined" : ""}" data-act="evbingo" data-id="${c.idx}" ${can ? "" : "disabled"} title="${esc(c.desc)}">
+    return `<button class="bcell ${claimed ? "done" : can ? "can" : ""} ${inLine ? "lined" : ""}" data-act="evbingo" data-id="${c.idx}" ${can ? "" : "disabled"} title="${esc(bingoDesc(s, c))}">
       <b>${esc(c.name)}</b>
-      <small>${claimed ? "✦ 已點亮" : `${cur}/${c.need}`}</small>
+      <small>${claimed ? "✦ 已點亮" : `${cur}/${need}`}</small>
       <span>🏮${c.tokens}</span>
     </button>`;
   }).join("");

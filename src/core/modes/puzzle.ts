@@ -251,10 +251,7 @@ export function preparePuzzle(s: GameState, puzzleId: string, plan: PuzzlePlan):
   if (!validTeam.length) return mfail("請至少選擇 1 位神明出戰");
   const formId = plan.formation && formationById.has(plan.formation) ? plan.formation : "free";
   const focus: FocusPolicy = plan.focus ?? s.tactic.focus;
-  // Temporarily apply focus & formation on a copy? No — Battle reads state.tactic.focus at construction,
-  // so caller sets tactic or we pass fair stats with formation mods baked in; set focus temporarily via plan!
-  const prevFocus = s.tactic.focus;
-  s.tactic.focus = focus;
+  // the focus policy rides on the battle setup, so the player's saved tactic is never touched (a reload mid-puzzle cannot leak it)
   const waves: FoeSpec[][] = pz.waves.map((w) => w.map((id) => monsterFoe(id, pz.stageEq, pz.strength)));
   const fairStats = puzzleFairStats(validTeam, formId);
   const ps = ensurePuzzles(s);
@@ -270,13 +267,13 @@ export function preparePuzzle(s: GameState, puzzleId: string, plan: PuzzlePlan):
       fair: { stats: fairStats, skillMult: 1 + B.starSkillMult * 2 },
       rules: pz.rules,
       bonus: pz.bonus,
+      focus,
       stances: plan.stances,
       awakenOverride: 1,
       seed: 9001 + PUZZLES.indexOf(pz) * 77,
     },
     title: pz.name,
     onEnd: (won) => {
-      s.tactic.focus = prevFocus;
       if (!won) {
         return {
           won: false,

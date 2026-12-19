@@ -2,7 +2,7 @@ import { B } from "./balance";
 import { CHAPTERS, ENEMIES, STAGES_PER_CHAPTER, chapterIndexOf, chapterOf, endlessToughOf, enemyById, heroById, isBossStage, isEndless, skillById } from "./data";
 import { attackInterval, calcDamage, enemyStats, faction, type UnitStats } from "./formulas";
 import { Rng } from "./rng";
-import type { Arch, DomainId, Effect, Faction, GameState, PetDef, SkillDef, StatKey, Target } from "./types";
+import type { Arch, DomainId, Effect, Faction, FocusPolicy, GameState, PetDef, SkillDef, StatKey, Target } from "./types";
 import { petById } from "./data";
 import { affixOf, teamFx, type Affix, type Fx } from "./strategy";
 import { heroStats } from "./formulas";
@@ -120,6 +120,8 @@ export interface BattleSetup {
   rules?: DuelRules;
   /** the battle rolls from its own seed (a reload replays the same fight instead of rerolling it) */
   seed?: number;
+  /** optional focus policy for this battle only (神算殘局), so the saved tactic is never touched */
+  focus?: FocusPolicy;
   /** optional stance overrides (神算殘局 puzzles: 0 = 本源, 1 = 心法甲, 2 = 心法乙) */
   stances?: Record<string, 0 | 1 | 2>;
   /** optional awakening tier override (神算殘局 / 論道) */
@@ -239,7 +241,7 @@ export class Battle {
     this.limit = setup ? setup.limit : isBossStage(stage) ? B.bossTime : protoStage(stage) ? B.stageTime * 1.5 : B.stageTime;
     this.rule = setup ? null : ruleOf(stage);
     if (setup) { this.bgId = setup.bgId; this.label = setup.label; }
-    this.tactic = { focus: state.tactic?.focus ?? "front", holdStun: state.tactic?.holdStun === true };
+    this.tactic = { focus: setup?.focus ?? state.tactic?.focus ?? "front", holdStun: state.tactic?.holdStun === true };
     const form = formationOf(fair ? "free" : state.formation);
     const team = setup?.team ?? state.team;
     const base = teamFx(team) as Record<string, number>;
@@ -269,9 +271,10 @@ export class Battle {
       const usk = def.ultimate ? skillById.get(def.ultimate) : undefined;
       const smult = fair ? fair.skillMult : 1 + B.starSkillMult * (state.heroes[id]?.star ?? 0);
       const stanceIdx = setup?.stances?.[id];
+      // 論道 (fair) is symmetric and the rival side has no stances, so only an explicit setup (神算殘局) may grant them there
       const stanceEff = stanceIdx !== undefined
         ? (stanceIdx === 0 ? undefined : heroBuildOf(id).stances[stanceIdx - 1]?.effect)
-        : activeStanceOf(state, id)?.effect;
+        : fair ? undefined : activeStanceOf(state, id)?.effect;
       const awk = setup?.awakenOverride ?? (fair ? 1 : awakeningTier(state.heroes[id]));
       const fourSet = fair ? null : heroFourSet(state, id);
       this.allies.push({
@@ -364,7 +367,7 @@ export class Battle {
   }
 
   private spawnWave(): void {
-    if (this.setup) { this.spawnFromSetup(); this.waveStartPerks(); return; }
+    if (this.setup) { this.spawnFromSetup(); return; } // spawnFromSetup already runs waveStartPerks once
     this.enemies = [];
     let slot = 0;
     const make = (id: string): Unit => {

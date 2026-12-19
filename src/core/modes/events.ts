@@ -12,6 +12,7 @@ import { incomeMult } from "../formulas";
 import { addGear, convertOverflow, dayKey, rollGear } from "../game";
 import { Rng } from "../rng";
 import type { EventsState, GameState } from "../types";
+import { PUZZLES } from "./puzzle";
 import { mfail, mok, type MResult } from "./common";
 
 export const FESTIVAL_THEMES = [
@@ -88,25 +89,32 @@ export interface BingoCell {
   name: string;
   desc: string;
   need: number;
+  /** every metric here is a lifetime total, so from the second week on a cell counts only what was done since the week began */
   progress: (s: GameState) => number;
   tokens: number;
+  /** need in repeat weeks (the first week uses `need` against lifetime totals); defaults to `need` */
+  weekly?: number;
+  /** description in repeat weeks when `weekly` differs from `need` */
+  weeklyDesc?: string;
+  /** lifetime ceiling of the metric: a week that starts at the ceiling can no longer improve it, so the cell counts as met */
+  ceiling?: () => number;
 }
 
 export const BINGO_CELLS: BingoCell[] = [
   { idx: 0, name: "斬妖百隻", desc: "累計擊殺 40 隻妖魔", need: 40, progress: (s) => s.stats.kills, tokens: 30 },
   { idx: 1, name: "神明祈願", desc: "累計祈願 10 次", need: 10, progress: (s) => s.gacha.total, tokens: 35 },
   { idx: 2, name: "悟道心法", desc: "切換任意神明心法 1 次", need: 1, progress: (s) => s.events?.stats.stanceSwaps ?? 0, tokens: 35 },
-  { idx: 3, name: "推關先鋒", desc: "最高通關達第 10 關", need: 10, progress: (s) => s.maxCleared, tokens: 40 },
-  { idx: 4, name: "試煉登塔", desc: "試煉之塔通關第 3 層", need: 3, progress: (s) => s.tower.best, tokens: 35 },
+  { idx: 3, name: "推關先鋒", desc: "最高通關達第 10 關", need: 10, weekly: 3, weeklyDesc: "本週新增通關 3 關", progress: (s) => s.maxCleared, tokens: 40 },
+  { idx: 4, name: "試煉登塔", desc: "試煉之塔通關第 3 層", need: 3, weekly: 1, weeklyDesc: "本週試煉之塔再登 1 層", progress: (s) => s.tower.best, tokens: 35 },
   { idx: 5, name: "神通顯威", desc: "戰鬥中施放神通 3 次", need: 3, progress: (s) => s.events?.stats.ultsCast ?? 0, tokens: 40 },
   { idx: 6, name: "當頭斷招", desc: "成功打斷敵方蓄力 2 次", need: 2, progress: (s) => s.events?.stats.interrupts ?? 0, tokens: 45 },
-  { idx: 7, name: "殘局破陣", desc: "破解 1 關神算殘局", need: 1, progress: (s) => s.puzzles?.cleared.length ?? 0, tokens: 45 },
-  { idx: 8, name: "仙班濟濟", desc: "擁有 6 位不同神明", need: 6, progress: (s) => Object.keys(s.heroes).length, tokens: 35 },
+  { idx: 7, name: "殘局破陣", desc: "破解 1 關神算殘局", need: 1, ceiling: () => PUZZLES.length, weeklyDesc: "本週新破 1 關神算殘局（全數破解後自動點亮）", progress: (s) => s.puzzles?.cleared.length ?? 0, tokens: 45 },
+  { idx: 8, name: "仙班濟濟", desc: "擁有 6 位不同神明", need: 6, weekly: 1, ceiling: () => HEROES.length, weeklyDesc: "本週新增 1 位神明（集滿全部後自動點亮）", progress: (s) => Object.keys(s.heroes).length, tokens: 35 },
   { idx: 9, name: "寶庫探秘", desc: "天宮寶庫翻開 5 格", need: 5, progress: (s) => (s.events ? (s.events.vaultFloor - 1) * 8 + s.events.vaultOpened.length : 0), tokens: 40 },
-  { idx: 10, name: "魔潮抗敵", desc: "魔潮無盡突破 3 波", need: 3, progress: (s) => s.horde?.bestWaves ?? 0, tokens: 50 },
-  { idx: 11, name: "法器齊備", desc: "收集 8 件法器", need: 8, progress: (s) => s.gear.length, tokens: 35 },
+  { idx: 10, name: "魔潮抗敵", desc: "魔潮無盡突破 3 波", need: 3, progress: (s) => s.events?.stats.hordeWaves ?? 0, tokens: 50 },
+  { idx: 11, name: "法器齊備", desc: "收集 8 件法器", need: 8, weeklyDesc: "本週新收集 8 件法器", progress: (s) => s.gear.length, tokens: 35 },
   { idx: 12, name: "競技交鋒", desc: "競技場參戰 1 場", need: 1, progress: (s) => s.arena.wins + s.arena.losses, tokens: 35 },
-  { idx: 13, name: "秘境闖關", desc: "秘境探索通過 3 個節點", need: 3, progress: (s) => s.rift.best, tokens: 45 },
+  { idx: 13, name: "秘境闖關", desc: "秘境探索通過 3 個節點", need: 3, weekly: 1, weeklyDesc: "本週秘境再推進 1 個節點", progress: (s) => s.rift.best, tokens: 45 },
   { idx: 14, name: "斬將除魔", desc: "累計擊殺 3 位魔王", need: 3, progress: (s) => s.stats.bossKills, tokens: 40 },
   { idx: 15, name: "奇遇隨緣", desc: "完成 2 次奇遇抉擇", need: 2, progress: (s) => s.adventure.made, tokens: 35 },
 ];
@@ -116,6 +124,19 @@ export const BINGO_LINES: number[][] = [
   [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15], // 4 cols
   [0, 5, 10, 15], [3, 6, 9, 12], // 2 diagonals
 ];
+
+/** the first festival week counts lifetime totals (a newcomer board); from the next week on `bingoBase` holds the totals at that
+ *  week's start, so a lit cell must be earned again instead of being re-claimable the moment the board resets */
+export function bingoProgress(s: GameState, c: BingoCell): number {
+  const raw = Math.max(0, Math.floor(c.progress(s)));
+  const base = s.events?.bingoBase;
+  if (!base) return raw;
+  const b = base[c.idx] ?? 0;
+  if (c.ceiling && b >= c.ceiling()) return bingoNeed(s, c);
+  return Math.max(0, raw - b);
+}
+export const bingoNeed = (s: GameState, c: BingoCell): number => (s.events?.bingoBase ? c.weekly ?? c.need : c.need);
+export const bingoDesc = (s: GameState, c: BingoCell): string => (s.events?.bingoBase ? c.weeklyDesc ?? `本週新增：${c.desc}` : c.desc);
 
 // ---------------------------------------------------------------- 盛典兌換坊
 export interface EventShopItem {
@@ -206,6 +227,9 @@ export function normalizeEvents(raw: unknown, now: number, seed: number): Events
       ? [...new Set(r.bingoLines.map((x) => int(x, -1, BINGO_LINES.length - 1, -1)).filter((x) => x >= 0))]
       : [],
     bingoGrand: r.bingoGrand === true,
+    bingoBase: Array.isArray(r.bingoBase) && r.bingoBase.length === BINGO_CELLS.length
+      ? r.bingoBase.map((x) => int(x, 0, 1e12, 0))
+      : undefined,
     shopBought,
   };
 }
@@ -225,6 +249,7 @@ export function ensureEvents(s: GameState, now: number): EventsState {
     ev.bingoClaimed = [];
     ev.bingoLines = [];
     ev.bingoGrand = false;
+    ev.bingoBase = BINGO_CELLS.map((c) => Math.max(0, Math.floor(c.progress(s))));
   }
   return ev;
 }
@@ -361,7 +386,7 @@ export function claimBingoCell(s: GameState, now: number, idx: number): MResult<
   const c = BINGO_CELLS[idx];
   if (!c) return mfail("無效的星宿格");
   if (ev.bingoClaimed.includes(idx)) return mfail("此星宿已點亮");
-  if (c.progress(s) < c.need) return mfail("尚未達成此星宿條件");
+  if (bingoProgress(s, c) < bingoNeed(s, c)) return mfail("尚未達成此星宿條件");
   ev.bingoClaimed.push(idx);
   const mult = currentFestival(now).focus === "bingo" ? 1.5 : 1;
   const tok = Math.round(c.tokens * mult);
@@ -432,7 +457,7 @@ export function eventBadgeCount(s: GameState, now: number): number {
   let n = 0;
   for (const g of NEWCOMER_GOALS) if (!ev.newcomerClaimed.includes(g.id) && g.progress(c) >= g.need) n++;
   if (canClaimNewcomerSsr(c, now)) n++;
-  for (const b of BINGO_CELLS) if (!ev.bingoClaimed.includes(b.idx) && b.progress(c) >= b.need) n++;
+  for (const b of BINGO_CELLS) if (!ev.bingoClaimed.includes(b.idx) && bingoProgress(c, b) >= bingoNeed(c, b)) n++;
   if (ev.keys > 0) n++;
   return n;
 }
