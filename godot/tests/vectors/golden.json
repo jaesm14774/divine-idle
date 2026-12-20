@@ -1,0 +1,734 @@
+{
+  "provenance": {
+    "generated_by": "godot/tools/generate_vectors.mjs executing src/core TypeScript",
+    "source_commit": "a8525569e05a8f46ad41a227e7ee8dc50d9849fd",
+    "rerun": "node --experimental-transform-types --no-warnings godot/tools/generate_vectors.mjs",
+    "note": "battle_ts is the full TS battle result recorded as the parity target; the Godot slice battle is a subset and is NOT expected to match it yet."
+  },
+  "rng": [
+    {
+      "seed": 1,
+      "next": [
+        0.6270739405881613,
+        0.002735721180215478,
+        0.5274470399599522,
+        0.9810509674716741,
+        0.9683778982143849,
+        0.281103502959013,
+        0.6128388606011868,
+        0.7207431411370635
+      ],
+      "state_after": 1767624617
+    },
+    {
+      "seed": 99,
+      "next": [
+        0.2604658124037087,
+        0.8048227655235678,
+        0.5408715349622071,
+        0.6902434257790446,
+        0.001138708321377635,
+        0.8175430877599865,
+        0.011350846383720636,
+        0.10543650342151523
+      ],
+      "state_after": 1767624715
+    },
+    {
+      "seed": 123456789,
+      "next": [
+        0.2577907438389957,
+        0.9707721115555614,
+        0.7853280142880976,
+        0.20616457983851433,
+        0.30307188746519387,
+        0.7470660470426083,
+        0.7787336520850658,
+        0.2845096290111542
+      ],
+      "state_after": 1891081405
+    }
+  ],
+  "formulas": {
+    "stage_scale": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1.124
+      ],
+      [
+        10,
+        2.2600000000000002
+      ],
+      [
+        30,
+        6.22
+      ],
+      [
+        60,
+        15.16
+      ],
+      [
+        240,
+        144.4
+      ],
+      [
+        300,
+        216.27999999999997
+      ]
+    ],
+    "gold_per_kill": [
+      [
+        1,
+        6
+      ],
+      [
+        10,
+        17
+      ],
+      [
+        30,
+        64
+      ],
+      [
+        60,
+        205
+      ],
+      [
+        240,
+        3851
+      ]
+    ],
+    "level_cost": [
+      [
+        1,
+        40
+      ],
+      [
+        2,
+        42
+      ],
+      [
+        10,
+        70
+      ],
+      [
+        20,
+        132
+      ],
+      [
+        100,
+        20401
+      ],
+      [
+        200,
+        11082351
+      ]
+    ],
+    "rank_cost_dew": [
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        38
+      ],
+      [
+        5,
+        252
+      ],
+      [
+        9,
+        601
+      ]
+    ],
+    "dao_total": [
+      [
+        0,
+        0
+      ],
+      [
+        15,
+        1
+      ],
+      [
+        30,
+        4
+      ],
+      [
+        60,
+        21
+      ],
+      [
+        240,
+        445
+      ]
+    ],
+    "base_stat": [
+      {
+        "role": "guard",
+        "rarity": "R",
+        "level": 1,
+        "star": 0,
+        "hp": 1400,
+        "atk": 70,
+        "def": 80,
+        "spd": 90
+      },
+      {
+        "role": "striker",
+        "rarity": "SR",
+        "level": 20,
+        "star": 2,
+        "hp": 3685.5,
+        "atk": 491.4,
+        "def": 184.27499999999998,
+        "spd": 105
+      },
+      {
+        "role": "support",
+        "rarity": "SSR",
+        "level": 100,
+        "star": 5,
+        "hp": 24976,
+        "atk": 1998.08,
+        "def": 1248.8,
+        "spd": 100
+      },
+      {
+        "role": "controller",
+        "rarity": "R",
+        "level": 7,
+        "star": 1,
+        "hp": 1702,
+        "atk": 153.18,
+        "def": 93.61,
+        "spd": 100
+      }
+    ],
+    "enemy_stats": [
+      {
+        "arch": "swarm",
+        "stage": 1,
+        "hp": 280,
+        "atk": 40,
+        "def": 24,
+        "spd": 114,
+        "crit": 0.05,
+        "critDmg": 1.5,
+        "dmgPct": 0,
+        "healPct": 0,
+        "lifesteal": 0,
+        "reflect": 0
+      },
+      {
+        "arch": "brute",
+        "stage": 10,
+        "hp": 1446,
+        "atk": 101,
+        "def": 88,
+        "spd": 85,
+        "crit": 0.05,
+        "critDmg": 1.5,
+        "dmgPct": 0,
+        "healPct": 0,
+        "lifesteal": 0,
+        "reflect": 0
+      },
+      {
+        "arch": "caster",
+        "stage": 30,
+        "hp": 1990,
+        "atk": 404,
+        "def": 130,
+        "spd": 100,
+        "crit": 0.05,
+        "critDmg": 1.5,
+        "dmgPct": 0,
+        "healPct": 0,
+        "lifesteal": 0,
+        "reflect": 0
+      },
+      {
+        "arch": "boss",
+        "stage": 30,
+        "hp": 14928,
+        "atk": 435,
+        "def": 261,
+        "spd": 100,
+        "crit": 0.05,
+        "critDmg": 1.5,
+        "dmgPct": 0,
+        "healPct": 0,
+        "lifesteal": 0,
+        "reflect": 0
+      },
+      {
+        "arch": "boss",
+        "stage": 240,
+        "hp": 346560,
+        "atk": 10108,
+        "def": 6064,
+        "spd": 100,
+        "crit": 0.05,
+        "critDmg": 1.5,
+        "dmgPct": 0,
+        "healPct": 0,
+        "lifesteal": 0,
+        "reflect": 0
+      }
+    ],
+    "calc_damage": [
+      {
+        "in": {
+          "atk": 120,
+          "coef": 1,
+          "def": 30,
+          "dmgPct": 0,
+          "advMult": 1,
+          "crit": false,
+          "critDmg": 1.5
+        },
+        "out": 102
+      },
+      {
+        "in": {
+          "atk": 120,
+          "coef": 2.4,
+          "def": 300,
+          "dmgPct": 0.25,
+          "advMult": 1.2,
+          "crit": true,
+          "critDmg": 1.8
+        },
+        "out": 291
+      },
+      {
+        "in": {
+          "atk": 50,
+          "coef": 0.7,
+          "def": 10000,
+          "dmgPct": 0,
+          "advMult": 0.85,
+          "crit": false,
+          "critDmg": 1.5
+        },
+        "out": 7
+      },
+      {
+        "in": {
+          "atk": 1000,
+          "coef": 1,
+          "def": 0,
+          "dmgPct": 0,
+          "advMult": 1,
+          "crit": false,
+          "critDmg": 1.5
+        },
+        "out": 1000
+      }
+    ],
+    "faction": [
+      [
+        "tian",
+        "you",
+        1.2
+      ],
+      [
+        "you",
+        "tian",
+        0.85
+      ],
+      [
+        "fan",
+        "tian",
+        1.2
+      ],
+      [
+        "yao",
+        "tian",
+        1
+      ],
+      [
+        "xuan",
+        "xuan",
+        1
+      ]
+    ],
+    "attack_interval": [
+      [
+        50,
+        3.2
+      ],
+      [
+        90,
+        1.777777777777778
+      ],
+      [
+        100,
+        1.6
+      ],
+      [
+        105,
+        1.5238095238095237
+      ],
+      [
+        200,
+        0.8
+      ]
+    ],
+    "beats": {
+      "tian": "you",
+      "you": "xuan",
+      "xuan": "fan",
+      "fan": "tian"
+    }
+  },
+  "economy": {
+    "seed": 1,
+    "now_ms": 0,
+    "hero": "h_yunjie",
+    "times": 10,
+    "gold_before": 1000,
+    "ok": true,
+    "levels": 10,
+    "gold_after": 464,
+    "level_after": 11
+  },
+  "offline": [
+    {
+      "label": "2h_stage1",
+      "seed": 5,
+      "now_ms": 0,
+      "cleared": 0,
+      "away_ms": 7200000,
+      "expect_null": false,
+      "gold": 11880,
+      "dew": 65,
+      "ticket": 0,
+      "gear": 40,
+      "smelted": 0,
+      "seconds": 7200,
+      "away": 7200,
+      "capped": false,
+      "rng_state_after": 2576131282,
+      "gold_balance_after": 11980,
+      "gear_owned_after": 40
+    },
+    {
+      "label": "8h_cleared30",
+      "seed": 5,
+      "now_ms": 0,
+      "cleared": 30,
+      "away_ms": 28800000,
+      "expect_null": false,
+      "gold": 506880,
+      "dew": 840,
+      "ticket": 2,
+      "gear": 40,
+      "smelted": 0,
+      "seconds": 28800,
+      "away": 28800,
+      "capped": false,
+      "rng_state_after": 2576131282,
+      "gold_balance_after": 506980,
+      "gear_owned_after": 40
+    },
+    {
+      "label": "24h_capped_cleared30",
+      "seed": 42,
+      "now_ms": 1000000,
+      "cleared": 30,
+      "away_ms": 86400000,
+      "expect_null": false,
+      "gold": 506880,
+      "dew": 840,
+      "ticket": 2,
+      "gear": 40,
+      "smelted": 0,
+      "seconds": 28800,
+      "away": 86400,
+      "capped": true,
+      "rng_state_after": 2576131319,
+      "gold_balance_after": 506980,
+      "gear_owned_after": 40
+    },
+    {
+      "label": "rewound_clock",
+      "seed": 5,
+      "now_ms": 1000000,
+      "cleared": 30,
+      "away_ms": -3600000,
+      "expect_null": true,
+      "rng_state_after": 5,
+      "gold_balance_after": 100,
+      "gear_owned_after": 0
+    },
+    {
+      "label": "under_60s",
+      "seed": 5,
+      "now_ms": 0,
+      "cleared": 30,
+      "away_ms": 30000,
+      "expect_null": true,
+      "rng_state_after": 5,
+      "gold_balance_after": 100,
+      "gear_owned_after": 0
+    }
+  ],
+  "save_normalize": {
+    "input": {
+      "version": 1,
+      "rngState": 777,
+      "savedAt": 5000,
+      "gold": -50,
+      "dew": 12.9,
+      "ticket": "30",
+      "stage": 0,
+      "cleared": 45,
+      "maxCleared": 40,
+      "heroes": {
+        "h_yunjie": {
+          "level": 999,
+          "star": 9,
+          "rank": 0,
+          "shards": -3,
+          "stance": 7
+        },
+        "h_puti": {
+          "level": 10,
+          "star": 1,
+          "rank": 1,
+          "shards": 5,
+          "stance": 1,
+          "investedGold": 123,
+          "investedDew": 4
+        },
+        "h_not_a_hero": {
+          "level": 5
+        }
+      },
+      "team": [
+        "h_yunjie",
+        "h_yunjie",
+        "h_not_a_hero",
+        "h_puti",
+        null
+      ]
+    },
+    "now_ms": 100000,
+    "expect": {
+      "gold": 0,
+      "dew": 12,
+      "ticket": 30,
+      "stage": 1,
+      "cleared": 45,
+      "max_cleared": 40,
+      "saved_at_ms": 5000,
+      "heroes": {
+        "h_yunjie": {
+          "level": 20,
+          "star": 5,
+          "rank": 0,
+          "shards": 0,
+          "stance": 0,
+          "invested_gold": 1129,
+          "invested_dew": 0
+        },
+        "h_puti": {
+          "level": 10,
+          "star": 1,
+          "rank": 1,
+          "shards": 5,
+          "stance": 1,
+          "invested_gold": 123,
+          "invested_dew": 4
+        },
+        "h_yecha": {
+          "level": 1,
+          "star": 0,
+          "rank": 0,
+          "shards": 0,
+          "stance": 0,
+          "invested_gold": 0,
+          "invested_dew": 0
+        }
+      },
+      "team": [
+        "h_yunjie",
+        null,
+        null,
+        "h_puti",
+        null
+      ]
+    }
+  },
+  "battle_ts": {
+    "stage": 3,
+    "seed": 99,
+    "team": [
+      "h_yunjie",
+      "h_puti",
+      "h_yecha"
+    ],
+    "result": "win",
+    "t": 24.9,
+    "kills": 9,
+    "events": 230,
+    "dmg_dealt": 4781
+  },
+  "bot_curve_ts": {
+    "seed": 11,
+    "cleared": 30,
+    "points": [
+      {
+        "hour": 1,
+        "gold": 59224,
+        "dew": 105,
+        "ticket": 10,
+        "gear": 20,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 2,
+        "gold": 122584,
+        "dew": 210,
+        "ticket": 10,
+        "gear": 40,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 3,
+        "gold": 185944,
+        "dew": 315,
+        "ticket": 10,
+        "gear": 60,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 4,
+        "gold": 249304,
+        "dew": 420,
+        "ticket": 10,
+        "gear": 80,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 5,
+        "gold": 313464,
+        "dew": 525,
+        "ticket": 10,
+        "gear": 80,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 6,
+        "gold": 377624,
+        "dew": 630,
+        "ticket": 10,
+        "gear": 80,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 7,
+        "gold": 441784,
+        "dew": 735,
+        "ticket": 11,
+        "gear": 80,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 8,
+        "gold": 505944,
+        "dew": 840,
+        "ticket": 12,
+        "gear": 80,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 9,
+        "gold": 570104,
+        "dew": 945,
+        "ticket": 12,
+        "gear": 80,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 10,
+        "gold": 634264,
+        "dew": 1050,
+        "ticket": 12,
+        "gear": 80,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 11,
+        "gold": 698424,
+        "dew": 1155,
+        "ticket": 12,
+        "gear": 80,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "hour": 12,
+        "gold": 762584,
+        "dew": 1260,
+        "ticket": 12,
+        "gear": 80,
+        "levels": [
+          20,
+          20,
+          20
+        ]
+      }
+    ]
+  }
+}

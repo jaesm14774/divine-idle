@@ -1,0 +1,43 @@
+{
+  "_comment": "Slice balance constants mirrored from src/core/balance.ts; locked by golden vectors. Formulas live in core/balance.gd.",
+  "role_base": {
+    "guard": {
+      "hp": 1400,
+      "atk": 70,
+      "def": 80,
+      "spd": 90
+    },
+    "striker": {
+      "hp": 900,
+      "atk": 120,
+      "def": 45,
+      "spd": 105
+    },
+    "support": {
+      "hp": 1000,
+      "atk": 80,
+      "def": 50,
+      "spd": 100
+    },
+    "controller": {
+      "hp": 1000,
+      "atk": 90,
+      "def": 55,
+      "spd": 100
+    }
+  },
+  "rarity_mult": {
+    "R": 1.0,
+    "SR": 1.25,
+    "SSR": 1.6
+  },
+  "per_level": 0.08,
+  "star_mult": 0.15,
+  "base_crit": 0.05,
+  "base_crit_dmg": 1.5,
+  "def_k": 1.5,
+  "def_cap": 0.75,
+  "kills_per_sec": 0.55,
+  "offline_base_hours": 8,
+  "offline_efficiency": 0.5
+}

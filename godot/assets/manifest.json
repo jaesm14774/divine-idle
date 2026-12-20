@@ -1,0 +1,37 @@
+{
+  "_comment": "Slice asset pipeline manifest. Source files stay in public/assets (single source of truth); tools/sync_assets.mjs copies these into godot/assets before import/export. Binary PNGs are not duplicated in this PR.",
+  "assets": [
+    {
+      "source": "public/assets/bg/c1.png",
+      "dest": "assets/bg/c1.png"
+    },
+    {
+      "source": "public/assets/heroes/h_yunjie.png",
+      "dest": "assets/heroes/h_yunjie.png"
+    },
+    {
+      "source": "public/assets/heroes/h_puti.png",
+      "dest": "assets/heroes/h_puti.png"
+    },
+    {
+      "source": "public/assets/heroes/h_yecha.png",
+      "dest": "assets/heroes/h_yecha.png"
+    },
+    {
+      "source": "public/assets/heroes/h_chiyan.png",
+      "dest": "assets/heroes/h_chiyan.png"
+    },
+    {
+      "source": "public/assets/enemies/e_xiaogui.png",
+      "dest": "assets/enemies/e_xiaogui.png"
+    },
+    {
+      "source": "public/assets/enemies/e_shanxiao.png",
+      "dest": "assets/enemies/e_shanxiao.png"
+    },
+    {
+      "source": "public/assets/enemies/e_huyao.png",
+      "dest": "assets/enemies/e_huyao.png"
+    }
+  ]
+}
