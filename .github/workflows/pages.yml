@@ -1,4 +1,5 @@
-# Builds the game and publishes dist/ to GitHub Pages on every push to main.
+# Builds the Web Preview / Showcase edition (dist/) and publishes to GitHub Pages on push to main.
+# Note: The primary production foundation is the Godot 4 Native Client (godot/), verified by godot-ci.yml.
 # One-time setup in the repo settings: Pages > Source > "GitHub Actions".
 name: Deploy to GitHub Pages
 

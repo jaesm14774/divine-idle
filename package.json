@@ -1,7 +1,7 @@
 {
   "name": "divine-idle",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
@@ -9,7 +9,14 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
     "build": "tsc --noEmit && vite build",
+    "web:dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
+    "web:build": "tsc --noEmit && vite build",
+    "native:sync": "node scripts/sync-godot-assets.mjs",
+    "native:run": "node scripts/launch-godot.mjs",
+    "native:test": "node scripts/run-godot-tests.mjs",
+    "parity:export": "node scripts/export-parity-fixtures.mjs",
     "test": "vitest run",
+    "test:all": "npm run check:assets && npm test && npm run native:test",
     "check:assets": "node scripts/check-assets.mjs"
   },
   "devDependencies": {

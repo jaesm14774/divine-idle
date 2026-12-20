@@ -1,0 +1,47 @@
+# Verifies the Engine-First architecture:
+# 1) Canonical asset integrity & TypeScript deterministic core (Vitest)
+# 2) Single-source-of-truth Godot 4 sync + cross-engine parity fixtures
+# 3) Godot 4 headless native core, save v11, delta-pack, and 3D scene verification
+name: Engine-First CI (Godot 4 + Core Parity)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.8-stable"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Verify canonical asset integrity
+        run: npm run check:assets
+
+      - name: Run TypeScript core & balance test suite
+        run: npm test
+
+      - name: Build Web Preview / Showcase bundle
+        run: npm run web:build
+
+      - name: Install Godot 4 headless binary
+        run: |
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d /tmp/godot
+          chmod +x "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          echo "GODOT_BIN=/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Run Godot 4 native & cross-engine parity test suite
+        run: npm run native:test

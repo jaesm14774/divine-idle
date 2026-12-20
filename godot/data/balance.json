@@ -1,0 +1,603 @@
+{
+  "roleBase": {
+    "guard": {
+      "hp": 1400,
+      "atk": 70,
+      "def": 80,
+      "spd": 90
+    },
+    "striker": {
+      "hp": 900,
+      "atk": 120,
+      "def": 45,
+      "spd": 105
+    },
+    "support": {
+      "hp": 1000,
+      "atk": 80,
+      "def": 50,
+      "spd": 100
+    },
+    "controller": {
+      "hp": 1000,
+      "atk": 90,
+      "def": 55,
+      "spd": 100
+    }
+  },
+  "rarityMult": {
+    "R": 1,
+    "SR": 1.25,
+    "SSR": 1.6
+  },
+  "perLevel": 0.08,
+  "starMult": 0.15,
+  "starSkillMult": 0.1,
+  "maxRank": 9,
+  "maxStar": 5,
+  "incenseUnlock": 240,
+  "incenseBase": 100000000,
+  "incenseGrowth": 1.07,
+  "incenseStep": 1.01,
+  "offerMinStage": 20,
+  "overflowDewMinutes": 1,
+  "meritDewRate": 0.5,
+  "meritDewKeepHours": 2,
+  "rebirthGoldMerit": 0.5,
+  "starShards": [
+    10,
+    20,
+    40,
+    80,
+    160
+  ],
+  "dupShards": {
+    "R": 8,
+    "SR": 12,
+    "SSR": 20
+  },
+  "baseCrit": 0.05,
+  "baseCritDmg": 1.5,
+  "defK": 1.5,
+  "defCap": 0.75,
+  "advantage": 1.2,
+  "disadvantage": 0.85,
+  "minDamage": 1,
+  "enemyArch": {
+    "swarm": {
+      "hp": 0.7,
+      "atk": 0.8,
+      "def": 0.8,
+      "spd": 1.15
+    },
+    "brute": {
+      "hp": 1.6,
+      "atk": 0.9,
+      "def": 1.3,
+      "spd": 0.85
+    },
+    "caster": {
+      "hp": 0.8,
+      "atk": 1.3,
+      "def": 0.7,
+      "spd": 1
+    },
+    "boss": {
+      "hp": 6,
+      "atk": 1.4,
+      "def": 1.4,
+      "spd": 1
+    }
+  },
+  "enemyBase": {
+    "hp": 400,
+    "atk": 50,
+    "def": 30,
+    "spd": 100
+  },
+  "campaignHp": 1.4,
+  "campaignAtkMax": 3,
+  "lateTough": 1,
+  "endlessRamp": 6,
+  "stageTime": 60,
+  "bossTime": 90,
+  "ticketPerStage": 0.2,
+  "killsPerSec": 0.55,
+  "offlineBaseHours": 8,
+  "offlineEfficiency": 0.5,
+  "offlineTicketPerHour": 0.5,
+  "offlineGearPerHour": 40,
+  "quickMinStage": 20,
+  "quickClaimHours": 2,
+  "quickClaimMax": 3,
+  "quickClaimCooldownMs": 10000,
+  "quickEarlyStage": 60,
+  "quickEarlyHours": 0.5,
+  "gacha": {
+    "SSR": 0.03,
+    "SR": 0.25,
+    "softStart": 45,
+    "softStep": 0.06,
+    "hardPity": 60,
+    "srGuaranteeEvery": 10
+  },
+  "gearDropChance": 0.05,
+  "gearCap": 80,
+  "tierMult": [
+    1,
+    1.8,
+    3.2,
+    5.8,
+    10
+  ],
+  "tierNames": [
+    "凡",
+    "靈",
+    "寶",
+    "仙",
+    "神"
+  ],
+  "gearSlotMain": {
+    "weapon": "atk_pct",
+    "charm": "def_pct",
+    "armor": "hp_pct",
+    "ring": "dmg_pct"
+  },
+  "gearBase": 0.04,
+  "gearLevelBonus": 0.1,
+  "gearMergeCount": 3,
+  "setBonus2": {
+    "dmg_pct": 0.05
+  },
+  "setBonus4": {
+    "atk_pct": 0.1,
+    "hp_pct": 0.1
+  },
+  "petMaxLevel": 100,
+  "petStarEvery": 20,
+  "petLevelGain": 0.03,
+  "petStarGain": 0.5,
+  "mountBase": 0.04,
+  "mountPerLevel": 0.002,
+  "mountMaxLevel": 100,
+  "prestigeMinStage": 30,
+  "rebirthHint": 1.25,
+  "rebirthHintStalled": 1.1,
+  "rebirthStallMs": 1200000,
+  "rebirthHintLong": 1.03,
+  "rebirthLongStallMs": 3600000,
+  "rebirthLongClimbMs": 2700000,
+  "supportOpen": 0.3,
+  "supportOpenHurt": 0.9,
+  "overhealWard": 0.3,
+  "overhealWardCap": 0.15,
+  "overhealWardDur": 5,
+  "groupHealWindow": 4,
+  "groupHealStack": 0.45,
+  "rebirthBigStallMs": 600000,
+  "wallRetryWins": 15,
+  "wallRetryPower": 1.03,
+  "farmClimbWins": 3,
+  "refineOpenStage": 120,
+  "refineDewPerShard": {
+    "R": 80,
+    "SR": 200,
+    "SSR": 400
+  },
+  "refineBatch": 10,
+  "refineStarStep": 0.5,
+  "enemyBossSkill": {
+    "cd": 8,
+    "coef": 1
+  },
+  "enemyCasterSkill": {
+    "cd": 10,
+    "coef": 0.7
+  },
+  "enemyMovePower": 2,
+  "exposedMult": 1.2,
+  "windupCaster": 1.5,
+  "windupBoss": 2,
+  "bossStunMult": 0.5,
+  "bossCcDr": [
+    1,
+    0.5,
+    0.25
+  ],
+  "bossCcReset": 8,
+  "bossAdds": {
+    "count": 2,
+    "hp": 0.4,
+    "atk": 0.6
+  },
+  "bossEnrage": {
+    "atk": 0.3,
+    "spd": 0.2,
+    "cd": 0.75
+  },
+  "bossLastStand": {
+    "coef": 1.8,
+    "windup": 3,
+    "retry": 7
+  },
+  "curseBurn": {
+    "coef": 0.2,
+    "dur": 3
+  },
+  "daoPowerPer": 0.01,
+  "worldBoss": {
+    "attempts": 3,
+    "limit": 60,
+    "strength": 1.6,
+    "minStage": 8,
+    "breakWindow": {
+      "dur": 4,
+      "mult": 2
+    },
+    "stageScale": 0.85,
+    "carryMax": 3,
+    "tiers": [
+      {
+        "x": 1.5,
+        "dew": 5,
+        "ticket": 0,
+        "goldK": 40
+      },
+      {
+        "x": 3,
+        "dew": 10,
+        "ticket": 0,
+        "goldK": 80
+      },
+      {
+        "x": 4.5,
+        "dew": 18,
+        "ticket": 1,
+        "goldK": 160
+      },
+      {
+        "x": 6.5,
+        "dew": 28,
+        "ticket": 1,
+        "goldK": 300
+      },
+      {
+        "x": 9,
+        "dew": 45,
+        "ticket": 2,
+        "goldK": 600
+      },
+      {
+        "x": 13,
+        "dew": 48,
+        "ticket": 0,
+        "goldK": 0
+      },
+      {
+        "x": 18,
+        "dew": 52,
+        "ticket": 1,
+        "goldK": 0
+      },
+      {
+        "x": 25,
+        "dew": 56,
+        "ticket": 0,
+        "goldK": 0
+      }
+    ]
+  },
+  "shop": [
+    {
+      "id": "s_dew",
+      "name": "仙露包",
+      "desc": "仙露 +12",
+      "minutes": 10,
+      "limit": 5,
+      "dew": 12
+    },
+    {
+      "id": "s_ticket",
+      "name": "天命符",
+      "desc": "天命符 +1",
+      "minutes": 25,
+      "limit": 3,
+      "ticket": 1,
+      "extra": 2
+    },
+    {
+      "id": "s_gear",
+      "name": "法器箱",
+      "desc": "隨機法器 ×1（依你的進度）",
+      "minutes": 8,
+      "limit": 3,
+      "gear": 1
+    }
+  ],
+  "weekly": {
+    "minStage": 60,
+    "waves": 5,
+    "limit": 120,
+    "historyMax": 8,
+    "strength": [
+      0.75,
+      0.85,
+      0.95,
+      1.05,
+      1.15
+    ],
+    "tiers": [
+      {
+        "score": 1000,
+        "dew": 30,
+        "ticket": 0,
+        "goldK": 240
+      },
+      {
+        "score": 2500,
+        "dew": 60,
+        "ticket": 1,
+        "goldK": 480
+      },
+      {
+        "score": 4000,
+        "dew": 100,
+        "ticket": 2,
+        "goldK": 900
+      },
+      {
+        "score": 5000,
+        "dew": 150,
+        "ticket": 3,
+        "goldK": 1500
+      },
+      {
+        "score": 5600,
+        "dew": 220,
+        "ticket": 5,
+        "goldK": 2400
+      }
+    ]
+  },
+  "tower": {
+    "baseStage": 6,
+    "stagePerFloor": 2.2,
+    "strength": 1.1,
+    "limit": 45,
+    "bossLimit": 60,
+    "bossEvery": 10
+  },
+  "dungeons": [
+    {
+      "id": "d_gold",
+      "name": "金蟾洞府",
+      "sub": "靈石秘境",
+      "art": "a hidden cave full of golden coins and a smiling golden toad statue"
+    },
+    {
+      "id": "d_dew",
+      "name": "瑤露仙池",
+      "sub": "仙露洞天",
+      "art": "a misty fairy pond with glowing pink dew drops and lotus"
+    },
+    {
+      "id": "d_gear",
+      "name": "九曜熔爐",
+      "sub": "煉器熔爐",
+      "art": "a huge divine forge with blazing furnace and floating weapons"
+    },
+    {
+      "id": "d_ticket",
+      "name": "祈願玄壇",
+      "sub": "天命祭壇",
+      "art": "a dark jade altar with red talisman lanterns and floating scrolls"
+    }
+  ],
+  "dungeonLevels": 80,
+  "dungeonEntriesPerDay": 3,
+  "dungeonBaseStage": 8,
+  "dungeonStagePerLevel": 3.2,
+  "dungeonLimit": 50,
+  "dungeonMainMinutes": 30,
+  "dungeonSideMinutes": 5,
+  "dungeonFirstClearShare": 0.3333333333333333,
+  "dungeonTopPriceShare": 0.85,
+  "arena": {
+    "ticketsPerDay": 3,
+    "startRating": 1000,
+    "k": 28,
+    "limit": 60,
+    "carryMax": 3,
+    "foeStrength": [
+      0.9,
+      1.15,
+      1.4,
+      1.7,
+      2.05
+    ],
+    "ladderAt": 1200,
+    "ladderStep": 400,
+    "ladderMult": 1.5,
+    "ladderMin": 0.6,
+    "tiers": [
+      {
+        "at": 0,
+        "name": "凡胎",
+        "dew": 6,
+        "ticket": 1
+      },
+      {
+        "at": 1000,
+        "name": "靈徒",
+        "dew": 10,
+        "ticket": 2
+      },
+      {
+        "at": 1150,
+        "name": "地仙",
+        "dew": 16,
+        "ticket": 2
+      },
+      {
+        "at": 1300,
+        "name": "天仙",
+        "dew": 24,
+        "ticket": 3
+      },
+      {
+        "at": 1500,
+        "name": "金仙",
+        "dew": 36,
+        "ticket": 4
+      },
+      {
+        "at": 1750,
+        "name": "太乙",
+        "dew": 52,
+        "ticket": 5
+      }
+    ]
+  },
+  "daily": {
+    "tasks": [
+      {
+        "id": "kill",
+        "name": "擊敗 150 名妖魔",
+        "need": 150,
+        "pts": 30
+      },
+      {
+        "id": "stage",
+        "name": "通關 5 次關卡",
+        "need": 5,
+        "pts": 30
+      },
+      {
+        "id": "summon",
+        "name": "祈願 1 次",
+        "need": 1,
+        "pts": 30
+      },
+      {
+        "id": "levelup",
+        "name": "養成 10 次（升級、升星、法器等都算）",
+        "need": 10,
+        "pts": 30
+      },
+      {
+        "id": "tower",
+        "name": "挑戰試煉之塔 3 次",
+        "need": 3,
+        "pts": 40
+      },
+      {
+        "id": "dungeon",
+        "name": "進入副本 2 次",
+        "need": 2,
+        "pts": 40
+      },
+      {
+        "id": "arena",
+        "name": "競技場出戰 2 次",
+        "need": 2,
+        "pts": 40
+      },
+      {
+        "id": "patrol",
+        "name": "快速巡遊 1 次",
+        "need": 1,
+        "pts": 40
+      }
+    ],
+    "milestones": [
+      {
+        "pts": 50,
+        "dew": 20,
+        "gold": 0,
+        "ticket": 0
+      },
+      {
+        "pts": 100,
+        "dew": 0,
+        "gold": 3000,
+        "ticket": 1
+      },
+      {
+        "pts": 150,
+        "dew": 40,
+        "gold": 0,
+        "ticket": 2
+      },
+      {
+        "pts": 200,
+        "dew": 0,
+        "gold": 8000,
+        "ticket": 3
+      },
+      {
+        "pts": 280,
+        "dew": 80,
+        "gold": 0,
+        "ticket": 5
+      }
+    ],
+    "signin": [
+      {
+        "gold": 1000,
+        "dew": 0,
+        "ticket": 0
+      },
+      {
+        "gold": 0,
+        "dew": 20,
+        "ticket": 0
+      },
+      {
+        "gold": 2000,
+        "dew": 0,
+        "ticket": 1
+      },
+      {
+        "gold": 0,
+        "dew": 40,
+        "ticket": 0
+      },
+      {
+        "gold": 4000,
+        "dew": 0,
+        "ticket": 2
+      },
+      {
+        "gold": 0,
+        "dew": 60,
+        "ticket": 2
+      },
+      {
+        "gold": 8000,
+        "dew": 100,
+        "ticket": 5
+      }
+    ]
+  },
+  "endlessToughByChapter": [
+    1.12,
+    1.24,
+    1.26,
+    1.24,
+    1.27,
+    1.32,
+    1.33,
+    1
+  ],
+  "beats": {
+    "tian": "you",
+    "you": "xuan",
+    "xuan": "fan",
+    "fan": "tian"
+  },
+  "lanes": {
+    "on": true,
+    "reach": 0.6,
+    "pierce": 0.6
+  }
+}

@@ -1,8 +1,10 @@
 @echo off
-rem Double-click to play: starts the game server on http://127.0.0.1:5174/ and opens it in your browser.
-rem Close this window to stop the game.
+rem Double-click to open the Web Preview / Showcase on http://127.0.0.1:5174/ in your browser.
+rem For the primary Native 3D Engine Edition (Godot 4), use start_native.bat instead.
+rem Close this window to stop the preview server.
 chcp 65001 >nul
 cd /d "%~dp0"
+echo [Divine Idle] Starting Web Preview / Showcase Edition (for Native Godot 4 Engine, run start_native.bat)
 
 rem already running (for example started earlier)? then just open the browser
 netstat -ano | findstr /R /C:":5174 .*LISTENING" >nul

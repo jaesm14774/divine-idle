@@ -1,0 +1,1739 @@
+{
+  "schemaVersion": 1,
+  "deliveryModel": "local-pck-delta",
+  "totalFiles": 279,
+  "totalBytes": 43378965,
+  "overallHash": "19d7d6b839a7f925bffd6b03432f53db43ef60458e3ee68373d2f4108206240d",
+  "packs": [
+    {
+      "id": "chapters_pack",
+      "fileCount": 17,
+      "bytes": 15106759,
+      "packHash": "c67bc5968233dbd8a2e06223c2589301e83ff16f17b60123c15b94cf4bf74078",
+      "files": [
+        {
+          "path": "res://assets/bg/adventure.png",
+          "rel": "bg/adventure.png",
+          "bytes": 746469,
+          "sha256": "b3beedf5df618abb8b5d6c3d84eaef40a97f15a85d7c97c5aca1a6feae29e824"
+        },
+        {
+          "path": "res://assets/bg/arena.png",
+          "rel": "bg/arena.png",
+          "bytes": 1107431,
+          "sha256": "bc30277e28a9a69115148099334a9fae6bc3c7ed20078006a4b317c6bbd5df72"
+        },
+        {
+          "path": "res://assets/bg/c1.png",
+          "rel": "bg/c1.png",
+          "bytes": 1412016,
+          "sha256": "16b4cf6e35d86a133a3ec4993818e8e65a7ca7ce320e1cc57f9a440c35b83279"
+        },
+        {
+          "path": "res://assets/bg/c2.png",
+          "rel": "bg/c2.png",
+          "bytes": 979438,
+          "sha256": "bdfc0cb8da7b4658a1072df5053d128c7ac9815157581f9ede574c45288edfe8"
+        },
+        {
+          "path": "res://assets/bg/c3.png",
+          "rel": "bg/c3.png",
+          "bytes": 902989,
+          "sha256": "fc08d923bf9d79ee0088812b77460dbe0b4f4e4ab796e42dc2dceed288226c3a"
+        },
+        {
+          "path": "res://assets/bg/c4.png",
+          "rel": "bg/c4.png",
+          "bytes": 1165104,
+          "sha256": "78d0733bf7422c428cc5e690393e00b153d76ca3a9acc33a4980386dcf59a6bd"
+        },
+        {
+          "path": "res://assets/bg/c5.png",
+          "rel": "bg/c5.png",
+          "bytes": 1088253,
+          "sha256": "8cc44939f76d62c91b8d65d2ff755a282779ddfa8cc727e2df8e5342992642c9"
+        },
+        {
+          "path": "res://assets/bg/c6.png",
+          "rel": "bg/c6.png",
+          "bytes": 119625,
+          "sha256": "b683a30fb1b85f707ff4bc5ce0d0ff0bc8de8365b81adf0a927ddffec86b9572"
+        },
+        {
+          "path": "res://assets/bg/c7.png",
+          "rel": "bg/c7.png",
+          "bytes": 115403,
+          "sha256": "9cb3ac1bbd509c3eee1bd3d9d76e0394bb0e76957523ef144d5901513f10487f"
+        },
+        {
+          "path": "res://assets/bg/c8.png",
+          "rel": "bg/c8.png",
+          "bytes": 129067,
+          "sha256": "1940f1a9e9cd012035dee75ec6ccc176ce79f51fb7804d706c481bed0ccd8710"
+        },
+        {
+          "path": "res://assets/bg/d_dew.png",
+          "rel": "bg/d_dew.png",
+          "bytes": 982325,
+          "sha256": "09e1fc0b8e2eb05216fe071d16ab491c6aa2e2afe771a93e5035d8a14249ee63"
+        },
+        {
+          "path": "res://assets/bg/d_gear.png",
+          "rel": "bg/d_gear.png",
+          "bytes": 1018682,
+          "sha256": "f83abb4c4cb7c1467289410bf79f6b4a56aa074ee638674f53d7f208b642f94b"
+        },
+        {
+          "path": "res://assets/bg/d_gold.png",
+          "rel": "bg/d_gold.png",
+          "bytes": 1084078,
+          "sha256": "192132bdf3854426c9e94afe1834df56b25f864d6a619d77148f11f4f300fb66"
+        },
+        {
+          "path": "res://assets/bg/d_ticket.png",
+          "rel": "bg/d_ticket.png",
+          "bytes": 1052468,
+          "sha256": "1e4856f47ce35cdf40fa1259c5134e8750a62aab4ff8c7051b36cebafa0bb604"
+        },
+        {
+          "path": "res://assets/bg/peak.png",
+          "rel": "bg/peak.png",
+          "bytes": 942397,
+          "sha256": "63771626f29c55f9cbcf90b072dc43fb207c57d589408b22d9d3490afab1167c"
+        },
+        {
+          "path": "res://assets/bg/tower.png",
+          "rel": "bg/tower.png",
+          "bytes": 1119724,
+          "sha256": "c2f7d01aa6486e2943c3b790189c20b824c98a27d598ccc5a82409c2716c0ff9"
+        },
+        {
+          "path": "res://assets/bg/war.png",
+          "rel": "bg/war.png",
+          "bytes": 1141290,
+          "sha256": "d0819d3ac09acf3596d00e1238a6cca31eabeccec8bfb7acf29b4066dac2bb2e"
+        }
+      ]
+    },
+    {
+      "id": "companions_pack",
+      "fileCount": 22,
+      "bytes": 2989481,
+      "packHash": "6005a5c987cd1eb21880a63a32d521bd771f11fed24d5f34c2f701ce79e6b074",
+      "files": [
+        {
+          "path": "res://assets/gear/jiuyou_armor.png",
+          "rel": "gear/jiuyou_armor.png",
+          "bytes": 67416,
+          "sha256": "44e0b24197df56cdc2de648360f3ff0ddcbfd6b18bbf86f708277a0624d3a8d7"
+        },
+        {
+          "path": "res://assets/gear/jiuyou_charm.png",
+          "rel": "gear/jiuyou_charm.png",
+          "bytes": 46145,
+          "sha256": "a83574373bc133e72e5265d906735e1fbd22046936baa9f1617160f25f7ef5e5"
+        },
+        {
+          "path": "res://assets/gear/jiuyou_ring.png",
+          "rel": "gear/jiuyou_ring.png",
+          "bytes": 47639,
+          "sha256": "016db1b79393ebd337301b2d29124e9a7b1a2d8ec644b647d57da3dfbde626fc"
+        },
+        {
+          "path": "res://assets/gear/jiuyou_weapon.png",
+          "rel": "gear/jiuyou_weapon.png",
+          "bytes": 53953,
+          "sha256": "dda6b463fe255502906a148313f77daa66ff76e085140b2e84f52ad6e98cb480"
+        },
+        {
+          "path": "res://assets/gear/puti_armor.png",
+          "rel": "gear/puti_armor.png",
+          "bytes": 81874,
+          "sha256": "e2f7b353e406d618815f2508ff57aae935bbb79b7987bffab88119c5f10f6c1a"
+        },
+        {
+          "path": "res://assets/gear/puti_charm.png",
+          "rel": "gear/puti_charm.png",
+          "bytes": 54220,
+          "sha256": "ce5d9fa81a9cbcadc0ef1122d137a9d8d06bf001e5ec89150fb05fbde585dc4c"
+        },
+        {
+          "path": "res://assets/gear/puti_ring.png",
+          "rel": "gear/puti_ring.png",
+          "bytes": 72680,
+          "sha256": "34f3799ec8437e8877899ddfaac5d91cbe2da22fcb0725d369376367a0fa6c80"
+        },
+        {
+          "path": "res://assets/gear/puti_weapon.png",
+          "rel": "gear/puti_weapon.png",
+          "bytes": 35134,
+          "sha256": "5659f598620a3b7117b6309e8530c1ba404f2c77eb1b1a53f6b0bec3a2d8c014"
+        },
+        {
+          "path": "res://assets/gear/tiangang_armor.png",
+          "rel": "gear/tiangang_armor.png",
+          "bytes": 92672,
+          "sha256": "e432fbaac312ea3197b29d3526976d79025ef6d15f6fd783dc5b254ecfa17dff"
+        },
+        {
+          "path": "res://assets/gear/tiangang_charm.png",
+          "rel": "gear/tiangang_charm.png",
+          "bytes": 67993,
+          "sha256": "10c6b40faa5ac2d31afffa3da99053c758fd826c738eaaec54ae828b0038bfa2"
+        },
+        {
+          "path": "res://assets/gear/tiangang_ring.png",
+          "rel": "gear/tiangang_ring.png",
+          "bytes": 64504,
+          "sha256": "ed605d45792523eea34c4f5e78cd09110282d2a6afe22f7ed92dc7ee100d10fc"
+        },
+        {
+          "path": "res://assets/gear/tiangang_weapon.png",
+          "rel": "gear/tiangang_weapon.png",
+          "bytes": 40238,
+          "sha256": "86cf412518d0701dc366e1caf44c79b58c17246b9b9de9229b0a826a410af669"
+        },
+        {
+          "path": "res://assets/mounts/m_liantai.png",
+          "rel": "mounts/m_liantai.png",
+          "bytes": 222708,
+          "sha256": "d4eea8d9ff36aabd776e8f1cd1bd4ce0b420d8bd5a5e432cdea3479ff2e45d01"
+        },
+        {
+          "path": "res://assets/mounts/m_qingniu.png",
+          "rel": "mounts/m_qingniu.png",
+          "bytes": 207370,
+          "sha256": "dc682db2cafa509029fb31b8d1f481551d37efbe0531309cb45299d3ca85ff04"
+        },
+        {
+          "path": "res://assets/mounts/m_shenlu.png",
+          "rel": "mounts/m_shenlu.png",
+          "bytes": 153534,
+          "sha256": "b58b9a15262e9ef8c752d01d59147f4388fbe2bafbea848e5296cf27cb2f1f0f"
+        },
+        {
+          "path": "res://assets/mounts/m_xiangyun.png",
+          "rel": "mounts/m_xiangyun.png",
+          "bytes": 238333,
+          "sha256": "d2579ebcbaccc0e2f09f971b2a1c60ec30718edc7d4390be3f42be743ff964de"
+        },
+        {
+          "path": "res://assets/pets/p_baize.png",
+          "rel": "pets/p_baize.png",
+          "bytes": 208353,
+          "sha256": "e975830e918f158b4a35a427d8f382015cc7466ba735829ea3314fab3521120f"
+        },
+        {
+          "path": "res://assets/pets/p_jinwu.png",
+          "rel": "pets/p_jinwu.png",
+          "bytes": 239725,
+          "sha256": "cd65b61fd0d4af2ed86bd72468cd317567016cfe63e5cf70541c6976999d4881"
+        },
+        {
+          "path": "res://assets/pets/p_qilin.png",
+          "rel": "pets/p_qilin.png",
+          "bytes": 245130,
+          "sha256": "5c945088c55d66671f63bafa6bb9acb9efc225fd5c9046c3a1b5feb9139a834b"
+        },
+        {
+          "path": "res://assets/pets/p_qingluan.png",
+          "rel": "pets/p_qingluan.png",
+          "bytes": 221421,
+          "sha256": "8b798eadacdd71076e6148b78213f22b4395e7bcf85548676013179475111a7d"
+        },
+        {
+          "path": "res://assets/pets/p_xuangui.png",
+          "rel": "pets/p_xuangui.png",
+          "bytes": 269482,
+          "sha256": "e250d83f0c711aad7c681dc2cd44dd4a2184cf50e44aa093669e60c1bd62f449"
+        },
+        {
+          "path": "res://assets/pets/p_zhuque.png",
+          "rel": "pets/p_zhuque.png",
+          "bytes": 258957,
+          "sha256": "6a9ed5ce89179d218df5cb52fc1faab9e585d7e88d73cb2d8c9c3fe246643697"
+        }
+      ]
+    },
+    {
+      "id": "core_ui_pack",
+      "fileCount": 5,
+      "bytes": 1005695,
+      "packHash": "9fff6e0c972c075978ce48b8808cd2cc860995fa98aae69a9429b2e91a9539d0",
+      "files": [
+        {
+          "path": "res://assets/currency/dao.png",
+          "rel": "currency/dao.png",
+          "bytes": 28897,
+          "sha256": "9464473cfdaf2fd332f853034a75bcad32c3f645c00eec8ac102954102b4f904"
+        },
+        {
+          "path": "res://assets/currency/dew.png",
+          "rel": "currency/dew.png",
+          "bytes": 30914,
+          "sha256": "dfe21b79b028a24bd5b267c8da7229852be72a097395ae0ce6f4d5c18661e367"
+        },
+        {
+          "path": "res://assets/currency/gold.png",
+          "rel": "currency/gold.png",
+          "bytes": 25407,
+          "sha256": "be0303ea69467eafbde013259d00128df7cc05842bc44cae27492c21eb9c53b3"
+        },
+        {
+          "path": "res://assets/currency/ticket.png",
+          "rel": "currency/ticket.png",
+          "bytes": 28848,
+          "sha256": "c58d808a775f97fc5a835f2378f9ade26b45ad784dcd182c27eab7963cbffb39"
+        },
+        {
+          "path": "res://assets/ui/logo.png",
+          "rel": "ui/logo.png",
+          "bytes": 891629,
+          "sha256": "7d8c5b3cb7a6ac109c59a3f105e66c72f53f542b3cdb270fab52c63424c875d6"
+        }
+      ]
+    },
+    {
+      "id": "enemies_pack",
+      "fileCount": 34,
+      "bytes": 7257014,
+      "packHash": "593b68a1ab9b09f8df2c2a17d45eddf8ef7f33854ef96bf96002fce107367f77",
+      "files": [
+        {
+          "path": "res://assets/enemies/b_duotian.png",
+          "rel": "enemies/b_duotian.png",
+          "bytes": 460926,
+          "sha256": "a2cef2d3faa2ba848565fac453130597f3aa9bb7f4fbd99e9abcdf03f64811af"
+        },
+        {
+          "path": "res://assets/enemies/b_fenrir.png",
+          "rel": "enemies/b_fenrir.png",
+          "bytes": 75326,
+          "sha256": "36240762ddbc988cc3c5417feaa8d2b69310e7f8d5adfd8d765d17d9237db0c8"
+        },
+        {
+          "path": "res://assets/enemies/b_heishan.png",
+          "rel": "enemies/b_heishan.png",
+          "bytes": 472402,
+          "sha256": "833f9bd1a3b317947533e3b6485cb837404d3c33b32b1352b8332a1aae0ea20f"
+        },
+        {
+          "path": "res://assets/enemies/b_jiuyou.png",
+          "rel": "enemies/b_jiuyou.png",
+          "bytes": 347686,
+          "sha256": "2929398c485464230b60be56bc395cb22ebfd78804ede2d3a9229694a8a35365"
+        },
+        {
+          "path": "res://assets/enemies/b_liuer.png",
+          "rel": "enemies/b_liuer.png",
+          "bytes": 77044,
+          "sha256": "e332464bf1606e39e1c93f33b698a6db300469a86ff152b19bb13b04b37d6d4f"
+        },
+        {
+          "path": "res://assets/enemies/b_luohou.png",
+          "rel": "enemies/b_luohou.png",
+          "bytes": 78136,
+          "sha256": "37290703b66320c8f5dd0752e58882e74070841bb56ce879eeada0d8ad821166"
+        },
+        {
+          "path": "res://assets/enemies/b_tianmo.png",
+          "rel": "enemies/b_tianmo.png",
+          "bytes": 510840,
+          "sha256": "209bc22cd51c2ff911653ac02dee3a42e35ef17130998bab96b2ceddda590c16"
+        },
+        {
+          "path": "res://assets/enemies/b_wangu.png",
+          "rel": "enemies/b_wangu.png",
+          "bytes": 434181,
+          "sha256": "43cfe588be3a9c3226cc7435426a807b274efb98cb8c6725c0e2b6ea528664a9"
+        },
+        {
+          "path": "res://assets/enemies/b_yamata.png",
+          "rel": "enemies/b_yamata.png",
+          "bytes": 73301,
+          "sha256": "d3539089e7b6dadd6a2e7262541df1b325fc3a4a7e4e57cfd554fbbf70a7608b"
+        },
+        {
+          "path": "res://assets/enemies/e_baigu.png",
+          "rel": "enemies/e_baigu.png",
+          "bytes": 77936,
+          "sha256": "e9becc046b50b46aeee840b28e64e9efd56907c8cc9b6abcd5816133d841b88f"
+        },
+        {
+          "path": "res://assets/enemies/e_cerberus.png",
+          "rel": "enemies/e_cerberus.png",
+          "bytes": 79710,
+          "sha256": "3950241521731db0d3e190df905a847666d040d24c142763b666613f11dff3f0"
+        },
+        {
+          "path": "res://assets/enemies/e_duoyu.png",
+          "rel": "enemies/e_duoyu.png",
+          "bytes": 255525,
+          "sha256": "5fc645a766fee21b43c7aa128780495a65fe07f8b0907efee4a296ec0caca401"
+        },
+        {
+          "path": "res://assets/enemies/e_feitou.png",
+          "rel": "enemies/e_feitou.png",
+          "bytes": 218969,
+          "sha256": "01d965aaa85ee8ae0fa04f17b789662dd60d620e94d582d9e8a5fe01d7a9b167"
+        },
+        {
+          "path": "res://assets/enemies/e_frostgiant.png",
+          "rel": "enemies/e_frostgiant.png",
+          "bytes": 84219,
+          "sha256": "565994af47735ac4d7e5389ebd4e502357e1db63e464efcab3b65c8207d3dcea"
+        },
+        {
+          "path": "res://assets/enemies/e_goushou.png",
+          "rel": "enemies/e_goushou.png",
+          "bytes": 214978,
+          "sha256": "c7ee84682c689465f417774c750ba8cc67535649d6917b5afb7a8f518f698617"
+        },
+        {
+          "path": "res://assets/enemies/e_honghaier.png",
+          "rel": "enemies/e_honghaier.png",
+          "bytes": 77479,
+          "sha256": "e724ffff2a08d4c492c3272a021e6e708519eb23fa083de5dbd98ddf3d3c5e1c"
+        },
+        {
+          "path": "res://assets/enemies/e_hundun.png",
+          "rel": "enemies/e_hundun.png",
+          "bytes": 214203,
+          "sha256": "e054da0e04fc41aa01d9190907252c92913b363eea8498daef62a1df974e5fcd"
+        },
+        {
+          "path": "res://assets/enemies/e_huyao.png",
+          "rel": "enemies/e_huyao.png",
+          "bytes": 531744,
+          "sha256": "41731f6a6d2eb66d1e445522e5b967f4da6d7ae9f2bf80a0e9612206b9e7844d"
+        },
+        {
+          "path": "res://assets/enemies/e_kulou.png",
+          "rel": "enemies/e_kulou.png",
+          "bytes": 204088,
+          "sha256": "6ac7b6a9f127320d719206aace810e35c2a385fa6ecb57616b45ee474bfcf5b3"
+        },
+        {
+          "path": "res://assets/enemies/e_medusa.png",
+          "rel": "enemies/e_medusa.png",
+          "bytes": 77127,
+          "sha256": "56f003e4f2cc95789d273c7672091952198311b45bc6b65be7039bb378197415"
+        },
+        {
+          "path": "res://assets/enemies/e_motong.png",
+          "rel": "enemies/e_motong.png",
+          "bytes": 269297,
+          "sha256": "6813d7a02a35e050d15b28f03dc8a89173e03e0f61f65e4bd88813d37df0bb78"
+        },
+        {
+          "path": "res://assets/enemies/e_shanxiao.png",
+          "rel": "enemies/e_shanxiao.png",
+          "bytes": 467775,
+          "sha256": "20c362acf86cf2fe0bbbb45ed6cd991477cf9525a0a1ef296db79473dd502d10"
+        },
+        {
+          "path": "res://assets/enemies/e_shihun.png",
+          "rel": "enemies/e_shihun.png",
+          "bytes": 250207,
+          "sha256": "5fe42172084b5fec97e66b6d850be8e5f58416eaf2913bc05910df20bdd75e64"
+        },
+        {
+          "path": "res://assets/enemies/e_shimo.png",
+          "rel": "enemies/e_shimo.png",
+          "bytes": 233516,
+          "sha256": "08c487b9354c8c0ccf0cd11586951370ba813a8d307002c1ca80c74c8e4ddde0"
+        },
+        {
+          "path": "res://assets/enemies/e_shuigui.png",
+          "rel": "enemies/e_shuigui.png",
+          "bytes": 197280,
+          "sha256": "0b1242921e435580131bb1a7e9a28d55370cd290094a8821d4497845e80c9ab1"
+        },
+        {
+          "path": "res://assets/enemies/e_shuten.png",
+          "rel": "enemies/e_shuten.png",
+          "bytes": 73779,
+          "sha256": "c65e872e8dcdef6bb9c058ae4179844630e1ffdee148dceaea4db9f8944f0990"
+        },
+        {
+          "path": "res://assets/enemies/e_sphinx.png",
+          "rel": "enemies/e_sphinx.png",
+          "bytes": 80074,
+          "sha256": "c30af273776cc65d42e459023ada003fa77afa9a856594a9ad9e749421bd9e98"
+        },
+        {
+          "path": "res://assets/enemies/e_valkyrie_shadow.png",
+          "rel": "enemies/e_valkyrie_shadow.png",
+          "bytes": 82488,
+          "sha256": "264c8f04d003e5ee5c712b4862bc8c3a4356dd8cb1585b5d88974b97d2bfb858"
+        },
+        {
+          "path": "res://assets/enemies/e_wugong.png",
+          "rel": "enemies/e_wugong.png",
+          "bytes": 187573,
+          "sha256": "bd7c752575f85ff60a0b2251b24e527ec9ee28ca8e684d15290d01216c680b27"
+        },
+        {
+          "path": "res://assets/enemies/e_xiangliu.png",
+          "rel": "enemies/e_xiangliu.png",
+          "bytes": 77797,
+          "sha256": "d5621bae0ef0f1e50c6ec999c9689490fca527856d4545daeee07e728cebc6ba"
+        },
+        {
+          "path": "res://assets/enemies/e_xiaogui.png",
+          "rel": "enemies/e_xiaogui.png",
+          "bytes": 221134,
+          "sha256": "652a2fa749bc2ced47eab9bcdde5da848c340069f43b5af9aaff320f2bc008e8"
+        },
+        {
+          "path": "res://assets/enemies/e_yexing.png",
+          "rel": "enemies/e_yexing.png",
+          "bytes": 217155,
+          "sha256": "687494ca439ccaccca4aef12b1023bd3e4d6cb3bc44f5a6e25c46abe241a74a8"
+        },
+        {
+          "path": "res://assets/enemies/e_yunwu.png",
+          "rel": "enemies/e_yunwu.png",
+          "bytes": 253894,
+          "sha256": "cd2deccd96f3e8d620859e8ac771fc954bd584089bb2684d39a9b6ffe5f3dd1d"
+        },
+        {
+          "path": "res://assets/enemies/e_zhizhu.png",
+          "rel": "enemies/e_zhizhu.png",
+          "bytes": 79225,
+          "sha256": "763f0107df5055fd59df98151cdcd3bfa8d5bbed7200d1ccdc29ae73d3d48b40"
+        }
+      ]
+    },
+    {
+      "id": "heroes_pack",
+      "fileCount": 44,
+      "bytes": 13618359,
+      "packHash": "0ab2aa0e909d5bf7f756221cfc5f097719222b60967955b6b83d94026d3e950d",
+      "files": [
+        {
+          "path": "res://assets/heroes/h_amaterasu.png",
+          "rel": "heroes/h_amaterasu.png",
+          "bytes": 351911,
+          "sha256": "2649f755eca6e8fffe3c9a626b72eb0601acaf91ff28ecc2045c9617760b8f8d"
+        },
+        {
+          "path": "res://assets/heroes/h_anubis.png",
+          "rel": "heroes/h_anubis.png",
+          "bytes": 283384,
+          "sha256": "bea2869949e903a681f679b222e79be0979a1790424b76523f04ba841c70521c"
+        },
+        {
+          "path": "res://assets/heroes/h_athena.png",
+          "rel": "heroes/h_athena.png",
+          "bytes": 351947,
+          "sha256": "1435336e2bc0a49deeca48adbda436300f8be24e0ea0ebaa4ee800f904d25756"
+        },
+        {
+          "path": "res://assets/heroes/h_banruo.png",
+          "rel": "heroes/h_banruo.png",
+          "bytes": 267286,
+          "sha256": "f9dfb4784dc6ba27d6302fc743182b844f98f16aa26486ab22ad58cc1fa571aa"
+        },
+        {
+          "path": "res://assets/heroes/h_chiyan.png",
+          "rel": "heroes/h_chiyan.png",
+          "bytes": 376693,
+          "sha256": "9233d2f62374f6c89969c30743353288f6d15f3532640bc02acf10765673ebed"
+        },
+        {
+          "path": "res://assets/heroes/h_daji.png",
+          "rel": "heroes/h_daji.png",
+          "bytes": 406760,
+          "sha256": "3ea7a3c7bd270362972b9012381d1e343198189d6500d98e0a3b6a395e18d678"
+        },
+        {
+          "path": "res://assets/heroes/h_danlu.png",
+          "rel": "heroes/h_danlu.png",
+          "bytes": 295993,
+          "sha256": "3280bda56e5c8e1ddf47335b446a5a7e8f08c14ee772577efbf3f88b71d483d3"
+        },
+        {
+          "path": "res://assets/heroes/h_dizang.png",
+          "rel": "heroes/h_dizang.png",
+          "bytes": 316267,
+          "sha256": "41685a243a4031684ef41d9b23662964278f82eeafdf3eac7b8e35a89aaac1f7"
+        },
+        {
+          "path": "res://assets/heroes/h_duee.png",
+          "rel": "heroes/h_duee.png",
+          "bytes": 321999,
+          "sha256": "e9048fadd52cf755d52e91bc74f5d03de6d49b845e97f61dfad77f294bc00b69"
+        },
+        {
+          "path": "res://assets/heroes/h_fenyu.png",
+          "rel": "heroes/h_fenyu.png",
+          "bytes": 383730,
+          "sha256": "7341c0bb679458e480e6ff144baec064dd957b6b2768341f2e7a51a681a0c261"
+        },
+        {
+          "path": "res://assets/heroes/h_fulu.png",
+          "rel": "heroes/h_fulu.png",
+          "bytes": 342443,
+          "sha256": "b2dd6ec8acd1e07693cd41d77f1073f4b93746976a11d0114b25ba8f4200b2e7"
+        },
+        {
+          "path": "res://assets/heroes/h_fumo.png",
+          "rel": "heroes/h_fumo.png",
+          "bytes": 281533,
+          "sha256": "75da78abae1cd0e144332354b942437f2d711d06b9c4e18fb3b3ba018406ad37"
+        },
+        {
+          "path": "res://assets/heroes/h_guanyin.png",
+          "rel": "heroes/h_guanyin.png",
+          "bytes": 311601,
+          "sha256": "58bdcfe42366fdade7f6338d89fde771449e324784d69ae457473952a339323c"
+        },
+        {
+          "path": "res://assets/heroes/h_guanyu.png",
+          "rel": "heroes/h_guanyu.png",
+          "bytes": 369208,
+          "sha256": "6f28de3d7c9735e613a50d5fbfde6fa27a7c4306c596c1d57f87078e24a7ecf5"
+        },
+        {
+          "path": "res://assets/heroes/h_laojun.png",
+          "rel": "heroes/h_laojun.png",
+          "bytes": 292208,
+          "sha256": "6585e7596811d34a8f1672aa55148a8a62b37926bfbc47ffb15079f74f313f26"
+        },
+        {
+          "path": "res://assets/heroes/h_leiding.png",
+          "rel": "heroes/h_leiding.png",
+          "bytes": 360544,
+          "sha256": "5c9f144bbe5fa740e165a6ae6706132fac451e172ab7d819719a15b96df631c0"
+        },
+        {
+          "path": "res://assets/heroes/h_lingui.png",
+          "rel": "heroes/h_lingui.png",
+          "bytes": 363149,
+          "sha256": "1121114a10cf103504960d3ed3632d72332ffcdf8692df7a8572c01affe1156c"
+        },
+        {
+          "path": "res://assets/heroes/h_mazu.png",
+          "rel": "heroes/h_mazu.png",
+          "bytes": 357181,
+          "sha256": "bd0f02b6b0e4adaed3b6876378b0de07f99182caae8001796aba2a50aabbb912"
+        },
+        {
+          "path": "res://assets/heroes/h_nezha.png",
+          "rel": "heroes/h_nezha.png",
+          "bytes": 381132,
+          "sha256": "72388498fc6b9702031ea75edd9569b4e8a453eec25837dd3790e7e60289ef84"
+        },
+        {
+          "path": "res://assets/heroes/h_niumowang.png",
+          "rel": "heroes/h_niumowang.png",
+          "bytes": 341911,
+          "sha256": "7a8d58c2fe07c90c88c3350f97de753eb44a6cf9ef9aaaa1fac2acb4d0357a87"
+        },
+        {
+          "path": "res://assets/heroes/h_odin.png",
+          "rel": "heroes/h_odin.png",
+          "bytes": 403804,
+          "sha256": "6439af43156d93632c834fe74f5d8603c2cc5fb2b03f159379c3b672aff74e4e"
+        },
+        {
+          "path": "res://assets/heroes/h_panguan.png",
+          "rel": "heroes/h_panguan.png",
+          "bytes": 318703,
+          "sha256": "e0a376612183ab4882fe4fabb5b8b4ac3b11bd291859e08a9ae09c524212fd32"
+        },
+        {
+          "path": "res://assets/heroes/h_puti.png",
+          "rel": "heroes/h_puti.png",
+          "bytes": 269459,
+          "sha256": "983bac4aa1aa2c53df29967e537234fa773fc48fb0aaa2d49c953a9e6aec7015"
+        },
+        {
+          "path": "res://assets/heroes/h_susanoo.png",
+          "rel": "heroes/h_susanoo.png",
+          "bytes": 335280,
+          "sha256": "b6635877f86dec882a8fbd23462cfaad62c2f25600c5856bc36124b7ab3d6459"
+        },
+        {
+          "path": "res://assets/heroes/h_thor.png",
+          "rel": "heroes/h_thor.png",
+          "bytes": 352132,
+          "sha256": "73c521971951f67e85b530698d3c0434244313a0e5e469ac408db7974034b94e"
+        },
+        {
+          "path": "res://assets/heroes/h_tongtian.png",
+          "rel": "heroes/h_tongtian.png",
+          "bytes": 349489,
+          "sha256": "dc690e32bbf3359d9c9257695fd4b12c4c7fc9aa86ed6b140ddc5737218db0b1"
+        },
+        {
+          "path": "res://assets/heroes/h_wuchang.png",
+          "rel": "heroes/h_wuchang.png",
+          "bytes": 427914,
+          "sha256": "8ac5ade5392eab2c2845db4372285839ecbf2a181115c49c42ee7183f6053466"
+        },
+        {
+          "path": "res://assets/heroes/h_wukong.png",
+          "rel": "heroes/h_wukong.png",
+          "bytes": 335476,
+          "sha256": "0325130543f575f68b2cb27aeaf37046ad5d3be11e46a96ba608bc559f00970e"
+        },
+        {
+          "path": "res://assets/heroes/h_xingtian.png",
+          "rel": "heroes/h_xingtian.png",
+          "bytes": 423404,
+          "sha256": "b80f67b5c2072509f75c50d4df516e92e514d04c9cbdcf2f0011071aedfd1e0a"
+        },
+        {
+          "path": "res://assets/heroes/h_yanluo.png",
+          "rel": "heroes/h_yanluo.png",
+          "bytes": 363625,
+          "sha256": "31f84e2925a8461e499f35c9962516be4b1165010722ecaa3a12272088717755"
+        },
+        {
+          "path": "res://assets/heroes/h_yaochi.png",
+          "rel": "heroes/h_yaochi.png",
+          "bytes": 345747,
+          "sha256": "168dce33d400891c2c33ed58be89a6ae08603a3d7227a23ec073f5292160a59a"
+        },
+        {
+          "path": "res://assets/heroes/h_yecha.png",
+          "rel": "heroes/h_yecha.png",
+          "bytes": 329471,
+          "sha256": "d8262b9c96b5e2246aef69e45855047ec2fbdbd5bd8e37d7de07d761a7d17cc6"
+        },
+        {
+          "path": "res://assets/heroes/h_yinhun.png",
+          "rel": "heroes/h_yinhun.png",
+          "bytes": 341204,
+          "sha256": "823b3bf76f45c2ba967a49fbe97bea72dbdb90e26d4bd08010a61542a9b9259d"
+        },
+        {
+          "path": "res://assets/heroes/h_yujian.png",
+          "rel": "heroes/h_yujian.png",
+          "bytes": 365145,
+          "sha256": "b314885b3763532af29d85f92d1c0ccbaf2df55f620457674df04aeb5e687c63"
+        },
+        {
+          "path": "res://assets/heroes/h_yunjie.png",
+          "rel": "heroes/h_yunjie.png",
+          "bytes": 367414,
+          "sha256": "cade6a610e7869b6e1f603cb7b6ca5e52fcc0808c642891f8eb34b362818f348"
+        },
+        {
+          "path": "res://assets/heroes/h_zeus.png",
+          "rel": "heroes/h_zeus.png",
+          "bytes": 338859,
+          "sha256": "c23f782d1ce4757d916dfc3ed694b53e04354d375cbb33f9e51e06bfd9f1863c"
+        },
+        {
+          "path": "res://assets/heroes/poses/h_puti_attack.png",
+          "rel": "heroes/poses/h_puti_attack.png",
+          "bytes": 122515,
+          "sha256": "943d7dce226431a4bd3fe365cdb0a6cab194320e1c6e4e42bad91c39b52049d7"
+        },
+        {
+          "path": "res://assets/heroes/poses/h_puti_cast.png",
+          "rel": "heroes/poses/h_puti_cast.png",
+          "bytes": 142169,
+          "sha256": "2c54f27ce63a3607ae47fad933adbe5b0eec2cd4e99cf475b54baaaaa08bd29c"
+        },
+        {
+          "path": "res://assets/heroes/poses/h_puti_hurt.png",
+          "rel": "heroes/poses/h_puti_hurt.png",
+          "bytes": 114659,
+          "sha256": "a29e5eae963690894e10969d7376e84dadccf6e4b1ff34d67de4bb8e88414560"
+        },
+        {
+          "path": "res://assets/heroes/poses/h_puti_idle.png",
+          "rel": "heroes/poses/h_puti_idle.png",
+          "bytes": 128440,
+          "sha256": "099719aeac7126dc19f7f441ce009dacfce4431a4d8572392aa9fffa26f215db"
+        },
+        {
+          "path": "res://assets/heroes/poses/h_yunjie_attack.png",
+          "rel": "heroes/poses/h_yunjie_attack.png",
+          "bytes": 167928,
+          "sha256": "7db0f6998fed89a16d2c31379dbab7484dd5ed16172b6e244d066ee5387ca09f"
+        },
+        {
+          "path": "res://assets/heroes/poses/h_yunjie_cast.png",
+          "rel": "heroes/poses/h_yunjie_cast.png",
+          "bytes": 189896,
+          "sha256": "adf68a727d5b7ac4ffc219fc4dcfb3bc7bfbbd88b9a5e938611f4cbdfebc56cf"
+        },
+        {
+          "path": "res://assets/heroes/poses/h_yunjie_hurt.png",
+          "rel": "heroes/poses/h_yunjie_hurt.png",
+          "bytes": 155246,
+          "sha256": "ace3a7ff8bf7e2365c4f768003834a141eea498797f53af9744074dffc04f815"
+        },
+        {
+          "path": "res://assets/heroes/poses/h_yunjie_idle.png",
+          "rel": "heroes/poses/h_yunjie_idle.png",
+          "bytes": 173500,
+          "sha256": "30cca99883a32c20bfa8a351e2e30bb26501ce9b85a046a5ab01a9e14df5f1f2"
+        }
+      ]
+    },
+    {
+      "id": "models_3d_pack",
+      "fileCount": 5,
+      "bytes": 864332,
+      "packHash": "20888ac89e59ce677156c34219737b545a3ccb723e4d615ee4412fa0f3793cb3",
+      "files": [
+        {
+          "path": "res://assets/models/artifact_fan.glb",
+          "rel": "models/artifact_fan.glb",
+          "bytes": 258192,
+          "sha256": "3de5fcee21c60dc9e1021cd251dc5700e60bd32861fed688d5acfc8a599854ea"
+        },
+        {
+          "path": "res://assets/models/artifact_tian.glb",
+          "rel": "models/artifact_tian.glb",
+          "bytes": 79788,
+          "sha256": "18360e1a03d53e6f8ecab1cf5042c2563c86039f6072e9935055855db6ec4888"
+        },
+        {
+          "path": "res://assets/models/artifact_xuan.glb",
+          "rel": "models/artifact_xuan.glb",
+          "bytes": 196008,
+          "sha256": "080d317d7e5e385ca848081a4ce0ba7503a29e33df5109db635cadd5a00ccf3d"
+        },
+        {
+          "path": "res://assets/models/artifact_yao.glb",
+          "rel": "models/artifact_yao.glb",
+          "bytes": 119544,
+          "sha256": "05488b8074564af8fd64f38c824c4b60693c32d2382c7a677e5d3b14287f0eb7"
+        },
+        {
+          "path": "res://assets/models/artifact_you.glb",
+          "rel": "models/artifact_you.glb",
+          "bytes": 210800,
+          "sha256": "33440b20c4a45a49bc9f699c5aa555bf5599155805f4424a03f62e4905f9f524"
+        }
+      ]
+    },
+    {
+      "id": "skills_pack",
+      "fileCount": 152,
+      "bytes": 2537325,
+      "packHash": "f71794149c9fce30886f5cbb0fbb60d305e61fdef76a605b6ba4cef5a69f01e0",
+      "files": [
+        {
+          "path": "res://assets/skills/basic_h_amaterasu.png",
+          "rel": "skills/basic_h_amaterasu.png",
+          "bytes": 1365,
+          "sha256": "827ae07c3831dac29f77f818c47d18b2a79ed867fd41ac635fe334f4b1578ec7"
+        },
+        {
+          "path": "res://assets/skills/basic_h_anubis.png",
+          "rel": "skills/basic_h_anubis.png",
+          "bytes": 1182,
+          "sha256": "b368be029768183da3bf3375f7745d3d90f12fb4f0c5e479e030b3f0c7736e2d"
+        },
+        {
+          "path": "res://assets/skills/basic_h_athena.png",
+          "rel": "skills/basic_h_athena.png",
+          "bytes": 1580,
+          "sha256": "b11c631ebf1e69cc0c86efc9724b1d03967de4e2e61d8d9ac6aae4243055d923"
+        },
+        {
+          "path": "res://assets/skills/basic_h_banruo.png",
+          "rel": "skills/basic_h_banruo.png",
+          "bytes": 37389,
+          "sha256": "bfbbc3cc51d52d9003efb63fa97b0e55cb91247b5ca61fd753113031bd828827"
+        },
+        {
+          "path": "res://assets/skills/basic_h_chiyan.png",
+          "rel": "skills/basic_h_chiyan.png",
+          "bytes": 39624,
+          "sha256": "424791be95112dbcd5fe16a288557b9b516a6940c0a92c9d42826c32dc6dc911"
+        },
+        {
+          "path": "res://assets/skills/basic_h_daji.png",
+          "rel": "skills/basic_h_daji.png",
+          "bytes": 1477,
+          "sha256": "fbf5a9d7be3b29cd3ac0269c781703575bbfe8afdd2cde67123e7ec624320a32"
+        },
+        {
+          "path": "res://assets/skills/basic_h_danlu.png",
+          "rel": "skills/basic_h_danlu.png",
+          "bytes": 47164,
+          "sha256": "5177a71c508564664048e369ce452a77074c943f2a3138156f509427c158dc8f"
+        },
+        {
+          "path": "res://assets/skills/basic_h_dizang.png",
+          "rel": "skills/basic_h_dizang.png",
+          "bytes": 1216,
+          "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+        },
+        {
+          "path": "res://assets/skills/basic_h_duee.png",
+          "rel": "skills/basic_h_duee.png",
+          "bytes": 51683,
+          "sha256": "7eff6be052e9b610dc86a10eb1cfa292934778b7f3a2ef1c5585ee8e880d67c6"
+        },
+        {
+          "path": "res://assets/skills/basic_h_fenyu.png",
+          "rel": "skills/basic_h_fenyu.png",
+          "bytes": 38694,
+          "sha256": "6749dd95e1250af11efd2dd007d6f43d39dfcc082b095712d5bbdad0eca38f66"
+        },
+        {
+          "path": "res://assets/skills/basic_h_fulu.png",
+          "rel": "skills/basic_h_fulu.png",
+          "bytes": 38637,
+          "sha256": "e3b3415e2ab7d6c3409c3dea6a2a59500abe719f59dab3727d509fe0b17e6458"
+        },
+        {
+          "path": "res://assets/skills/basic_h_fumo.png",
+          "rel": "skills/basic_h_fumo.png",
+          "bytes": 42035,
+          "sha256": "9bc7bf05522027881f303241adfdabaff912d09e59ad8b6177b235c85e8ccd61"
+        },
+        {
+          "path": "res://assets/skills/basic_h_guanyin.png",
+          "rel": "skills/basic_h_guanyin.png",
+          "bytes": 2070,
+          "sha256": "3d54455c0b81ae8c13ba071b810bfb3bf8584166d1c26f07a3f3c94afed932e5"
+        },
+        {
+          "path": "res://assets/skills/basic_h_guanyu.png",
+          "rel": "skills/basic_h_guanyu.png",
+          "bytes": 1036,
+          "sha256": "b4710b4a8266f3dabf95f67fe91ed2c5cf44a1db3a0722a91ed42ca97aea6d12"
+        },
+        {
+          "path": "res://assets/skills/basic_h_laojun.png",
+          "rel": "skills/basic_h_laojun.png",
+          "bytes": 1544,
+          "sha256": "4f541d1a555561d40f92b1a838699f30f392da8b8f3fea0b7ae2cfec668433dc"
+        },
+        {
+          "path": "res://assets/skills/basic_h_leiding.png",
+          "rel": "skills/basic_h_leiding.png",
+          "bytes": 41997,
+          "sha256": "bed60768cfb0723fcf8290e63520113af48dc82f84052dce703cf204e96f4ab4"
+        },
+        {
+          "path": "res://assets/skills/basic_h_lingui.png",
+          "rel": "skills/basic_h_lingui.png",
+          "bytes": 45232,
+          "sha256": "bd56399e2dfbc83f0aa1f494fd09c5bee74f0e580f316a78acbcea20e9730bce"
+        },
+        {
+          "path": "res://assets/skills/basic_h_mazu.png",
+          "rel": "skills/basic_h_mazu.png",
+          "bytes": 1461,
+          "sha256": "17fc2e4b36db5359901a1ea83b6bfec815c62f2bc4c6922249b9f960d2e4c19d"
+        },
+        {
+          "path": "res://assets/skills/basic_h_nezha.png",
+          "rel": "skills/basic_h_nezha.png",
+          "bytes": 1770,
+          "sha256": "72c9d284768fc8e17bc0444174df8519c9fe7917cba5d3fd4a654b6176a8d132"
+        },
+        {
+          "path": "res://assets/skills/basic_h_niumowang.png",
+          "rel": "skills/basic_h_niumowang.png",
+          "bytes": 1336,
+          "sha256": "549f7e4c7b342f9bbcb43ae17c8f5324baa404861dffdb42a0fb2f4f324e2aed"
+        },
+        {
+          "path": "res://assets/skills/basic_h_odin.png",
+          "rel": "skills/basic_h_odin.png",
+          "bytes": 1200,
+          "sha256": "21d802b4e0dbafdd1e5f1411e2eba210cfa87c7f8043523347cdbf6fbb07b106"
+        },
+        {
+          "path": "res://assets/skills/basic_h_panguan.png",
+          "rel": "skills/basic_h_panguan.png",
+          "bytes": 43351,
+          "sha256": "e84328033d92509e12ace15bddf44fdb7e88f29195bc8e01107a4cd492428466"
+        },
+        {
+          "path": "res://assets/skills/basic_h_puti.png",
+          "rel": "skills/basic_h_puti.png",
+          "bytes": 34748,
+          "sha256": "f5781cd5b24f0f60d84ca00139f45ada9392b8ed086eb33a58c59d91c3eb0ed6"
+        },
+        {
+          "path": "res://assets/skills/basic_h_susanoo.png",
+          "rel": "skills/basic_h_susanoo.png",
+          "bytes": 1409,
+          "sha256": "97b6a4c9acb892af506c770762813a3a53db732677eba5ce2134784ec70a7aca"
+        },
+        {
+          "path": "res://assets/skills/basic_h_thor.png",
+          "rel": "skills/basic_h_thor.png",
+          "bytes": 650,
+          "sha256": "895351aa9c929ae0b9cc0c85d23b44aba9d8bf5ffb6a4a5afc5251bdc32899e3"
+        },
+        {
+          "path": "res://assets/skills/basic_h_tongtian.png",
+          "rel": "skills/basic_h_tongtian.png",
+          "bytes": 1140,
+          "sha256": "0c684b68c520f6903337e3a2073b978156b66bf02995d321c5b0723912acaedc"
+        },
+        {
+          "path": "res://assets/skills/basic_h_wuchang.png",
+          "rel": "skills/basic_h_wuchang.png",
+          "bytes": 1488,
+          "sha256": "e7d9be91833b2236cb59a33c2172e72a76d3f4d2fa5d964b7301aa110a13e431"
+        },
+        {
+          "path": "res://assets/skills/basic_h_wukong.png",
+          "rel": "skills/basic_h_wukong.png",
+          "bytes": 1263,
+          "sha256": "9f3a5ec576d519ba5526bd5b3b1775e765a8af5c03ec6695675411c88a7fe28c"
+        },
+        {
+          "path": "res://assets/skills/basic_h_xingtian.png",
+          "rel": "skills/basic_h_xingtian.png",
+          "bytes": 1198,
+          "sha256": "aa99d4bd996cc4aaa08be525065ce63a6991e2810640812653eaed8cf05dd25b"
+        },
+        {
+          "path": "res://assets/skills/basic_h_yanluo.png",
+          "rel": "skills/basic_h_yanluo.png",
+          "bytes": 1230,
+          "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+        },
+        {
+          "path": "res://assets/skills/basic_h_yaochi.png",
+          "rel": "skills/basic_h_yaochi.png",
+          "bytes": 41521,
+          "sha256": "eb2dca2aba8281ed9047d6882838e66dc524f7ee5e1070863d6ff23f3e43d2a7"
+        },
+        {
+          "path": "res://assets/skills/basic_h_yecha.png",
+          "rel": "skills/basic_h_yecha.png",
+          "bytes": 32798,
+          "sha256": "cc565ca0f05a8608e1843999630d1f440ce837de3ded07381ec121c5efa3e356"
+        },
+        {
+          "path": "res://assets/skills/basic_h_yinhun.png",
+          "rel": "skills/basic_h_yinhun.png",
+          "bytes": 45833,
+          "sha256": "54708028d4d5ba25186963e83e4bf85a4a134183c2f748cbfcc12aab8eda391e"
+        },
+        {
+          "path": "res://assets/skills/basic_h_yujian.png",
+          "rel": "skills/basic_h_yujian.png",
+          "bytes": 30274,
+          "sha256": "25f0ea191ab9fd914badf21d596d3cbae264523a006dc5447cfdc3d13e862f74"
+        },
+        {
+          "path": "res://assets/skills/basic_h_yunjie.png",
+          "rel": "skills/basic_h_yunjie.png",
+          "bytes": 40566,
+          "sha256": "eedd539eb0714a650c616d3b522e776af6cd0fe1b7b1402f41adef18ce3dc1c9"
+        },
+        {
+          "path": "res://assets/skills/basic_h_zeus.png",
+          "rel": "skills/basic_h_zeus.png",
+          "bytes": 1001,
+          "sha256": "25dbf245f6ef9f5e38823028fe39767fa81da112929459abbe93f2bb8a826f82"
+        },
+        {
+          "path": "res://assets/skills/es_mowei.png",
+          "rel": "skills/es_mowei.png",
+          "bytes": 42165,
+          "sha256": "57bdffd73473d2aa068ce1f933434b56fb9b966a52e0d8a30d10495e0d43b631"
+        },
+        {
+          "path": "res://assets/skills/es_xiezhou.png",
+          "rel": "skills/es_xiezhou.png",
+          "bytes": 54730,
+          "sha256": "615f4159137466587c93c58321409c52d1a0774a8274bae3d33cd3f644639c36"
+        },
+        {
+          "path": "res://assets/skills/pet_p_baize.png",
+          "rel": "skills/pet_p_baize.png",
+          "bytes": 35107,
+          "sha256": "8bdae0746c2d7b176005ac4f200390ccd5209fee5827e83b0a5d7ddadb9b5555"
+        },
+        {
+          "path": "res://assets/skills/pet_p_jinwu.png",
+          "rel": "skills/pet_p_jinwu.png",
+          "bytes": 43958,
+          "sha256": "30b546f1c4ee826d2115027c33ee6ec6636ee7715d46b2324fd8c19b657825b5"
+        },
+        {
+          "path": "res://assets/skills/pet_p_qilin.png",
+          "rel": "skills/pet_p_qilin.png",
+          "bytes": 37172,
+          "sha256": "0fdbeeacb8f3c0b0ae912cf4cdafa6b8663e38111d9d83af8e2964c5ec539f35"
+        },
+        {
+          "path": "res://assets/skills/pet_p_qingluan.png",
+          "rel": "skills/pet_p_qingluan.png",
+          "bytes": 33565,
+          "sha256": "f35130c0fbe2c0e41cb8c86ae56644ccfcf9fa537a20deaedec775adcc77619e"
+        },
+        {
+          "path": "res://assets/skills/pet_p_xuangui.png",
+          "rel": "skills/pet_p_xuangui.png",
+          "bytes": 50158,
+          "sha256": "d1c88606cc615fdbb70ee20aaed10bf2faeeac6d4989d5d9ded9cc563b18e5ac"
+        },
+        {
+          "path": "res://assets/skills/pet_p_zhuque.png",
+          "rel": "skills/pet_p_zhuque.png",
+          "bytes": 54706,
+          "sha256": "4af2e1f6f75118f7b3bd2145e9356247ddfd6f5a1565f4ff454adc83b0362f2b"
+        },
+        {
+          "path": "res://assets/skills/s_amaterasu_a.png",
+          "rel": "skills/s_amaterasu_a.png",
+          "bytes": 1365,
+          "sha256": "827ae07c3831dac29f77f818c47d18b2a79ed867fd41ac635fe334f4b1578ec7"
+        },
+        {
+          "path": "res://assets/skills/s_amaterasu_p.png",
+          "rel": "skills/s_amaterasu_p.png",
+          "bytes": 1365,
+          "sha256": "827ae07c3831dac29f77f818c47d18b2a79ed867fd41ac635fe334f4b1578ec7"
+        },
+        {
+          "path": "res://assets/skills/s_anubis_a.png",
+          "rel": "skills/s_anubis_a.png",
+          "bytes": 1182,
+          "sha256": "b368be029768183da3bf3375f7745d3d90f12fb4f0c5e479e030b3f0c7736e2d"
+        },
+        {
+          "path": "res://assets/skills/s_anubis_p.png",
+          "rel": "skills/s_anubis_p.png",
+          "bytes": 1182,
+          "sha256": "b368be029768183da3bf3375f7745d3d90f12fb4f0c5e479e030b3f0c7736e2d"
+        },
+        {
+          "path": "res://assets/skills/s_athena_a.png",
+          "rel": "skills/s_athena_a.png",
+          "bytes": 1580,
+          "sha256": "b11c631ebf1e69cc0c86efc9724b1d03967de4e2e61d8d9ac6aae4243055d923"
+        },
+        {
+          "path": "res://assets/skills/s_athena_p.png",
+          "rel": "skills/s_athena_p.png",
+          "bytes": 1580,
+          "sha256": "b11c631ebf1e69cc0c86efc9724b1d03967de4e2e61d8d9ac6aae4243055d923"
+        },
+        {
+          "path": "res://assets/skills/s_banruo_a.png",
+          "rel": "skills/s_banruo_a.png",
+          "bytes": 37165,
+          "sha256": "1a7d2defd9512060622eff5af15cb50ca16a34049dbcba8861d8d890e2a54fbb"
+        },
+        {
+          "path": "res://assets/skills/s_banruo_p.png",
+          "rel": "skills/s_banruo_p.png",
+          "bytes": 42085,
+          "sha256": "463514ef2685dc63082c64c7eab69abc00ddb1f522091e9c36d3307c6ca81195"
+        },
+        {
+          "path": "res://assets/skills/s_chiyan_a.png",
+          "rel": "skills/s_chiyan_a.png",
+          "bytes": 51883,
+          "sha256": "0cf31dc596e466c63b68531f6ec4f825c7337a5c866053100fe63e6cbde82276"
+        },
+        {
+          "path": "res://assets/skills/s_chiyan_p.png",
+          "rel": "skills/s_chiyan_p.png",
+          "bytes": 40935,
+          "sha256": "e68be7c204dda4fc292e02766d11e6dd703ff5ab0bb0a26c6b7b47c2f2eee4ec"
+        },
+        {
+          "path": "res://assets/skills/s_daji_a.png",
+          "rel": "skills/s_daji_a.png",
+          "bytes": 1477,
+          "sha256": "fbf5a9d7be3b29cd3ac0269c781703575bbfe8afdd2cde67123e7ec624320a32"
+        },
+        {
+          "path": "res://assets/skills/s_daji_p.png",
+          "rel": "skills/s_daji_p.png",
+          "bytes": 1477,
+          "sha256": "fbf5a9d7be3b29cd3ac0269c781703575bbfe8afdd2cde67123e7ec624320a32"
+        },
+        {
+          "path": "res://assets/skills/s_danlu_a.png",
+          "rel": "skills/s_danlu_a.png",
+          "bytes": 48239,
+          "sha256": "bc90c5e69545cba6880b74b2f526a771f667038a7d90899b7cca294d4e130f4d"
+        },
+        {
+          "path": "res://assets/skills/s_danlu_p.png",
+          "rel": "skills/s_danlu_p.png",
+          "bytes": 43327,
+          "sha256": "38084de815d5418dbc90282e395b3596aff9db37695375149c9f43681a4bacfe"
+        },
+        {
+          "path": "res://assets/skills/s_dizang_a.png",
+          "rel": "skills/s_dizang_a.png",
+          "bytes": 1216,
+          "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+        },
+        {
+          "path": "res://assets/skills/s_dizang_p.png",
+          "rel": "skills/s_dizang_p.png",
+          "bytes": 1216,
+          "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+        },
+        {
+          "path": "res://assets/skills/s_duee_a.png",
+          "rel": "skills/s_duee_a.png",
+          "bytes": 43492,
+          "sha256": "862966e24d7a242dd3dbf0b7d29f763f7d03ac119dc141ff9ae084b821c6757b"
+        },
+        {
+          "path": "res://assets/skills/s_duee_p.png",
+          "rel": "skills/s_duee_p.png",
+          "bytes": 42557,
+          "sha256": "c5e9e40d5070134cced0a7c98e781776089d14479a44ac6f1574b14b730c7b47"
+        },
+        {
+          "path": "res://assets/skills/s_fenyu_a.png",
+          "rel": "skills/s_fenyu_a.png",
+          "bytes": 41227,
+          "sha256": "5c3447c2fc20493ab864c3057fab3a7d53c5207f548bfb5f2ad3a7556900c7d5"
+        },
+        {
+          "path": "res://assets/skills/s_fenyu_p.png",
+          "rel": "skills/s_fenyu_p.png",
+          "bytes": 37056,
+          "sha256": "6392951f575312d68d71add37b25e7a9340aa611298df18ef1fdb277742e5096"
+        },
+        {
+          "path": "res://assets/skills/s_fulu_a.png",
+          "rel": "skills/s_fulu_a.png",
+          "bytes": 55524,
+          "sha256": "a57ad930a8c5953cab99223cffbc305889ffc8f1aa2107ed670bcf2152694d08"
+        },
+        {
+          "path": "res://assets/skills/s_fulu_p.png",
+          "rel": "skills/s_fulu_p.png",
+          "bytes": 38812,
+          "sha256": "551f79c878cc02a8d43d376df18db1de95ca89e8a6ad6b9c415f963b5e925a0e"
+        },
+        {
+          "path": "res://assets/skills/s_fumo_a.png",
+          "rel": "skills/s_fumo_a.png",
+          "bytes": 45599,
+          "sha256": "84bc45dc838bc4d97ace63d9cc72cf93c72fbf325a6c3952798ddf4c7cb2dc3a"
+        },
+        {
+          "path": "res://assets/skills/s_fumo_p.png",
+          "rel": "skills/s_fumo_p.png",
+          "bytes": 42468,
+          "sha256": "3520c9eb89dae865e25eeca6babb551ba4680a822f69899a5ad2eb1861bff08a"
+        },
+        {
+          "path": "res://assets/skills/s_guanyin_a.png",
+          "rel": "skills/s_guanyin_a.png",
+          "bytes": 2070,
+          "sha256": "3d54455c0b81ae8c13ba071b810bfb3bf8584166d1c26f07a3f3c94afed932e5"
+        },
+        {
+          "path": "res://assets/skills/s_guanyin_p.png",
+          "rel": "skills/s_guanyin_p.png",
+          "bytes": 2070,
+          "sha256": "3d54455c0b81ae8c13ba071b810bfb3bf8584166d1c26f07a3f3c94afed932e5"
+        },
+        {
+          "path": "res://assets/skills/s_guanyu_a.png",
+          "rel": "skills/s_guanyu_a.png",
+          "bytes": 1036,
+          "sha256": "b4710b4a8266f3dabf95f67fe91ed2c5cf44a1db3a0722a91ed42ca97aea6d12"
+        },
+        {
+          "path": "res://assets/skills/s_guanyu_p.png",
+          "rel": "skills/s_guanyu_p.png",
+          "bytes": 1036,
+          "sha256": "b4710b4a8266f3dabf95f67fe91ed2c5cf44a1db3a0722a91ed42ca97aea6d12"
+        },
+        {
+          "path": "res://assets/skills/s_laojun_a.png",
+          "rel": "skills/s_laojun_a.png",
+          "bytes": 1544,
+          "sha256": "4f541d1a555561d40f92b1a838699f30f392da8b8f3fea0b7ae2cfec668433dc"
+        },
+        {
+          "path": "res://assets/skills/s_laojun_p.png",
+          "rel": "skills/s_laojun_p.png",
+          "bytes": 1544,
+          "sha256": "4f541d1a555561d40f92b1a838699f30f392da8b8f3fea0b7ae2cfec668433dc"
+        },
+        {
+          "path": "res://assets/skills/s_leiding_a.png",
+          "rel": "skills/s_leiding_a.png",
+          "bytes": 48457,
+          "sha256": "39c82cd1f9ff53cb6ee8dec5894c9e8181c6dc9f79a7d0dcd625b08fadd572eb"
+        },
+        {
+          "path": "res://assets/skills/s_leiding_p.png",
+          "rel": "skills/s_leiding_p.png",
+          "bytes": 39954,
+          "sha256": "db5e4e826870a24dea890bb7fff9ae298ceaff5f80ca9f730d7d5077d96dcded"
+        },
+        {
+          "path": "res://assets/skills/s_lingui_a.png",
+          "rel": "skills/s_lingui_a.png",
+          "bytes": 51278,
+          "sha256": "08a69f72e0c5990c3c1bbdadc828928572c66f3b024c840c2354d3d0a498fbbe"
+        },
+        {
+          "path": "res://assets/skills/s_lingui_p.png",
+          "rel": "skills/s_lingui_p.png",
+          "bytes": 48921,
+          "sha256": "a6b8f8ce4228dd62d28c9e96722fec38ab40fd4c2a8e8e56b1db6c7886262952"
+        },
+        {
+          "path": "res://assets/skills/s_mazu_a.png",
+          "rel": "skills/s_mazu_a.png",
+          "bytes": 1461,
+          "sha256": "17fc2e4b36db5359901a1ea83b6bfec815c62f2bc4c6922249b9f960d2e4c19d"
+        },
+        {
+          "path": "res://assets/skills/s_mazu_p.png",
+          "rel": "skills/s_mazu_p.png",
+          "bytes": 1461,
+          "sha256": "17fc2e4b36db5359901a1ea83b6bfec815c62f2bc4c6922249b9f960d2e4c19d"
+        },
+        {
+          "path": "res://assets/skills/s_nezha_a.png",
+          "rel": "skills/s_nezha_a.png",
+          "bytes": 1770,
+          "sha256": "72c9d284768fc8e17bc0444174df8519c9fe7917cba5d3fd4a654b6176a8d132"
+        },
+        {
+          "path": "res://assets/skills/s_nezha_p.png",
+          "rel": "skills/s_nezha_p.png",
+          "bytes": 1770,
+          "sha256": "72c9d284768fc8e17bc0444174df8519c9fe7917cba5d3fd4a654b6176a8d132"
+        },
+        {
+          "path": "res://assets/skills/s_niumowang_a.png",
+          "rel": "skills/s_niumowang_a.png",
+          "bytes": 1336,
+          "sha256": "549f7e4c7b342f9bbcb43ae17c8f5324baa404861dffdb42a0fb2f4f324e2aed"
+        },
+        {
+          "path": "res://assets/skills/s_niumowang_p.png",
+          "rel": "skills/s_niumowang_p.png",
+          "bytes": 1336,
+          "sha256": "549f7e4c7b342f9bbcb43ae17c8f5324baa404861dffdb42a0fb2f4f324e2aed"
+        },
+        {
+          "path": "res://assets/skills/s_odin_a.png",
+          "rel": "skills/s_odin_a.png",
+          "bytes": 1200,
+          "sha256": "21d802b4e0dbafdd1e5f1411e2eba210cfa87c7f8043523347cdbf6fbb07b106"
+        },
+        {
+          "path": "res://assets/skills/s_odin_p.png",
+          "rel": "skills/s_odin_p.png",
+          "bytes": 1200,
+          "sha256": "21d802b4e0dbafdd1e5f1411e2eba210cfa87c7f8043523347cdbf6fbb07b106"
+        },
+        {
+          "path": "res://assets/skills/s_panguan_a.png",
+          "rel": "skills/s_panguan_a.png",
+          "bytes": 41953,
+          "sha256": "fab58209d08398f7eb23d65331eed444661b7b7f237c1df6c219918a679ea39e"
+        },
+        {
+          "path": "res://assets/skills/s_panguan_p.png",
+          "rel": "skills/s_panguan_p.png",
+          "bytes": 46273,
+          "sha256": "a4fba11f39e93b23535df4fc7819a83a6f5cf8b8ec32292897e6542f5b8d8774"
+        },
+        {
+          "path": "res://assets/skills/s_puti_a.png",
+          "rel": "skills/s_puti_a.png",
+          "bytes": 38722,
+          "sha256": "6a704a25b3678e5cb7b72393e3529550583fdd6a7254d96f3f91aeee26ed621f"
+        },
+        {
+          "path": "res://assets/skills/s_puti_p.png",
+          "rel": "skills/s_puti_p.png",
+          "bytes": 48106,
+          "sha256": "0b2a5465d4afb6d5d3e4fbf2bf8438e3892fc42a0cd216958cd1dfc11c6700d5"
+        },
+        {
+          "path": "res://assets/skills/s_susanoo_a.png",
+          "rel": "skills/s_susanoo_a.png",
+          "bytes": 1409,
+          "sha256": "97b6a4c9acb892af506c770762813a3a53db732677eba5ce2134784ec70a7aca"
+        },
+        {
+          "path": "res://assets/skills/s_susanoo_p.png",
+          "rel": "skills/s_susanoo_p.png",
+          "bytes": 1409,
+          "sha256": "97b6a4c9acb892af506c770762813a3a53db732677eba5ce2134784ec70a7aca"
+        },
+        {
+          "path": "res://assets/skills/s_thor_a.png",
+          "rel": "skills/s_thor_a.png",
+          "bytes": 650,
+          "sha256": "895351aa9c929ae0b9cc0c85d23b44aba9d8bf5ffb6a4a5afc5251bdc32899e3"
+        },
+        {
+          "path": "res://assets/skills/s_thor_p.png",
+          "rel": "skills/s_thor_p.png",
+          "bytes": 650,
+          "sha256": "895351aa9c929ae0b9cc0c85d23b44aba9d8bf5ffb6a4a5afc5251bdc32899e3"
+        },
+        {
+          "path": "res://assets/skills/s_tongtian_a.png",
+          "rel": "skills/s_tongtian_a.png",
+          "bytes": 1140,
+          "sha256": "0c684b68c520f6903337e3a2073b978156b66bf02995d321c5b0723912acaedc"
+        },
+        {
+          "path": "res://assets/skills/s_tongtian_p.png",
+          "rel": "skills/s_tongtian_p.png",
+          "bytes": 1140,
+          "sha256": "0c684b68c520f6903337e3a2073b978156b66bf02995d321c5b0723912acaedc"
+        },
+        {
+          "path": "res://assets/skills/s_wuchang_a.png",
+          "rel": "skills/s_wuchang_a.png",
+          "bytes": 1488,
+          "sha256": "e7d9be91833b2236cb59a33c2172e72a76d3f4d2fa5d964b7301aa110a13e431"
+        },
+        {
+          "path": "res://assets/skills/s_wuchang_p.png",
+          "rel": "skills/s_wuchang_p.png",
+          "bytes": 1488,
+          "sha256": "e7d9be91833b2236cb59a33c2172e72a76d3f4d2fa5d964b7301aa110a13e431"
+        },
+        {
+          "path": "res://assets/skills/s_wukong_a.png",
+          "rel": "skills/s_wukong_a.png",
+          "bytes": 1263,
+          "sha256": "9f3a5ec576d519ba5526bd5b3b1775e765a8af5c03ec6695675411c88a7fe28c"
+        },
+        {
+          "path": "res://assets/skills/s_wukong_p.png",
+          "rel": "skills/s_wukong_p.png",
+          "bytes": 1263,
+          "sha256": "9f3a5ec576d519ba5526bd5b3b1775e765a8af5c03ec6695675411c88a7fe28c"
+        },
+        {
+          "path": "res://assets/skills/s_xingtian_a.png",
+          "rel": "skills/s_xingtian_a.png",
+          "bytes": 1198,
+          "sha256": "aa99d4bd996cc4aaa08be525065ce63a6991e2810640812653eaed8cf05dd25b"
+        },
+        {
+          "path": "res://assets/skills/s_xingtian_p.png",
+          "rel": "skills/s_xingtian_p.png",
+          "bytes": 1198,
+          "sha256": "aa99d4bd996cc4aaa08be525065ce63a6991e2810640812653eaed8cf05dd25b"
+        },
+        {
+          "path": "res://assets/skills/s_yanluo_a.png",
+          "rel": "skills/s_yanluo_a.png",
+          "bytes": 1230,
+          "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+        },
+        {
+          "path": "res://assets/skills/s_yanluo_p.png",
+          "rel": "skills/s_yanluo_p.png",
+          "bytes": 1230,
+          "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+        },
+        {
+          "path": "res://assets/skills/s_yaochi_a.png",
+          "rel": "skills/s_yaochi_a.png",
+          "bytes": 54306,
+          "sha256": "d43804415ac96961481ce74d92a6de0bb2c006c43a963dcf085d4483ecb91614"
+        },
+        {
+          "path": "res://assets/skills/s_yaochi_p.png",
+          "rel": "skills/s_yaochi_p.png",
+          "bytes": 45233,
+          "sha256": "b9812816c394568efcc0e6e3027d015a2fb59f5d73fefed947a23c90d96236eb"
+        },
+        {
+          "path": "res://assets/skills/s_yecha_a.png",
+          "rel": "skills/s_yecha_a.png",
+          "bytes": 41823,
+          "sha256": "83ef3193967719d8d06d6bbc70148cdfec5542fa4044b45aa4a145e6556c2edd"
+        },
+        {
+          "path": "res://assets/skills/s_yecha_p.png",
+          "rel": "skills/s_yecha_p.png",
+          "bytes": 43418,
+          "sha256": "04e388953af30b5a76fa9b862c0ff6d6f6c7050dda7e7b1a836789c0f4dc4d48"
+        },
+        {
+          "path": "res://assets/skills/s_yinhun_a.png",
+          "rel": "skills/s_yinhun_a.png",
+          "bytes": 41608,
+          "sha256": "9a76b6dd94e5f66d078ff6835d80ed2f0bf2c085ae6964c138beea04fca6594c"
+        },
+        {
+          "path": "res://assets/skills/s_yinhun_p.png",
+          "rel": "skills/s_yinhun_p.png",
+          "bytes": 35644,
+          "sha256": "e8afd3f0451b9b65e0b0def3fb846be40433750ab992fbbe9b83823723a97952"
+        },
+        {
+          "path": "res://assets/skills/s_yujian_a.png",
+          "rel": "skills/s_yujian_a.png",
+          "bytes": 46180,
+          "sha256": "d6edf2249bfcb79d55f14dc4a980f8890f937d6cedd91ce067fe99c5cc6075b0"
+        },
+        {
+          "path": "res://assets/skills/s_yujian_p.png",
+          "rel": "skills/s_yujian_p.png",
+          "bytes": 42510,
+          "sha256": "b3c27965b5cb67b7a2cb44128a222dd6cbf165a262289dce9ebd294f9ee66834"
+        },
+        {
+          "path": "res://assets/skills/s_yunjie_a.png",
+          "rel": "skills/s_yunjie_a.png",
+          "bytes": 41054,
+          "sha256": "2435551e3171ccc4404bf67339127c821838a0d7db2c686b99be8823d57c787d"
+        },
+        {
+          "path": "res://assets/skills/s_yunjie_p.png",
+          "rel": "skills/s_yunjie_p.png",
+          "bytes": 42389,
+          "sha256": "cfdae29a8d587c0f18f3c109ef4dce9d58b8e41f8404cd1a05b9bd629a1dd612"
+        },
+        {
+          "path": "res://assets/skills/s_zeus_a.png",
+          "rel": "skills/s_zeus_a.png",
+          "bytes": 1001,
+          "sha256": "25dbf245f6ef9f5e38823028fe39767fa81da112929459abbe93f2bb8a826f82"
+        },
+        {
+          "path": "res://assets/skills/s_zeus_p.png",
+          "rel": "skills/s_zeus_p.png",
+          "bytes": 1001,
+          "sha256": "25dbf245f6ef9f5e38823028fe39767fa81da112929459abbe93f2bb8a826f82"
+        },
+        {
+          "path": "res://assets/skills/u_amaterasu.png",
+          "rel": "skills/u_amaterasu.png",
+          "bytes": 1365,
+          "sha256": "827ae07c3831dac29f77f818c47d18b2a79ed867fd41ac635fe334f4b1578ec7"
+        },
+        {
+          "path": "res://assets/skills/u_anubis.png",
+          "rel": "skills/u_anubis.png",
+          "bytes": 1182,
+          "sha256": "b368be029768183da3bf3375f7745d3d90f12fb4f0c5e479e030b3f0c7736e2d"
+        },
+        {
+          "path": "res://assets/skills/u_athena.png",
+          "rel": "skills/u_athena.png",
+          "bytes": 1580,
+          "sha256": "b11c631ebf1e69cc0c86efc9724b1d03967de4e2e61d8d9ac6aae4243055d923"
+        },
+        {
+          "path": "res://assets/skills/u_banruo.png",
+          "rel": "skills/u_banruo.png",
+          "bytes": 1216,
+          "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+        },
+        {
+          "path": "res://assets/skills/u_chiyan.png",
+          "rel": "skills/u_chiyan.png",
+          "bytes": 1212,
+          "sha256": "9e007d1b01e4ffe3041e2224b8a897d6a079a8c616390fd1804be915bb4f5545"
+        },
+        {
+          "path": "res://assets/skills/u_daji.png",
+          "rel": "skills/u_daji.png",
+          "bytes": 1477,
+          "sha256": "fbf5a9d7be3b29cd3ac0269c781703575bbfe8afdd2cde67123e7ec624320a32"
+        },
+        {
+          "path": "res://assets/skills/u_danlu.png",
+          "rel": "skills/u_danlu.png",
+          "bytes": 1231,
+          "sha256": "27c3b3ef6c45268c892d363643db367e61b8a1affed7edc0f27e82fb970cf997"
+        },
+        {
+          "path": "res://assets/skills/u_dizang.png",
+          "rel": "skills/u_dizang.png",
+          "bytes": 1216,
+          "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+        },
+        {
+          "path": "res://assets/skills/u_duee.png",
+          "rel": "skills/u_duee.png",
+          "bytes": 1216,
+          "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+        },
+        {
+          "path": "res://assets/skills/u_fenyu.png",
+          "rel": "skills/u_fenyu.png",
+          "bytes": 1230,
+          "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+        },
+        {
+          "path": "res://assets/skills/u_fulu.png",
+          "rel": "skills/u_fulu.png",
+          "bytes": 1231,
+          "sha256": "27c3b3ef6c45268c892d363643db367e61b8a1affed7edc0f27e82fb970cf997"
+        },
+        {
+          "path": "res://assets/skills/u_fumo.png",
+          "rel": "skills/u_fumo.png",
+          "bytes": 1216,
+          "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+        },
+        {
+          "path": "res://assets/skills/u_guanyin.png",
+          "rel": "skills/u_guanyin.png",
+          "bytes": 2070,
+          "sha256": "3d54455c0b81ae8c13ba071b810bfb3bf8584166d1c26f07a3f3c94afed932e5"
+        },
+        {
+          "path": "res://assets/skills/u_guanyu.png",
+          "rel": "skills/u_guanyu.png",
+          "bytes": 1036,
+          "sha256": "b4710b4a8266f3dabf95f67fe91ed2c5cf44a1db3a0722a91ed42ca97aea6d12"
+        },
+        {
+          "path": "res://assets/skills/u_laojun.png",
+          "rel": "skills/u_laojun.png",
+          "bytes": 1544,
+          "sha256": "4f541d1a555561d40f92b1a838699f30f392da8b8f3fea0b7ae2cfec668433dc"
+        },
+        {
+          "path": "res://assets/skills/u_leiding.png",
+          "rel": "skills/u_leiding.png",
+          "bytes": 1212,
+          "sha256": "9e007d1b01e4ffe3041e2224b8a897d6a079a8c616390fd1804be915bb4f5545"
+        },
+        {
+          "path": "res://assets/skills/u_lingui.png",
+          "rel": "skills/u_lingui.png",
+          "bytes": 1231,
+          "sha256": "27c3b3ef6c45268c892d363643db367e61b8a1affed7edc0f27e82fb970cf997"
+        },
+        {
+          "path": "res://assets/skills/u_mazu.png",
+          "rel": "skills/u_mazu.png",
+          "bytes": 1461,
+          "sha256": "17fc2e4b36db5359901a1ea83b6bfec815c62f2bc4c6922249b9f960d2e4c19d"
+        },
+        {
+          "path": "res://assets/skills/u_nezha.png",
+          "rel": "skills/u_nezha.png",
+          "bytes": 1770,
+          "sha256": "72c9d284768fc8e17bc0444174df8519c9fe7917cba5d3fd4a654b6176a8d132"
+        },
+        {
+          "path": "res://assets/skills/u_niumowang.png",
+          "rel": "skills/u_niumowang.png",
+          "bytes": 1336,
+          "sha256": "549f7e4c7b342f9bbcb43ae17c8f5324baa404861dffdb42a0fb2f4f324e2aed"
+        },
+        {
+          "path": "res://assets/skills/u_odin.png",
+          "rel": "skills/u_odin.png",
+          "bytes": 1200,
+          "sha256": "21d802b4e0dbafdd1e5f1411e2eba210cfa87c7f8043523347cdbf6fbb07b106"
+        },
+        {
+          "path": "res://assets/skills/u_panguan.png",
+          "rel": "skills/u_panguan.png",
+          "bytes": 1230,
+          "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+        },
+        {
+          "path": "res://assets/skills/u_puti.png",
+          "rel": "skills/u_puti.png",
+          "bytes": 1216,
+          "sha256": "c59581de2680fbbc4bc13989d93e2d7dc450b3f8084d44f496e370c63e3db973"
+        },
+        {
+          "path": "res://assets/skills/u_susanoo.png",
+          "rel": "skills/u_susanoo.png",
+          "bytes": 1409,
+          "sha256": "97b6a4c9acb892af506c770762813a3a53db732677eba5ce2134784ec70a7aca"
+        },
+        {
+          "path": "res://assets/skills/u_thor.png",
+          "rel": "skills/u_thor.png",
+          "bytes": 650,
+          "sha256": "895351aa9c929ae0b9cc0c85d23b44aba9d8bf5ffb6a4a5afc5251bdc32899e3"
+        },
+        {
+          "path": "res://assets/skills/u_tongtian.png",
+          "rel": "skills/u_tongtian.png",
+          "bytes": 1140,
+          "sha256": "0c684b68c520f6903337e3a2073b978156b66bf02995d321c5b0723912acaedc"
+        },
+        {
+          "path": "res://assets/skills/u_wuchang.png",
+          "rel": "skills/u_wuchang.png",
+          "bytes": 1488,
+          "sha256": "e7d9be91833b2236cb59a33c2172e72a76d3f4d2fa5d964b7301aa110a13e431"
+        },
+        {
+          "path": "res://assets/skills/u_wukong.png",
+          "rel": "skills/u_wukong.png",
+          "bytes": 1263,
+          "sha256": "9f3a5ec576d519ba5526bd5b3b1775e765a8af5c03ec6695675411c88a7fe28c"
+        },
+        {
+          "path": "res://assets/skills/u_xingtian.png",
+          "rel": "skills/u_xingtian.png",
+          "bytes": 1198,
+          "sha256": "aa99d4bd996cc4aaa08be525065ce63a6991e2810640812653eaed8cf05dd25b"
+        },
+        {
+          "path": "res://assets/skills/u_yanluo.png",
+          "rel": "skills/u_yanluo.png",
+          "bytes": 1230,
+          "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+        },
+        {
+          "path": "res://assets/skills/u_yaochi.png",
+          "rel": "skills/u_yaochi.png",
+          "bytes": 1212,
+          "sha256": "9e007d1b01e4ffe3041e2224b8a897d6a079a8c616390fd1804be915bb4f5545"
+        },
+        {
+          "path": "res://assets/skills/u_yecha.png",
+          "rel": "skills/u_yecha.png",
+          "bytes": 1230,
+          "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+        },
+        {
+          "path": "res://assets/skills/u_yinhun.png",
+          "rel": "skills/u_yinhun.png",
+          "bytes": 1230,
+          "sha256": "ac2ea9d6aec78bb8cecf5bb02e7d04b782ef3a09cce1d42ca6c234b2e1c0f232"
+        },
+        {
+          "path": "res://assets/skills/u_yujian.png",
+          "rel": "skills/u_yujian.png",
+          "bytes": 1231,
+          "sha256": "27c3b3ef6c45268c892d363643db367e61b8a1affed7edc0f27e82fb970cf997"
+        },
+        {
+          "path": "res://assets/skills/u_yunjie.png",
+          "rel": "skills/u_yunjie.png",
+          "bytes": 1212,
+          "sha256": "9e007d1b01e4ffe3041e2224b8a897d6a079a8c616390fd1804be915bb4f5545"
+        },
+        {
+          "path": "res://assets/skills/u_zeus.png",
+          "rel": "skills/u_zeus.png",
+          "bytes": 1001,
+          "sha256": "25dbf245f6ef9f5e38823028fe39767fa81da112929459abbe93f2bb8a826f82"
+        }
+      ]
+    }
+  ]
+}
