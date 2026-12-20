@@ -18,3 +18,9 @@ Thumbs.db
 .idea/
 __pycache__/
 scratch/
+
+# Godot 4 engine cache, synced binary assets (canonical source is public/assets/), and native exports
+godot/.godot/
+godot/assets/
+godot/builds/
+godot/tests/parity_fixtures.json

@@ -1,8 +1,10 @@
 # 諸天小神放置錄（Divine Idle）
 
-跨神話題材的 5 人隊伍自動戰鬥放置 RPG，以 TypeScript、Vite 與 Three.js 打造。純前端單機運作，支援桌機橫向、手機直式與 PWA 離線遊玩，核心模擬層無 DOM 依賴，可依隨機種子確定性重放。
+跨神話題材的 5 人隊伍自動戰鬥放置 RPG，採**引擎優先（Engine-First）架構**：以 **Godot 4 原生 3D 引擎（Forward+ / Vulkan）** 作為長期開發與跨平台營運主體，並保留 **TypeScript + Vite 網頁預覽展示版**供免安裝快速體驗與特效展示（`/?fxlab`）。核心模擬與資料表採單一真相來源（Single Source of Truth），雙端透過 `SAVE_VERSION = 11` 存檔格式與跨引擎一致性測試互通。
 
-完整數值公式、神明名冊、美術風格規範與架構規格見 [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)。
+完整數值公式、神明名冊與美術規範見 [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)；引擎優先技術架構、資源包熱更設計與 `v1.0.0` 初版已知缺口見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+> **v1.0.0 架構轉型說明**：本版完成 Godot 4 原生 3D 引擎主體的**第一版可運行初版**（含單一真相來源同步、7 組差異資源包清單、跨引擎 RNG／公式／戰力／`SAVE_VERSION = 11` 存檔互通與 116 項 headless 原生測試）。目前主線、養成、祈願、輪迴與塔／副本／世界王／競技場已在 Godot 原生端實作；秘境、魔潮、殘局、周天試煉、謀略博弈、諸天盛典、36 神明專屬 3D 奇觀與跨平台 `.exe`/`.apk`/`.pck` 打包仍列於後續階段（詳見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §5）。
 
 ## 內容規模
 
@@ -37,74 +39,92 @@
 
 - **放置與減負**：內建離線收益結算、快速巡遊、一鍵日常與一鍵養成。祈願召請公開軟硬保底機率，十連採用互動翻牌儀式，並為帳號首次十連提供防非保底。新抽神明可用「傳功」低成本追平隊伍等級，不合手也能以「返本歸元」全額退還實際投入的靈石與仙露。
 - **後期循環與輪迴**：法器分天罡、菩提、九幽三套專屬機制，靈階以上可用靈石重鑄套裝；第 120 關後開放仙露煉魂換碎片，第 240 關後開放無上限香火與功德承接多餘資源。輪迴重修結算道果強化天命樹，並依「前世之路」協助重爬已通關紀錄。
-- **2D 與 3D 雙層渲染**：Canvas 2D 特效層疊加 Three.js WebGL HDR Bloom 3D 層，3D 層與大型面板皆採延遲載入。36 位神明均為統一 Q 版全身去背立繪，搭配 2.5D 動態骨骼形變與全體專屬 2D 技能配方；風格規範與提示詞樣板見 [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) §7.4。WebGL 環境另啟用 36 位神明 3D 演出，包含原始 16 位專屬配方與跨界 20 位神明的 18 套 3D 奇觀（觀音與地藏、閻羅與刑天各自共用一套），並搭配 5 陣營 3D 神器降臨模型、打擊分級與終結慢動作；無 WebGL 裝置會自動回落至 2D。
-- **版本化存檔**：現行 `SAVE_VERSION = 11`，支援 v1 到 v11 自動遷移、全欄位正規化驗證（`normalize`）、自動保留上一份完好備份與壞檔隔離。
+- **原生 3D 渲染與網頁預覽雙管線**：主體版由 **Godot 4 Forward+ 3D** 驅動，原生整合 ACES Filmic 色調映射與 HDR Glow、`GPUParticles3D`、`live_unit.gdshader` 2.5D 角色著色器、原生 `GLTFDocument` 載入 5 陣營 3D 神器 `.glb` 模型、`AudioServer` 四匯流排音效、本地 `.pck` 差異熱更清單與 `ENetMultiplayerPeer` 連線介面。網頁預覽版保留 Canvas 2D＋Three.js 延遲載入渲染供瀏覽器快速展示。
+- **版本化存檔（跨端互通）**：現行 `SAVE_VERSION = 11`，支援 v1 到 v11 自動遷移與全欄位 `normalize` 驗證。原生版以原子寫入保存於 `user://saves/`（附 `.bak` 備份與壞檔隔離），並可與網頁版 `localStorage` JSON 雙向匯入匯出。
 
 ## 快速開始
 
-環境需求為 Node.js 20.19 以上，或 22.12 以上，可用 `node -v` 確認版本。
+### 1. 原生引擎主體版（Godot 4 — 推薦）
+
+環境需求為 Node.js 20.19+（或 22.12+）與 Godot 4（Windows 可執行 `winget install GodotEngine.GodotEngine` 安裝）：
 
 ```bash
 npm install
-npm run dev
+npm run native:sync    # 同步單一真相來源資料表、資產硬連結與本地資源包清單
+npm run native:run     # 啟動 Godot 4 原生 3D 客戶端
 ```
 
-啟動後以瀏覽器開啟 `http://127.0.0.1:5174/`。Windows 使用者也可直接雙擊 `start_game.bat`，腳本會在首次執行或 `package.json` 變動時自動安裝相依套件並開啟瀏覽器。
+Windows 使用者也可直接雙擊 `start_native.bat` 啟動原生引擎版。
 
-拉取新版程式碼後，若相依套件有變動，請重新執行 `npm install`。
+### 2. 網頁預覽展示版（Web Preview / FX Lab）
+
+用於免安裝快速瀏覽、分享與檢視特效實驗室（`/?fxlab`）：
+
+```bash
+npm install
+npm run web:dev        # 或 npm run dev
+```
+
+啟動後以瀏覽器開啟 `http://127.0.0.1:5174/`（Windows 亦可雙擊 `start_game.bat`）。拉取新版程式碼後，若相依套件有變動，請重新執行 `npm install`。
 
 ## 常用指令與工具
 
 ```bash
-npm run dev            # 啟動本機開發伺服器（127.0.0.1:5174）
-npm run build          # TypeScript 型別檢查與 Vite 正式建置（自動轉 WebP 並產生離線 sw.js）
-npm test               # 執行 Vitest 核心邏輯、反制、活動模式與進度節奏測試
+npm run native:sync    # 同步 src/data + src/core 常數與 public/assets 至 godot/ 並產生 asset_packs.json
+npm run native:run     # 啟動 Godot 4 原生桌面版
+npm run native:test    # 匯出跨引擎黃金向量並執行 Godot 4 --headless 原生＋一致性測試
+npm run test:all       # 一次執行素材檢查 + Vitest 核心測試 + Godot 4 原生與一致性測試
+npm run web:dev        # 啟動網頁預覽伺服器（127.0.0.1:5174）
+npm run web:build      # TypeScript 型別檢查與網頁預覽版正式建置（自動轉 WebP 並產生離線 sw.js）
+npm test               # 執行 Vitest 核心邏輯、反制、活動模式、進度節奏與架構同步測試
 npm run check:assets   # 驗證遊戲素材完整性、SHA-256 雜湊與命名規範
 ```
 
-- **特效展示室**：執行 `npm run dev` 後開啟 `http://127.0.0.1:5174/?fxlab`，可逐一試放技能、神通與角色姿勢。可附加參數 `&fx2d=1` 強制預覽 2D 配方、`&bg=c1` 切換章節背景（`c1` 到 `c8`）、`&fx=<skillId>` 指定開場技能，以及 `&loop=0` 關閉自動循環。
-- **數值平衡模擬**：`npx tsx tests/balance_sim.ts 12` 模擬 12 小時自動推關曲線；`npx tsx tests/modes_sim.ts` 模擬各挑戰模式進度。
-- **建置與部署**：`npm run build` 會透過 Vite 外掛把 `dist/assets/` 的 PNG 轉成 WebP 並產生離線快取 `dist/sw.js`。專案附帶 `.github/workflows/pages.yml`，推送至 `main` 分支時會自動建置並部署至 GitHub Pages。
+- **特效展示室（網頁預覽）**：執行 `npm run web:dev` 後開啟 `http://127.0.0.1:5174/?fxlab`，可逐一試放技能、神通與角色姿勢。可附加參數 `&fx2d=1` 強制預覽 2D 配方、`&bg=c1` 切換章節背景（`c1` 到 `c8`）、`&fx=<skillId>` 指定開場技能，以及 `&loop=0` 關閉自動循環。
+- **數值平衡模擬**：`npx tsx tests/balance_sim.ts 12` 模擬 12 小時自動推關曲線；`tests/modes_sim.ts` 模擬各挑戰模式進度。
+- **CI 與部署**：`.github/workflows/godot-ci.yml` 於每次推播／PR 驗證素材、Vitest 核心、網頁預覽建置與 Godot 4 headless 原生測試；`.github/workflows/pages.yml` 將網頁預覽展示版自動部署至 GitHub Pages。
 
 ## 專案結構
 
 ```text
 divine-idle/
 ├── .github/workflows/
-│   └── pages.yml              # GitHub Pages 自動建置與部署
-├── index.html                 # 遊戲入口頁
-├── start_game.bat             # Windows 一鍵啟動腳本
+│   ├── godot-ci.yml           # Godot 4 原生 headless 測試＋跨引擎一致性＋核心 CI
+│   └── pages.yml              # 網頁預覽展示版 GitHub Pages 部署
+├── godot/                     # ★ 主體：Godot 4 原生 3D 遊戲引擎專案
+│   ├── project.godot          # Forward+ 3D 設定與原生 Autoload 服務
+│   ├── default_bus_layout.tres# Master / BGM / SFX / UI 原生音效匯流排
+│   ├── data/                  # 由 npm run native:sync 同步的資料表、常數與 asset_packs.json
+│   ├── scenes/                # main.tscn / arena_3d.tscn 原生 3D 戰場與介面場景
+│   ├── shaders/               # live_unit / shockwave / arena_floor 原生著色器
+│   ├── scripts/core/          # 原生 GDScript 確定性核心（mulberry32 / 公式 / 戰鬥 / v11 原子存檔 / 模式）
+│   ├── scripts/platform/      # AssetPackManager / AudioManager / NetworkTransport / PerfMonitor
+│   ├── scripts/scene/         # Arena3D / Unit3D / ArtifactDescent3D(.glb) / VfxManager3D / HudController
+│   └── tests/run_tests.gd     # Godot 4 --headless 自動化原生與跨引擎一致性測試
+├── start_native.bat           # Windows 原生 Godot 4 一鍵啟動腳本
+├── start_game.bat             # Windows 網頁預覽版啟動腳本
+├── index.html                 # 網頁預覽版入口頁
 ├── public/
-│   ├── manifest.webmanifest   # PWA 設定
-│   └── assets/                # 執行期美術素材、3D 神器 .glb 模型與 SHA-256 manifest.json
+│   ├── manifest.webmanifest   # 網頁預覽 PWA 設定
+│   └── assets/                # 單一真相來源美術素材、3D 神器 .glb 模型與 SHA-256 manifest.json
 ├── src/
-│   ├── main.ts                # 啟動組裝層與 Service Worker 註冊
-│   ├── style.css              # 響應式樣式（橫向／直式）
-│   ├── data/                  # 靜態遊戲資料（heroes / skills / synergy / world / poses）
-│   ├── core/                  # 純 TypeScript 確定性遊戲核心（無 DOM 依賴）
-│   │   ├── battle.ts          # 固定步長（0.1s）戰鬥引擎
-│   │   ├── balance.ts         # 全域平衡常數
-│   │   ├── formulas.ts        # 屬性、傷害與離線計算公式
-│   │   ├── game.ts            # 玩家操作、養成與經濟循環
-│   │   ├── talents.ts         # 五大流派、雙心法、神格覺醒與套裝機制
-│   │   ├── lanes.ts           # 三路站位與貫穿目標規則
-│   │   ├── enemy-moves.ts     # 常規妖物招式與蓄力打斷
-│   │   ├── autoteam.ts        # 一鍵最佳陣容、模擬找打法與後備培養評估
-│   │   ├── advisor.ts         # 卡關診斷與怪物對策檢查
-│   │   ├── report.ts          # 戰鬥數據統計與敗場建議
-│   │   ├── save.ts            # SaveStore 介面與版本化存檔遷移驗證
-│   │   ├── session.ts         # 遊戲狀態、RNG 與戰鬥協調層
-│   │   └── modes/             # 挑戰、策略博弈、盛典活動與奇遇模式模組
-│   └── ui/                    # DOM 面板、延遲載入模組、祈願翻牌與 2D／3D 特效（src/ui/vfx/）
+│   ├── data/                  # 單一真相來源靜態遊戲資料（heroes / skills / synergy / world / poses）
+│   ├── core/                  # 確定性 TypeScript 平衡模擬核心（無 DOM，677+ 項測試與平衡機器人）
+│   └── ui/                    # 網頁預覽展示版介面與 2D／Three.js 特效實驗室（src/ui/vfx/）
 ├── scripts/
+│   ├── godot-cli.mjs          # 跨平台 Godot 4 執行檔定位器
+│   ├── sync-godot-assets.mjs  # 單一真相來源同步、資產硬連結與本地資源包清單產生器
+│   ├── export-parity-fixtures.mjs # 匯出跨引擎 RNG / 公式 / v11 存檔黃金測試向量
+│   ├── run-godot-tests.mjs    # Godot 4 headless 自動化驗證入口
+│   ├── launch-godot.mjs       # Godot 4 原生桌面啟動腳本
 │   ├── check-assets.mjs       # 素材、SHA-256 與命名完整性檢查
-│   ├── webp-plugin.mjs        # 建置時將 PNG 轉成 WebP
-│   ├── sw-plugin.mjs          # 建置時產生離線快取 sw.js
-│   ├── blender/artifacts.py   # 5 陣營 3D 神器程式化建模腳本
-│   └── *.py                   # 美術素材生成與處理腳本
-├── tests/                     # Vitest 單元／回歸測試與平衡模擬腳本
+│   ├── webp-plugin.mjs        # 網頁預覽建置時將 PNG 轉成 WebP
+│   ├── sw-plugin.mjs          # 網頁預覽建置時產生離線快取 sw.js
+│   └── blender/artifacts.py   # 5 陣營 3D 神器程式化建模腳本
+├── tests/                     # Vitest 單元／回歸／反制／架構同步測試與平衡模擬腳本
 └── docs/
-    └── GAME_DESIGN.md         # 完整遊戲設計與系統架構文件
+    ├── ARCHITECTURE.md        # 引擎優先（Godot 4 原生＋網頁預覽）技術架構規格
+    └── GAME_DESIGN.md         # 完整遊戲設計、數值公式與神明名冊
 ```
 
 ## 授權與聲明

@@ -1,0 +1,840 @@
+extends Node
+## Live GameSession autoload: owns GameState, DeterministicRng, active BattleEngine,
+## progression, gacha, gear, rebirth, daily tasks, and challenge modes (Tower/Dungeon/WorldBoss/Arena).
+
+signal state_changed
+signal battle_events_emitted(events: Array)
+signal battle_restarted(battle: BattleEngine)
+signal stage_finished(won: bool, stage: int, summary: String)
+signal challenge_finished(result: Dictionary)
+signal offline_reward_ready(reward: Dictionary)
+signal notice_pushed(msg: String)
+
+const STEP_S: float = 0.1
+
+var state: Dictionary = {}
+var rng: DeterministicRng
+var battle: BattleEngine
+var last_report: Dictionary = {}
+var offline_reward: Dictionary = {}
+
+var game_speed: float = 1.0
+var auto_cast: bool = true
+var auto_ult: bool = false
+var active_challenge: Dictionary = {} # {mode, label, on_end_meta}
+
+var _acc: float = 0.0
+var _seen_events: int = 0
+var _autosave_acc: float = 0.0
+var _booted: bool = false
+
+
+func _ready() -> void:
+	boot_session()
+
+
+func now_ms() -> int:
+	return int(Time.get_unix_time_from_system() * 1000.0)
+
+
+func boot_session(custom_path: String = SaveManager.SAVE_PATH) -> void:
+	GameData.ensure_loaded()
+	var now: int = now_ms()
+	var existed: bool = FileAccess.file_exists(custom_path)
+	state = SaveManager.load_from_disk(now, 20261114, custom_path)
+	rng = DeterministicRng.new(int(state.get("rngState", 20261114)))
+	_roll_daily(now)
+	_sync_unlocks()
+	if existed:
+		offline_reward = _settle_offline(now)
+		if not offline_reward.is_empty():
+			offline_reward_ready.emit(offline_reward)
+	if not SaveManager.last_notice.is_empty():
+		notice_pushed.emit(SaveManager.last_notice)
+	_start_campaign_battle()
+	_booted = true
+	state_changed.emit()
+
+
+func _process(delta: float) -> void:
+	if not _booted or battle == null:
+		return
+	advance_simulation(delta)
+	_autosave_acc += delta
+	if _autosave_acc >= 15.0:
+		_autosave_acc = 0.0
+		save_now()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _booted:
+		save_now()
+
+
+func save_now(path: String = SaveManager.SAVE_PATH) -> bool:
+	if state.is_empty() or rng == null:
+		return false
+	state["savedAt"] = maxi(int(state.get("savedAt", 0)), now_ms())
+	state["rngState"] = rng.state
+	return SaveManager.save_to_disk(state, path)
+
+
+func import_web_save_json(raw_json: String) -> Dictionary:
+	var now: int = now_ms()
+	var imported: Dictionary = SaveManager.deserialize_state(raw_json, now)
+	if imported.is_empty():
+		return {"ok": false, "msg": "存檔 JSON 無效或版本不支援"}
+	state = imported
+	rng = DeterministicRng.new(int(state.get("rngState", 20261114)))
+	active_challenge.clear()
+	_roll_daily(now)
+	_sync_unlocks()
+	_start_campaign_battle()
+	save_now()
+	state_changed.emit()
+	return {"ok": true, "msg": "已匯入 SAVE_VERSION=%d 存檔（第 %d 關）" % [SaveManager.SAVE_VERSION, int(state["stage"])]}
+
+
+func export_save_json() -> String:
+	state["savedAt"] = maxi(int(state.get("savedAt", 0)), now_ms())
+	state["rngState"] = rng.state
+	return SaveManager.serialize_state(state)
+
+
+func advance_simulation(real_dt: float) -> void:
+	_acc += minf(real_dt, 0.5) * game_speed
+	var guard: int = 0
+	while _acc >= STEP_S and guard < 120:
+		_acc -= STEP_S
+		guard += 1
+		step_once()
+
+
+func step_once() -> void:
+	if battle == null:
+		return
+	battle.auto_cast = auto_cast
+	battle.auto_ult = auto_ult
+	battle.step(STEP_S)
+	state["playMs"] = int(state.get("playMs", 0)) + int(STEP_S * 1000.0)
+
+	# Collect kill rewards during campaign
+	if active_challenge.is_empty() and not battle.pending_kills.is_empty():
+		for k in battle.pending_kills:
+			_on_campaign_kill(k)
+		battle.pending_kills.clear()
+	else:
+		battle.pending_kills.clear()
+
+	# Forward fresh battle events to 3D Arena & HUD
+	if battle.events.size() > _seen_events:
+		var fresh: Array = battle.events.slice(_seen_events)
+		_seen_events = battle.events.size()
+		battle_events_emitted.emit(fresh)
+
+	if battle.done:
+		if not active_challenge.is_empty():
+			_finish_challenge()
+		else:
+			_finish_campaign_battle()
+
+
+func _start_campaign_battle() -> void:
+	battle = BattleEngine.new(state, int(state.get("stage", 1)), rng)
+	battle.auto_cast = auto_cast
+	battle.auto_ult = auto_ult
+	_seen_events = 0
+	battle_restarted.emit(battle)
+
+
+func _on_campaign_kill(k: Dictionary) -> void:
+	var stg: int = int(state["stage"])
+	var g: int = Formulas.gold_per_kill(state, stg)
+	state["gold"] = float(state["gold"]) + float(g)
+	state["stats"]["kills"] = int(state["stats"].get("kills", 0)) + 1
+	if bool(k.get("boss", false)):
+		state["stats"]["bossKills"] = int(state["stats"].get("bossKills", 0)) + 1
+	var eid: String = str(k.get("id", ""))
+	if not eid.is_empty():
+		state["bestiary"][eid] = int(state["bestiary"].get(eid, 0)) + 1
+	_track_daily("kill", 1)
+	if rng.next_float() < float(GameData.balance.get("gearDropChance", 0.05)):
+		_grant_random_gear(stg)
+
+
+func _finish_campaign_battle() -> void:
+	last_report = battle.build_report()
+	var stg: int = int(state["stage"])
+	var summary: String = ""
+	if battle.won:
+		var dew_gain: int = Formulas.dew_per_win(stg)
+		state["dew"] = float(state["dew"]) + float(dew_gain)
+		var first_clear: bool = stg > int(state["maxCleared"])
+		if stg > int(state["cleared"]):
+			state["cleared"] = stg
+		if first_clear:
+			state["maxCleared"] = stg
+			if stg % 5 == 0:
+				state["ticket"] = int(state["ticket"]) + 1
+				summary = "首通第 %d 關！仙露 +%d、天命符 +1" % [stg, dew_gain]
+			else:
+				summary = "首通第 %d 關！仙露 +%d" % [stg, dew_gain]
+			# Record 前世之路 minimum clearing power
+			var pwr: int = Formulas.team_power(state)
+			var path_map: Dictionary = state["prestige"].get("path", {})
+			var key: String = str(stg)
+			if not path_map.has(key) or pwr < int(path_map[key]):
+				path_map[key] = pwr
+			state["prestige"]["path"] = path_map
+		else:
+			summary = "擊破第 %d 關！仙露 +%d" % [stg, dew_gain]
+
+		_track_daily("stage", 1)
+		_sync_unlocks()
+		if bool(state.get("autoPush", true)) and stg == int(state["cleared"]):
+			state["stage"] = stg + 1
+	else:
+		# 前世之路 check: auto-pass if re-climbing previously cleared stage with >= recorded power
+		var path_map: Dictionary = state["prestige"].get("path", {})
+		var key: String = str(stg)
+		if stg <= int(state["maxCleared"]) and path_map.has(key) and Formulas.team_power(state) >= int(path_map[key]):
+			state["cleared"] = maxi(int(state["cleared"]), stg)
+			if bool(state.get("autoPush", true)):
+				state["stage"] = stg + 1
+			summary = "前世之路：戰力達前世水準，直接突破第 %d 關！" % stg
+		else:
+			if stg > 1:
+				state["stage"] = stg - 1
+				state["autoPush"] = false
+			summary = "第 %d 關受阻，已退回前關歷練" % stg
+
+	stage_finished.emit(battle.won, stg, summary)
+	_start_campaign_battle()
+	state_changed.emit()
+
+
+# ---------------- Hero Growth & Team Management ----------------
+
+func level_up_hero(hero_id: String, times: int = 1) -> Dictionary:
+	var h: Dictionary = state["heroes"].get(hero_id, {})
+	if h.is_empty():
+		return {"ok": false, "msg": "尚未獲得此神明"}
+	var cap: int = Formulas.rank_level_cap(int(h["rank"]))
+	var count: int = 0
+	for _i in range(times):
+		if int(h["level"]) >= cap:
+			break
+		var cost: int = Formulas.level_cost(int(h["level"]))
+		if float(state["gold"]) < float(cost):
+			break
+		state["gold"] = float(state["gold"]) - float(cost)
+		h["level"] = int(h["level"]) + 1
+		h["investedGold"] = int(h.get("investedGold", 0)) + cost
+		count += 1
+	if count == 0:
+		return {"ok": false, "msg": "已達境界等級上限，請先突破" if int(h["level"]) >= cap else "靈石不足"}
+	_track_daily("levelup", count)
+	state_changed.emit()
+	return {"ok": true, "count": count, "msg": "升級 +%d（Lv.%d）" % [count, int(h["level"])]}
+
+
+func rank_up_hero(hero_id: String) -> Dictionary:
+	var h: Dictionary = state["heroes"].get(hero_id, {})
+	if h.is_empty():
+		return {"ok": false, "msg": "尚未獲得此神明"}
+	var rank: int = int(h["rank"])
+	if rank >= 9:
+		return {"ok": false, "msg": "已達最高境界"}
+	if int(h["level"]) < Formulas.rank_level_cap(rank):
+		return {"ok": false, "msg": "需先升至等級上限 Lv.%d" % Formulas.rank_level_cap(rank)}
+	var cost: int = Formulas.rank_cost_dew(rank)
+	if float(state["dew"]) < float(cost):
+		return {"ok": false, "msg": "仙露不足（需 %d）" % cost}
+	state["dew"] = float(state["dew"]) - float(cost)
+	h["rank"] = rank + 1
+	h["investedDew"] = int(h.get("investedDew", 0)) + cost
+	_track_daily("levelup", 1)
+	state_changed.emit()
+	return {"ok": true, "msg": "境界突破至 %d 階！" % int(h["rank"])}
+
+
+func star_up_hero(hero_id: String) -> Dictionary:
+	var h: Dictionary = state["heroes"].get(hero_id, {})
+	if h.is_empty():
+		return {"ok": false, "msg": "尚未獲得此神明"}
+	var star: int = int(h["star"])
+	var costs: Array = GameData.balance.get("starShards", [10, 20, 40, 80, 160])
+	if star >= costs.size():
+		return {"ok": false, "msg": "已滿 5 星"}
+	var need: int = int(costs[star])
+	if int(h["shards"]) < need:
+		return {"ok": false, "msg": "魂魄碎片不足（%d/%d）" % [int(h["shards"]), need]}
+	h["shards"] = int(h["shards"]) - need
+	h["star"] = star + 1
+	_track_daily("levelup", 1)
+	state_changed.emit()
+	return {"ok": true, "msg": "升星成功！現為 %d★" % int(h["star"])}
+
+
+func set_hero_stance(hero_id: String, stance_idx: int) -> Dictionary:
+	var h: Dictionary = state["heroes"].get(hero_id, {})
+	if h.is_empty():
+		return {"ok": false, "msg": "尚未獲得此神明"}
+	h["stance"] = stance_idx if (stance_idx == 1 or stance_idx == 2) else 0
+	if active_challenge.is_empty():
+		_start_campaign_battle()
+	state_changed.emit()
+	return {"ok": true, "msg": "心法流派已切換"}
+
+
+func reset_hero(hero_id: String) -> Dictionary:
+	var h: Dictionary = state["heroes"].get(hero_id, {})
+	if h.is_empty():
+		return {"ok": false, "msg": "尚未獲得此神明"}
+	if int(h["level"]) <= 1 and int(h["rank"]) <= 0:
+		return {"ok": false, "msg": "神明已是初始狀態"}
+	var rg: int = int(h.get("investedGold", 0))
+	var rd: int = int(h.get("investedDew", 0))
+	state["gold"] = float(state["gold"]) + float(rg)
+	state["dew"] = float(state["dew"]) + float(rd)
+	h["level"] = 1
+	h["rank"] = 0
+	h["investedGold"] = 0
+	h["investedDew"] = 0
+	if active_challenge.is_empty():
+		_start_campaign_battle()
+	state_changed.emit()
+	return {"ok": true, "msg": "返本歸元完成！退還靈石 %d、仙露 %d" % [rg, rd]}
+
+
+func toggle_team_member(hero_id: String) -> Dictionary:
+	if not state["heroes"].has(hero_id):
+		return {"ok": false, "msg": "尚未擁有此神明"}
+	var team: Array = state["team"]
+	var existing_idx: int = team.find(hero_id)
+	if existing_idx >= 0:
+		var count: int = 0
+		for m in team:
+			if m != null:
+				count += 1
+		if count <= 1:
+			return {"ok": false, "msg": "隊伍至少需保留 1 位神明"}
+		team[existing_idx] = null
+	else:
+		var empty_idx: int = team.find(null)
+		if empty_idx < 0:
+			return {"ok": false, "msg": "出戰位置已滿（5/5），請先下陣一位"}
+		team[empty_idx] = hero_id
+	if active_challenge.is_empty():
+		_start_campaign_battle()
+	state_changed.emit()
+	return {"ok": true, "msg": "陣容已更新"}
+
+
+func bulk_upgrade_team() -> Dictionary:
+	var actions: int = 0
+	# Auto-equip best gear
+	actions += auto_equip_team()
+	# Level & rank up fielded team evenly
+	var progress: bool = true
+	var loops: int = 0
+	while progress and loops < 200:
+		progress = false
+		loops += 1
+		var fielded: Array = state["team"].filter(func(x): return x != null)
+		fielded.sort_custom(func(a, b): return int(state["heroes"][a]["level"]) < int(state["heroes"][b]["level"]))
+		for hid in fielded:
+			var h: Dictionary = state["heroes"][hid]
+			if int(h["level"]) >= Formulas.rank_level_cap(int(h["rank"])) and int(h["rank"]) < 9:
+				if bool(rank_up_hero(hid)["ok"]):
+					actions += 1
+					progress = true
+					continue
+			if bool(level_up_hero(hid, 1)["ok"]):
+				actions += 1
+				progress = true
+	# Star up any owned hero with enough shards
+	for hid in state["heroes"].keys():
+		while bool(star_up_hero(hid)["ok"]):
+			actions += 1
+	if active_challenge.is_empty():
+		_start_campaign_battle()
+	state_changed.emit()
+	return {"ok": actions > 0, "actions": actions, "msg": "一鍵養成完成（%d 項強化）" % actions if actions > 0 else "目前無可進行的強化"}
+
+
+func auto_equip_team() -> int:
+	var changed: int = 0
+	var used_uids: Dictionary = {}
+	for hid in state["equipped"].keys():
+		var mp: Dictionary = state["equipped"][hid]
+		for sl in mp.keys():
+			used_uids[int(mp[sl])] = true
+
+	for hid in state["team"]:
+		if hid == null:
+			continue
+		if not state["equipped"].has(hid):
+			state["equipped"][hid] = {}
+		for sl in GameData.gear_def.get("slots", ["weapon", "charm", "armor", "ring"]):
+			var cur_uid: int = int(state["equipped"][hid].get(sl, -1))
+			var cur_val: float = -1.0
+			for g in state["gear"]:
+				if int(g["uid"]) == cur_uid:
+					cur_val = Formulas.gear_main_value(g)
+					break
+			var best_g: Dictionary = {}
+			var best_val: float = cur_val
+			for g in state["gear"]:
+				if str(g["slot"]) != sl or used_uids.has(int(g["uid"])):
+					continue
+				var v: float = Formulas.gear_main_value(g)
+				if v > best_val:
+					best_val = v
+					best_g = g
+			if not best_g.is_empty():
+				if cur_uid > 0:
+					used_uids.erase(cur_uid)
+				state["equipped"][hid][sl] = int(best_g["uid"])
+				used_uids[int(best_g["uid"])] = true
+				changed += 1
+	return changed
+
+
+# ---------------- Gacha Summoning ----------------
+
+func summon(count: int = 1) -> Dictionary:
+	if int(state["ticket"]) < count:
+		return {"ok": false, "msg": "天命符不足（需 %d）" % count}
+	state["ticket"] = int(state["ticket"]) - count
+	var gconf: Dictionary = GameData.balance.get("gacha", {})
+	var ssr_pool: Array = GameData.heroes.filter(func(h): return str(h["rarity"]) == "SSR")
+	var sr_pool: Array = GameData.heroes.filter(func(h): return str(h["rarity"]) == "SR")
+	var r_pool: Array = GameData.heroes.filter(func(h): return str(h["rarity"]) == "R")
+	var dup_shards: Dictionary = GameData.balance.get("dupShards", {"R": 8, "SR": 12, "SSR": 20})
+
+	var results: Array = []
+	var gstate: Dictionary = state["gacha"]
+	var is_first_ten: bool = count == 10 and int(gstate.get("total", 0)) == 0
+	var new_count: int = 0
+
+	for i in range(count):
+		gstate["sinceSSR"] = int(gstate["sinceSSR"]) + 1
+		gstate["sinceSR"] = int(gstate["sinceSR"]) + 1
+		gstate["total"] = int(gstate["total"]) + 1
+
+		var ssr_rate: float = float(gconf.get("SSR", 0.03))
+		var soft_start: int = int(gconf.get("softStart", 45))
+		if int(gstate["sinceSSR"]) >= soft_start:
+			ssr_rate += float(int(gstate["sinceSSR"]) - soft_start + 1) * float(gconf.get("softStep", 0.06))
+		if int(gstate["sinceSSR"]) >= int(gconf.get("hardPity", 60)):
+			ssr_rate = 1.0
+
+		var rarity: String = "R"
+		var roll: float = rng.next_float()
+		if roll < ssr_rate:
+			rarity = "SSR"
+		elif int(gstate["sinceSR"]) >= int(gconf.get("srGuaranteeEvery", 10)) or roll < ssr_rate + float(gconf.get("SR", 0.25)):
+			rarity = "SR"
+
+		# First-10 anti-bad-luck protection
+		var pool: Array = ssr_pool if rarity == "SSR" else (sr_pool if rarity == "SR" else r_pool)
+		if is_first_ten and i == 9 and new_count < 2:
+			var unowned: Array = (ssr_pool + sr_pool).filter(func(h): return not state["heroes"].has(h["id"]))
+			if not unowned.is_empty():
+				pool = unowned
+				rarity = "SR"
+
+		var picked: Dictionary = rng.pick(pool)
+		var hid: String = str(picked["id"])
+		var actual_rarity: String = str(picked["rarity"])
+		if actual_rarity == "SSR":
+			gstate["sinceSSR"] = 0
+			gstate["sinceSR"] = 0
+		elif actual_rarity == "SR":
+			gstate["sinceSR"] = 0
+
+		var is_new: bool = not state["heroes"].has(hid)
+		var shards_gained: int = 0
+		if is_new:
+			new_count += 1
+			state["heroes"][hid] = {"level": 1, "star": 0, "rank": 0, "shards": 0, "stance": 0, "investedGold": 0, "investedDew": 0}
+		else:
+			shards_gained = int(dup_shards.get(actual_rarity, 8))
+			state["heroes"][hid]["shards"] = int(state["heroes"][hid]["shards"]) + shards_gained
+
+		results.append({
+			"id": hid,
+			"name": str(picked["name"]),
+			"rarity": actual_rarity,
+			"faction": str(picked["faction"]),
+			"is_new": is_new,
+			"shards": shards_gained,
+		})
+
+	_track_daily("summon", count)
+	save_now()
+	state_changed.emit()
+	return {"ok": true, "results": results}
+
+
+# ---------------- Rebirth, Talents, Incense & Patrol ----------------
+
+func pending_dao() -> int:
+	var best: int = int(state["prestige"].get("best", 0))
+	var cur: int = int(state.get("cleared", 0))
+	if cur < int(GameData.balance.get("prestigeMinStage", 30)) or cur <= best:
+		return 0
+	return maxi(0, Formulas.dao_total(cur) - Formulas.dao_total(best))
+
+
+func perform_rebirth() -> Dictionary:
+	var gain: int = pending_dao()
+	if gain <= 0:
+		return {"ok": false, "msg": "需突破歷次最高通關紀錄（至少第 30 關）方可輪迴"}
+	state["dao"] = int(state["dao"]) + gain
+	state["prestige"]["count"] = int(state["prestige"].get("count", 0)) + 1
+	state["prestige"]["best"] = maxi(int(state["prestige"].get("best", 0)), int(state["cleared"]))
+	state["stage"] = 1
+	state["cleared"] = 0
+	state["autoPush"] = true
+	state["gold"] = 100.0
+	for hid in state["heroes"].keys():
+		var h: Dictionary = state["heroes"][hid]
+		h["level"] = 1
+		h["rank"] = 0
+		h["investedGold"] = 0
+		h["investedDew"] = 0
+	active_challenge.clear()
+	_start_campaign_battle()
+	save_now()
+	state_changed.emit()
+	return {"ok": true, "dao": gain, "msg": "輪迴重修成功！獲得道果 +%d" % gain}
+
+
+func upgrade_talent(talent_id: String) -> Dictionary:
+	var tdef: Dictionary = GameData.talent_by_id.get(talent_id, {})
+	if tdef.is_empty():
+		return {"ok": false, "msg": "未知天命"}
+	var cur: int = int(state["prestige"]["talents"].get(talent_id, 0))
+	if cur >= int(tdef.get("max", 20)):
+		return {"ok": false, "msg": "已達最高等級"}
+	var cost: int = 1 + cur
+	if int(state["dao"]) < cost:
+		return {"ok": false, "msg": "道果不足（需 %d）" % cost}
+	state["dao"] = int(state["dao"]) - cost
+	state["prestige"]["daoSpent"] = int(state["prestige"].get("daoSpent", 0)) + cost
+	state["prestige"]["talents"][talent_id] = cur + 1
+	state_changed.emit()
+	return {"ok": true, "msg": "%s Lv.%d" % [str(tdef["name"]), cur + 1]}
+
+
+func offer_incense() -> Dictionary:
+	if int(state["maxCleared"]) < int(GameData.balance.get("incenseUnlock", 240)):
+		return {"ok": false, "msg": "通關第 240 關後開放香火"}
+	var lv: int = int(state["prestige"].get("incense", 0))
+	var cost: int = Formulas.incense_cost(lv)
+	if float(state["gold"]) < float(cost):
+		return {"ok": false, "msg": "靈石不足（需 %d）" % cost}
+	state["gold"] = float(state["gold"]) - float(cost)
+	state["prestige"]["incense"] = lv + 1
+	_track_daily("levelup", 1)
+	state_changed.emit()
+	return {"ok": true, "msg": "香火升至 Lv.%d（全隊攻命 ×%.2f）" % [lv + 1, Formulas.incense_mult(state)]}
+
+
+func quick_patrol() -> Dictionary:
+	if int(state["maxCleared"]) < int(GameData.balance.get("quickMinStage", 20)):
+		return {"ok": false, "msg": "通關第 20 關後開放快速巡遊"}
+	var q: Dictionary = state["quick"]
+	var max_uses: int = int(GameData.balance.get("quickClaimMax", 3))
+	if int(q["used"]) >= max_uses:
+		return {"ok": false, "msg": "今日快速巡遊次數已用盡"}
+	var hrs: float = 0.5 if int(state["maxCleared"]) < 60 else 2.0
+	var rate: Dictionary = Formulas.idle_rate_per_hour(state, maxi(1, int(state["maxCleared"])))
+	var g: int = int(floor(float(rate["gold"]) * hrs))
+	var d: int = int(floor(float(rate["dew"]) * hrs))
+	state["gold"] = float(state["gold"]) + float(g)
+	state["dew"] = float(state["dew"]) + float(d)
+	q["used"] = int(q["used"]) + 1
+	q["lastAt"] = now_ms()
+	_track_daily("patrol", 1)
+	state_changed.emit()
+	return {"ok": true, "msg": "快速巡遊完成！靈石 +%d、仙露 +%d" % [g, d]}
+
+
+# ---------------- Challenge Modes (Tower, Dungeons, World Boss, Arena) ----------------
+
+func start_tower_challenge() -> Dictionary:
+	if not active_challenge.is_empty():
+		return {"ok": false, "msg": "已有進行中的挑戰"}
+	var next_floor: int = int(state["tower"].get("best", 0)) + 1
+	var eq_stage: int = maxi(1, int(round(6.0 + float(next_floor - 1) * 2.2)))
+	var is_b: bool = next_floor % 10 == 0
+	active_challenge = {"mode": "tower", "floor": next_floor, "label": "試煉之塔 第 %d 層" % next_floor}
+	battle = BattleEngine.new(state, eq_stage, rng, {
+		"is_boss": is_b,
+		"waves": 1,
+		"strength": 1.1,
+		"time_limit": 60.0 if is_b else 45.0,
+	})
+	_seen_events = 0
+	battle_restarted.emit(battle)
+	state_changed.emit()
+	return {"ok": true, "msg": "進入試煉之塔 第 %d 層" % next_floor}
+
+
+func start_dungeon_challenge(dungeon_id: String) -> Dictionary:
+	if not active_challenge.is_empty():
+		return {"ok": false, "msg": "已有進行中的挑戰"}
+	var cleared_lv: int = int(state["dungeon"]["cleared"].get(dungeon_id, 0))
+	var next_lv: int = mini(80, cleared_lv + 1)
+	var is_new: bool = next_lv > cleared_lv
+	var used: int = int(state["dungeon"]["used"].get(dungeon_id, 0))
+	if not is_new and used >= 3:
+		return {"ok": false, "msg": "今日此副本挑戰次數已用盡"}
+	var eq_stage: int = maxi(1, int(round(8.0 + float(next_lv - 1) * 3.2)))
+	active_challenge = {"mode": "dungeon", "dungeon_id": dungeon_id, "level": next_lv, "is_new": is_new, "label": "資源副本 Lv.%d" % next_lv}
+	battle = BattleEngine.new(state, eq_stage, rng, {"is_boss": false, "waves": 2, "strength": 1.0, "time_limit": 50.0})
+	_seen_events = 0
+	battle_restarted.emit(battle)
+	state_changed.emit()
+	return {"ok": true, "msg": "進入副本 第 %d 層" % next_lv}
+
+
+func start_world_boss_challenge() -> Dictionary:
+	if not active_challenge.is_empty():
+		return {"ok": false, "msg": "已有進行中的挑戰"}
+	if int(state["maxCleared"]) < 8:
+		return {"ok": false, "msg": "通關第 8 關後開放世界王"}
+	var wb: Dictionary = state["worldBoss"]
+	var total_tries: int = 3 + int(wb.get("carry", 0))
+	if int(wb["used"]) >= total_tries:
+		return {"ok": false, "msg": "今日世界王次數已用盡"}
+	wb["used"] = int(wb["used"]) + 1
+	var eq_stage: int = maxi(8, int(round(float(state["maxCleared"]) * 0.85)))
+	var dkey: int = SaveManager.day_key(now_ms())
+	var ch: Dictionary = GameData.chapters[dkey % GameData.chapters.size()]
+	active_challenge = {"mode": "world_boss", "eq": eq_stage, "label": "世界王・" + str(GameData.enemy_by_id.get(ch["boss"], {}).get("name", "魔王"))}
+	battle = BattleEngine.new(state, eq_stage, rng, {
+		"world_boss": true,
+		"is_boss": true,
+		"boss_id": str(ch["boss"]),
+		"waves": 1,
+		"time_limit": 60.0,
+		"strength": 1.6,
+	})
+	_seen_events = 0
+	battle_restarted.emit(battle)
+	state_changed.emit()
+	return {"ok": true, "msg": "開始挑戰 " + str(active_challenge["label"])}
+
+
+func start_arena_challenge() -> Dictionary:
+	if not active_challenge.is_empty():
+		return {"ok": false, "msg": "已有進行中的挑戰"}
+	var ar: Dictionary = state["arena"]
+	if int(ar["used"]) >= 3 + int(ar.get("carry", 0)):
+		return {"ok": false, "msg": "今日競技場次數已用盡"}
+	ar["used"] = int(ar["used"]) + 1
+	var eq_stage: int = maxi(5, int(state["maxCleared"]))
+	active_challenge = {"mode": "arena", "label": "競技場對決（積分 %d）" % int(ar["rating"])}
+	battle = BattleEngine.new(state, eq_stage, rng, {"is_boss": false, "waves": 1, "strength": 1.15, "time_limit": 60.0})
+	_seen_events = 0
+	battle_restarted.emit(battle)
+	state_changed.emit()
+	return {"ok": true, "msg": "進入競技場對決"}
+
+
+func abandon_challenge() -> void:
+	if active_challenge.is_empty():
+		return
+	battle.done = true
+	battle.won = false
+	_finish_challenge()
+
+
+func _finish_challenge() -> void:
+	var ch: Dictionary = active_challenge.duplicate(true)
+	active_challenge.clear()
+	last_report = battle.build_report()
+	var mode: String = str(ch.get("mode", ""))
+	var res: Dictionary = {"mode": mode, "won": battle.won, "title": str(ch.get("label", "挑戰")), "summary": ""}
+
+	match mode:
+		"tower":
+			_track_daily("tower", 1)
+			if battle.won:
+				var fl: int = int(ch["floor"])
+				state["tower"]["best"] = maxi(int(state["tower"]["best"]), fl)
+				var dew_g: int = 8 + fl * 2
+				state["dew"] = float(state["dew"]) + float(dew_g)
+				if fl % 5 == 0:
+					state["ticket"] = int(state["ticket"]) + 1
+					res["summary"] = "通關第 %d 層！仙露 +%d、天命符 +1" % [fl, dew_g]
+				else:
+					res["summary"] = "通關第 %d 層！仙露 +%d" % [fl, dew_g]
+			else:
+				res["summary"] = "挑戰失敗，可調整陣容或心法後重試"
+		"dungeon":
+			_track_daily("dungeon", 1)
+			var did: String = str(ch["dungeon_id"])
+			var lv: int = int(ch["level"])
+			if not bool(ch["is_new"]):
+				state["dungeon"]["used"][did] = int(state["dungeon"]["used"].get(did, 0)) + 1
+			if battle.won:
+				state["dungeon"]["cleared"][did] = maxi(int(state["dungeon"]["cleared"].get(did, 0)), lv)
+				var rate: Dictionary = Formulas.idle_rate_per_hour(state, maxi(1, int(round(8.0 + float(lv - 1) * 3.2))))
+				match did:
+					"d_gold":
+						var g: int = int(floor(float(rate["gold"]) * 0.5))
+						state["gold"] = float(state["gold"]) + float(g)
+						res["summary"] = "副本通關！靈石 +%d" % g
+					"d_dew":
+						var d: int = int(floor(float(rate["dew"]) * 0.5))
+						state["dew"] = float(state["dew"]) + float(d)
+						res["summary"] = "副本通關！仙露 +%d" % d
+					"d_gear":
+						_grant_random_gear(maxi(1, int(state["maxCleared"])))
+						res["summary"] = "副本通關！獲得法器 ×1"
+					"d_ticket":
+						state["ticket"] = int(state["ticket"]) + 1
+						res["summary"] = "副本通關！天命符 +1"
+			else:
+				res["summary"] = "副本挑戰失敗"
+		"world_boss":
+			var dmg: int = int(floor(battle.total_damage_dealt))
+			var wb: Dictionary = state["worldBoss"]
+			wb["best"] = maxi(int(wb["best"]), dmg)
+			wb["top"] = maxi(int(wb["top"]), dmg)
+			var dew_r: int = maxi(5, int(floor(float(dmg) / 2500.0)))
+			state["dew"] = float(state["dew"]) + float(dew_r)
+			res["summary"] = "世界王結算！累計傷害 %d，仙露 +%d" % [dmg, dew_r]
+		"arena":
+			_track_daily("arena", 1)
+			var ar: Dictionary = state["arena"]
+			if battle.won:
+				ar["rating"] = int(ar["rating"]) + 18
+				ar["best"] = maxi(int(ar["best"]), int(ar["rating"]))
+				ar["wins"] = int(ar["wins"]) + 1
+				state["dew"] = float(state["dew"]) + 12.0
+				res["summary"] = "競技勝利！積分 +18（現 %d）、仙露 +12" % int(ar["rating"])
+			else:
+				ar["rating"] = maxi(800, int(ar["rating"]) - 10)
+				ar["losses"] = int(ar["losses"]) + 1
+				res["summary"] = "競技惜敗，積分 -10（現 %d）" % int(ar["rating"])
+
+	_start_campaign_battle()
+	save_now()
+	challenge_finished.emit(res)
+	state_changed.emit()
+
+
+# ---------------- Internal Helpers ----------------
+
+func _grant_random_gear(stg: int) -> void:
+	var sets: Array = GameData.gear_def.get("sets", [])
+	var slots: Array = GameData.gear_def.get("slots", ["weapon", "charm", "armor", "ring"])
+	if sets.is_empty():
+		return
+	var tier: int = clampi(int(floor(float(stg) / 55.0)), 0, 4)
+	var item: Dictionary = {
+		"uid": int(state.get("nextGearUid", 1)),
+		"set": str(rng.pick(sets)["id"]),
+		"slot": str(rng.pick(slots)),
+		"tier": tier,
+		"level": 0,
+	}
+	state["nextGearUid"] = int(state["nextGearUid"]) + 1
+	if (state["gear"] as Array).size() >= int(GameData.balance.get("gearCap", 80)):
+		state["gold"] = float(state["gold"]) + float(Formulas.gear_smelt_gold(tier))
+	else:
+		state["gear"].append(item)
+
+
+func _sync_unlocks() -> void:
+	var best: int = int(state.get("maxCleared", 0))
+	for p in GameData.pets:
+		var req: int = int(p.get("unlock", {}).get("stage", 999))
+		if best >= req and not state["pets"].has(p["id"]):
+			state["pets"][p["id"]] = {"level": 1}
+			if state["activePet"] == null:
+				state["activePet"] = p["id"]
+	for m in GameData.mounts:
+		var req: int = int(m.get("unlock", {}).get("stage", 999))
+		if best >= req and not state["mounts"].has(m["id"]):
+			state["mounts"][m["id"]] = {"level": 1}
+
+
+func _roll_daily(now: int) -> void:
+	var today: int = SaveManager.day_key(now)
+	if int(state["quick"].get("day", -1)) != today:
+		state["quick"]["day"] = today
+		state["quick"]["used"] = 0
+	if int(state["daily"].get("day", -1)) != today:
+		state["daily"]["day"] = today
+		state["daily"]["progress"] = {}
+		state["daily"]["done"] = []
+		state["daily"]["milestones"] = []
+	if int(state["dungeon"].get("day", -1)) != today:
+		state["dungeon"]["day"] = today
+		state["dungeon"]["used"] = {}
+	if int(state["worldBoss"].get("day", -1)) != today:
+		var missed_left: int = maxi(0, 3 + int(state["worldBoss"].get("carry", 0)) - int(state["worldBoss"].get("used", 0)))
+		state["worldBoss"]["carry"] = mini(3, missed_left)
+		state["worldBoss"]["day"] = today
+		state["worldBoss"]["used"] = 0
+		state["worldBoss"]["best"] = 0
+		state["worldBoss"]["claimed"] = []
+	if int(state["arena"].get("day", -1)) != today:
+		var a_left: int = maxi(0, 3 + int(state["arena"].get("carry", 0)) - int(state["arena"].get("used", 0)))
+		state["arena"]["carry"] = mini(3, a_left)
+		state["arena"]["day"] = today
+		state["arena"]["used"] = 0
+
+
+func _track_daily(task_id: String, delta_n: int) -> void:
+	var prog: Dictionary = state["daily"]["progress"]
+	prog[task_id] = int(prog.get(task_id, 0)) + delta_n
+
+
+func claim_daily_signin() -> Dictionary:
+	var today: int = SaveManager.day_key(now_ms())
+	var si: Dictionary = state["daily"]["signin"]
+	if int(si.get("lastDay", -1)) == today:
+		return {"ok": false, "msg": "今日已簽到"}
+	var streak: int = (int(si.get("streak", 0)) % 7) + 1
+	si["streak"] = streak
+	si["lastDay"] = today
+	var rewards: Array = GameData.balance.get("daily", {}).get("signin", [])
+	var r: Dictionary = rewards[streak - 1] if streak - 1 < rewards.size() else {"gold": 1000, "dew": 20, "ticket": 1}
+	state["gold"] = float(state["gold"]) + float(r.get("gold", 0))
+	state["dew"] = float(state["dew"]) + float(r.get("dew", 0))
+	state["ticket"] = int(state["ticket"]) + int(r.get("ticket", 0))
+	state_changed.emit()
+	return {"ok": true, "msg": "第 %d 天簽到完成！" % streak}
+
+
+func _settle_offline(now: int) -> Dictionary:
+	var saved_at: int = int(state.get("savedAt", now))
+	var dt_sec: float = maxf(0.0, float(now - saved_at) / 1000.0)
+	if dt_sec < 60.0:
+		return {}
+	var cap_hrs: float = Formulas.offline_cap_hours(state)
+	var hrs: float = minf(cap_hrs, dt_sec / 3600.0)
+	var eff: float = float(GameData.balance.get("offlineEfficiency", 0.5))
+	var rate: Dictionary = Formulas.idle_rate_per_hour(state, maxi(1, int(state.get("maxCleared", 1))))
+	var g: int = int(floor(float(rate["gold"]) * hrs * eff))
+	var d: int = int(floor(float(rate["dew"]) * hrs * eff))
+	var t: int = int(floor(float(rate["ticket"]) * hrs * eff))
+	state["gold"] = float(state["gold"]) + float(g)
+	state["dew"] = float(state["dew"]) + float(d)
+	state["ticket"] = int(state["ticket"]) + t
+	return {
+		"awaySeconds": dt_sec,
+		"countedHours": hrs,
+		"capHours": cap_hrs,
+		"gold": g,
+		"dew": d,
+		"ticket": t,
+	}

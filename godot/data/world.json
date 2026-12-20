@@ -1,0 +1,628 @@
+{
+ "enemies": [
+  {
+   "id": "e_xiaogui",
+   "name": "遊魂小鬼",
+   "faction": "yao",
+   "arch": "swarm",
+   "art": "a tiny pale-blue wandering ghost imp with a floating tail and a silly open mouth, cute spooky"
+  },
+  {
+   "id": "e_shanxiao",
+   "name": "山魈",
+   "faction": "yao",
+   "arch": "brute",
+   "art": "a hulking furry mountain ape demon with a bright red-blue face, fangs and a wooden club, cute chunky"
+  },
+  {
+   "id": "e_huyao",
+   "name": "九尾狐妖",
+   "faction": "yao",
+   "arch": "caster",
+   "art": "a charming fox spirit girl with three fluffy orange tails, pink magic fire orbs in hands, sly smile, ornate hanfu"
+  },
+  {
+   "id": "e_goushou",
+   "name": "勾魂鬼卒",
+   "faction": "you",
+   "arch": "swarm",
+   "art": "a skinny dark-gray underworld guard imp with a chain and a small black hat, hollow glowing eyes, cute spooky"
+  },
+  {
+   "id": "e_kulou",
+   "name": "骷髏兵",
+   "faction": "you",
+   "arch": "brute",
+   "art": "a sturdy skeleton soldier in rusty round armor with a round shield and a short blade, glowing green eye sockets, cute chunky"
+  },
+  {
+   "id": "e_shuigui",
+   "name": "溺水鬼",
+   "faction": "you",
+   "arch": "caster",
+   "art": "a soggy green water ghost wrapped in seaweed carrying a bubble-orb, dripping, sad round eyes, cute spooky"
+  },
+  {
+   "id": "e_wugong",
+   "name": "赤足蜈蚣精",
+   "faction": "yao",
+   "arch": "brute",
+   "art": "a thick red centipede demon with many small legs standing upright, armored plates, angry yellow eyes, cute chunky"
+  },
+  {
+   "id": "e_feitou",
+   "name": "飛頭蠻",
+   "faction": "you",
+   "arch": "caster",
+   "art": "a floating female head with long black hair and small bat-like ears, trailing intestine-free tail of purple mist, evil giggle, cute spooky"
+  },
+  {
+   "id": "e_yexing",
+   "name": "夜行殭屍",
+   "faction": "you",
+   "arch": "swarm",
+   "art": "a hopping jiangshi zombie in dark blue Qing-style robe with a yellow talisman on forehead, arms stretched forward, cute spooky"
+  },
+  {
+   "id": "e_duoyu",
+   "name": "墮羽使",
+   "faction": "tian",
+   "arch": "caster",
+   "art": "a fallen angelic celestial attendant with half-burnt gray-black feather wings, cracked golden halo, holding a dim lantern, sorrowful"
+  },
+  {
+   "id": "e_shimo",
+   "name": "石魔衛",
+   "faction": "xuan",
+   "arch": "brute",
+   "art": "a stout stone golem guard carved with ancient runes, mossy shoulders, glowing orange rune eyes, cute chunky"
+  },
+  {
+   "id": "e_yunwu",
+   "name": "雲霧妖",
+   "faction": "fan",
+   "arch": "swarm",
+   "art": "a fluffy gray cloud spirit with a mischievous face and tiny arms, wisps of mist trailing, cute"
+  },
+  {
+   "id": "e_hundun",
+   "name": "混沌影",
+   "faction": "xuan",
+   "arch": "swarm",
+   "art": "a shapeless black shadow blob with many small white eyes and a wide wavy mouth, cute spooky"
+  },
+  {
+   "id": "e_shihun",
+   "name": "噬魂獸",
+   "faction": "you",
+   "arch": "brute",
+   "art": "a big chubby chimera beast with a lion body, goat horns and a snake tail, glowing purple mouth, cute chunky"
+  },
+  {
+   "id": "e_motong",
+   "name": "魔瞳邪眼",
+   "faction": "yao",
+   "arch": "caster",
+   "art": "a floating giant eyeball demon with a bat-wing pair, red veins and a glowing purple iris, small tentacles, cute spooky"
+  },
+  {
+   "id": "b_heishan",
+   "name": "黑山煞王",
+   "faction": "yao",
+   "arch": "boss",
+   "art": "a huge black bear demon king wearing a spiked crown and bone necklace, holding a giant stone axe, glowing red eyes, imposing but cute chibi"
+  },
+  {
+   "id": "b_jiuyou",
+   "name": "九幽冥蛟",
+   "faction": "you",
+   "arch": "boss",
+   "art": "a coiled dark-blue underworld dragon-serpent with one horn and glowing cyan mist, chibi proportions, huge head, glowing fins"
+  },
+  {
+   "id": "b_wangu",
+   "name": "萬骨魔主",
+   "faction": "you",
+   "arch": "boss",
+   "art": "a giant skeletal demon lord sitting on a throne of bones, crown of ribs, burning purple eye sockets, chibi proportions"
+  },
+  {
+   "id": "b_duotian",
+   "name": "墮天將",
+   "faction": "tian",
+   "arch": "boss",
+   "art": "a fallen celestial general with black-and-gold armor, broken golden halo, six torn wings, a cracked halberd, cold glare, chibi proportions"
+  },
+  {
+   "id": "b_tianmo",
+   "name": "天魔本相",
+   "faction": "yao",
+   "arch": "boss",
+   "art": "a towering chaos demon with swirling purple-black robes, three faces, four arms each holding a different weapon, glowing runes, chibi proportions"
+  },
+  {
+   "id": "e_baigu",
+   "name": "白骨夫人",
+   "faction": "you",
+   "arch": "caster",
+   "art": "chibi white-bone demon lady with bone fan and eerie blue flame"
+  },
+  {
+   "id": "e_zhizhu",
+   "name": "盤絲蜘蛛精",
+   "faction": "tian",
+   "arch": "swarm",
+   "art": "chibi spider spirit maiden with violet silk threads and cute fierce fangs"
+  },
+  {
+   "id": "e_honghaier",
+   "name": "聖嬰・紅孩兒",
+   "faction": "fan",
+   "arch": "brute",
+   "art": "chibi fiery demon boy with red topknots, fire spear and samadhi flame ring"
+  },
+  {
+   "id": "b_liuer",
+   "name": "六耳獼猴",
+   "faction": "yao",
+   "arch": "boss",
+   "art": "chibi six-eared shadow monkey king with dark-violet armor and lightning iron staff"
+  },
+  {
+   "id": "e_medusa",
+   "name": "蛇髮美杜莎",
+   "faction": "yao",
+   "arch": "caster",
+   "art": "chibi Greek gorgon Medusa with emerald snake hair and glowing petrifying eyes"
+  },
+  {
+   "id": "e_cerberus",
+   "name": "三頭地獄犬",
+   "faction": "you",
+   "arch": "swarm",
+   "art": "chibi three-headed flaming hellhound Cerberus with obsidian-gold collar"
+  },
+  {
+   "id": "e_frostgiant",
+   "name": "約頓寒霜巨人",
+   "faction": "xuan",
+   "arch": "brute",
+   "art": "chibi Norse frost giant warrior wielding glowing glacier battleaxe"
+  },
+  {
+   "id": "b_fenrir",
+   "name": "噬天魔狼・芬里爾",
+   "faction": "yao",
+   "arch": "boss",
+   "art": "chibi colossal Norse wolf Fenrir breaking golden chains with glacial lightning aura"
+  },
+  {
+   "id": "e_sphinx",
+   "name": "金字塔斯芬克斯",
+   "faction": "tian",
+   "arch": "brute",
+   "art": "chibi Egyptian winged golden lion Sphinx with pharaoh headdress"
+  },
+  {
+   "id": "e_shuten",
+   "name": "大江山・酒吞童子",
+   "faction": "yao",
+   "arch": "brute",
+   "art": "chibi Japanese oni demon king with crimson horns, giant sake gourd and spiked kanabo"
+  },
+  {
+   "id": "e_xiangliu",
+   "name": "相柳九頭妖蛇",
+   "faction": "you",
+   "arch": "caster",
+   "art": "chibi nine-headed toxic jade hydra serpent spirit from Shan Hai Jing"
+  },
+  {
+   "id": "e_valkyrie_shadow",
+   "name": "墮落女武神",
+   "faction": "tian",
+   "arch": "swarm",
+   "art": "chibi dark-winged fallen Valkyrie wielding violet rune spear"
+  },
+  {
+   "id": "b_yamata",
+   "name": "八岐大蛇",
+   "faction": "yao",
+   "arch": "boss",
+   "art": "chibi epic eight-headed Japanese storm dragon-serpent Yamata no Orochi with crimson lightning"
+  },
+  {
+   "id": "b_luohou",
+   "name": "太古魔祖・羅睺",
+   "faction": "you",
+   "arch": "boss",
+   "art": "chibi primordial chaos demon ancestor Rahu surrounded by dark-gold black hole vortex"
+  }
+ ],
+ "chapters": [
+  {
+   "id": "c1",
+   "name": "靈山腳下",
+   "stages": 30,
+   "enemies": [
+    "e_xiaogui",
+    "e_shanxiao",
+    "e_huyao"
+   ],
+   "boss": "b_heishan",
+   "bg": "misty spiritual mountain foothills at dawn, pine trees, stone path, small shrine, pastel anime landscape, wide, no characters"
+  },
+  {
+   "id": "c2",
+   "name": "幽冥古道",
+   "stages": 30,
+   "enemies": [
+    "e_goushou",
+    "e_kulou",
+    "e_shuigui"
+   ],
+   "boss": "b_jiuyou",
+   "bg": "gloomy underworld ancient road with blue ghost fires, red spider lilies, dark river, pastel anime landscape, wide, no characters"
+  },
+  {
+   "id": "c3",
+   "name": "血池地獄",
+   "stages": 30,
+   "enemies": [
+    "e_wugong",
+    "e_feitou",
+    "e_yexing"
+   ],
+   "boss": "b_wangu",
+   "bg": "crimson blood pool hell cavern with bone bridges and floating lanterns, anime landscape, wide, no characters"
+  },
+  {
+   "id": "c4",
+   "name": "九霄天門",
+   "stages": 30,
+   "enemies": [
+    "e_duoyu",
+    "e_shimo",
+    "e_yunwu"
+   ],
+   "boss": "b_duotian",
+   "bg": "ruined golden heavenly gate above the clouds at sunset, broken pillars, floating islands, anime landscape, wide, no characters"
+  },
+  {
+   "id": "c5",
+   "name": "混沌魔淵",
+   "stages": 30,
+   "enemies": [
+    "e_hundun",
+    "e_shihun",
+    "e_motong"
+   ],
+   "boss": "b_tianmo",
+   "bg": "swirling purple chaos abyss with floating rune stones and cracked sky, anime landscape, wide, no characters"
+  },
+  {
+   "id": "c6",
+   "name": "西遊妖域・火焰山",
+   "stages": 30,
+   "enemies": [
+    "e_baigu",
+    "e_zhizhu",
+    "e_honghaier"
+   ],
+   "boss": "b_liuer",
+   "bg": "blazing volcanic Flaming Mountain celestial canyon"
+  },
+  {
+   "id": "c7",
+   "name": "奧林匹斯・北歐裂界",
+   "stages": 30,
+   "enemies": [
+    "e_medusa",
+    "e_cerberus",
+    "e_frostgiant",
+    "e_valkyrie_shadow"
+   ],
+   "boss": "b_fenrir",
+   "bg": "split realm of sunlit Olympus marble temple and aurora Asgard Bifrost"
+  },
+  {
+   "id": "c8",
+   "name": "高天原・尼羅終戰",
+   "stages": 30,
+   "enemies": [
+    "e_sphinx",
+    "e_shuten",
+    "e_xiangliu"
+   ],
+   "boss": "b_yamata",
+   "bg": "grand cosmic convergence of golden Egyptian pyramids and floating vermilion Takamagahara torii",
+   "finalBoss": "b_luohou"
+  }
+ ],
+ "pets": [
+  {
+   "id": "p_qilin",
+   "name": "祥雲麒麟仔",
+   "unlock": {
+    "stage": 10
+   },
+   "aura": "atk_pct",
+   "base": 0.04,
+   "skill": {
+    "name": "瑞氣衝撞",
+    "type": "damage",
+    "coef": 1.6,
+    "cd": 10,
+    "icon": "a small golden qilin horn ramming with a luck cloud burst"
+   },
+   "art": "a baby qilin with golden scales, small horn, cloud mane and round eyes, cute chibi"
+  },
+  {
+   "id": "p_jinwu",
+   "name": "金烏幼雛",
+   "unlock": {
+    "stage": 25
+   },
+   "aura": "crit",
+   "base": 0.03,
+   "skill": {
+    "name": "日焰啄",
+    "type": "dot",
+    "coef": 0.5,
+    "cd": 10,
+    "icon": "a sun-crow beak pecking with a small orange flame"
+   },
+   "art": "a fluffy baby three-legged golden sun crow with a small flame crest, cute chibi"
+  },
+  {
+   "id": "p_xuangui",
+   "name": "玄龜崽",
+   "unlock": {
+    "stage": 40
+   },
+   "aura": "def_pct",
+   "base": 0.06,
+   "skill": {
+    "name": "龜殼庇護",
+    "type": "shield",
+    "coef": 0.1,
+    "cd": 12,
+    "icon": "a black-jade tortoise shell glowing with a protective dome"
+   },
+   "art": "a tiny black-and-jade baby tortoise with a snake tail and small clouds on its shell, cute chibi"
+  },
+  {
+   "id": "p_baize",
+   "name": "白澤小獸",
+   "unlock": {
+    "stage": 60
+   },
+   "aura": "hp_pct",
+   "base": 0.06,
+   "skill": {
+    "name": "瑞獸祈福",
+    "type": "heal",
+    "coef": 0.8,
+    "cd": 10,
+    "icon": "a baize beast paw releasing soft green healing sparkles"
+   },
+   "art": "a baby baize beast with white fur, a small beard, six tiny horns and bright wise eyes, cute chibi"
+  },
+  {
+   "id": "p_zhuque",
+   "name": "朱雀雛",
+   "unlock": {
+    "stage": 80
+   },
+   "aura": "dmg_pct",
+   "base": 0.05,
+   "skill": {
+    "name": "丹羽雨",
+    "type": "damage_all",
+    "coef": 0.8,
+    "cd": 12,
+    "icon": "a rain of red-orange phoenix feathers falling like fire"
+   },
+   "art": "a baby vermilion bird with red-orange feathers and flame tail, little wings spread, cute chibi"
+  },
+  {
+   "id": "p_qingluan",
+   "name": "青鸞",
+   "unlock": {
+    "stage": 100
+   },
+   "aura": "spd_pct",
+   "base": 0.06,
+   "skill": {
+    "name": "鸞鳴",
+    "type": "buff_spd",
+    "coef": 0.15,
+    "cd": 12,
+    "icon": "a teal luan bird song shown as musical sound waves"
+   },
+   "art": "a graceful baby blue luan bird with long teal tail feathers and a gold crest, cute chibi"
+  }
+ ],
+ "mounts": [
+  {
+   "id": "m_xiangyun",
+   "name": "祥雲",
+   "unlock": {
+    "stage": 5
+   },
+   "art": "a fluffy white auspicious cloud with a smiling face and small golden swirl patterns, cute, mount for a deity"
+  },
+  {
+   "id": "m_liantai",
+   "name": "蓮臺",
+   "unlock": {
+    "stage": 35
+   },
+   "art": "a large pink and gold lotus platform floating with petals, glowing center, cute, mount for a deity"
+  },
+  {
+   "id": "m_qingniu",
+   "name": "青牛",
+   "unlock": {
+    "stage": 70
+   },
+   "art": "a gentle jade-green ox with golden horn rings and a saddle blanket, cute chibi, mount for a deity"
+  },
+  {
+   "id": "m_shenlu",
+   "name": "九色神鹿",
+   "unlock": {
+    "stage": 110
+   },
+   "art": "a luminous nine-colored sacred deer with branching glowing antlers, cute chibi, mount for a deity"
+  }
+ ],
+ "gear": {
+  "slots": [
+   "weapon",
+   "charm",
+   "armor",
+   "ring"
+  ],
+  "slotNames": {
+   "weapon": "神兵",
+   "charm": "法寶",
+   "armor": "法衣",
+   "ring": "靈佩"
+  },
+  "sets": [
+   {
+    "id": "tiangang",
+    "name": "天罡",
+    "items": {
+     "weapon": "天罡戟",
+     "charm": "天罡令",
+     "armor": "天罡鎧",
+     "ring": "天罡環"
+    },
+    "art": {
+     "weapon": "a golden celestial halberd",
+     "charm": "a golden command token plaque",
+     "armor": "a golden celestial breastplate",
+     "ring": "a golden jade ring"
+    }
+   },
+   {
+    "id": "puti",
+    "name": "菩提",
+    "items": {
+     "weapon": "菩提杖",
+     "charm": "菩提珠",
+     "armor": "菩提袈裟",
+     "ring": "菩提鐲"
+    },
+    "art": {
+     "weapon": "a green monk staff with ring top",
+     "charm": "a string of green prayer beads",
+     "armor": "an orange-and-green monk robe",
+     "ring": "a green jade bracelet"
+    }
+   },
+   {
+    "id": "jiuyou",
+    "name": "九幽",
+    "items": {
+     "weapon": "九幽幡",
+     "charm": "九幽燈",
+     "armor": "九幽甲",
+     "ring": "九幽戒"
+    },
+    "art": {
+     "weapon": "a purple demon banner pole",
+     "charm": "a pale blue ghost lantern",
+     "armor": "a black-purple spiked armor",
+     "ring": "a dark ring with a purple gem"
+    }
+   }
+  ]
+ },
+ "talents": [
+  {
+   "id": "t_gold",
+   "name": "福澤綿長",
+   "desc": "靈石獲得 +10% / 級",
+   "max": 20,
+   "stat": "gold_pct",
+   "per": 0.1
+  },
+  {
+   "id": "t_atk",
+   "name": "神力加身",
+   "desc": "全隊攻擊 +5% / 級",
+   "max": 20,
+   "stat": "atk_pct",
+   "per": 0.05
+  },
+  {
+   "id": "t_hp",
+   "name": "金身不壞",
+   "desc": "全隊生命 +5% / 級",
+   "max": 20,
+   "stat": "hp_pct",
+   "per": 0.05
+  },
+  {
+   "id": "t_offline",
+   "name": "久坐參禪",
+   "desc": "離線收益上限 +1 小時 / 級",
+   "max": 8,
+   "stat": "offline_hours",
+   "per": 1
+  },
+  {
+   "id": "t_dew",
+   "name": "悟道通明",
+   "desc": "仙露獲得 +10% / 級",
+   "max": 10,
+   "stat": "dew_pct",
+   "per": 0.1
+  },
+  {
+   "id": "t_ticket",
+   "name": "緣起不滅",
+   "desc": "天命符獲得 +10% / 級",
+   "max": 10,
+   "stat": "ticket_pct",
+   "per": 0.1
+  }
+ ],
+ "currencies": [
+  {
+   "id": "gold",
+   "name": "靈石",
+   "art": "a glowing blue-white spirit stone crystal gem"
+  },
+  {
+   "id": "dew",
+   "name": "仙露",
+   "art": "a drop of glowing pink-gold immortal dew in a tiny lotus bowl"
+  },
+  {
+   "id": "ticket",
+   "name": "天命符",
+   "art": "a golden destiny talisman card with red runes"
+  },
+  {
+   "id": "dao",
+   "name": "道果",
+   "art": "a glowing purple-gold peach-like dao fruit with swirling taiji pattern"
+  }
+ ],
+ "enemySkills": [
+  {
+   "id": "es_mowei",
+   "name": "魔威",
+   "icon": "a looming purple-black demon aura burst with red eyes, emblem style"
+  },
+  {
+   "id": "es_xiezhou",
+   "name": "邪咒",
+   "icon": "a cursed green-purple rune circle with wisps, emblem style"
+  }
+ ]
+}

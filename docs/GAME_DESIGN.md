@@ -629,32 +629,34 @@ feet at the bottom.
 
 ## 8. 技術架構與擴充邊界
 
+本專案採**引擎優先（Engine-First）架構**，以 Godot 4 原生引擎（`godot/`）作為長期擴充與跨平台營運主體，並保留網頁版（`src/ui/`）作為免安裝預覽展示與特效實驗室；完整引擎架構與差異資源包規格見 [docs/ARCHITECTURE.md](ARCHITECTURE.md)。
+
 ```text
-src/core/      純 TypeScript 邏輯層（無 DOM、外部注入時鐘、確定性 RNG）
-src/core/modes/ 各玩法模式
-src/data/      靜態 JSON 內容表（ID 穩定，不可隨意更名）
-src/ui/        DOM 面板、Canvas 2D 與 Three.js 特效（只讀戰鬥事件 BEvent，不反向修改數值）
-tests/         Vitest 單元／回歸／反制驗證測試與經濟節奏模擬 bot
-scripts/       素材完整性、SHA-256 與命名檢查、素材生成與處理腳本
+godot/         ★ 主體：Godot 4 原生 3D 引擎（Forward+ 3D / 原生著色器 / 本地 .pck 差異資源包 / 原子檔案存檔 / ENet 傳輸層）
+src/data/      單一真相來源靜態 JSON 內容表（ID 穩定，透過 npm run native:sync 同步至 godot/data/）
+public/assets/ 單一真相來源美術與 3D .glb 模型（透過硬連結同步至 godot/assets/，不重複入庫）
+src/core/      純 TypeScript 確定性模擬與平衡規範層（無 DOM，677+ 項 Vitest 驗證並匯出跨引擎黃金測試向量）
+src/ui/        輔助：網頁預覽展示版介面與 2D／Three.js 特效實驗室（?fxlab）
+tests/         Vitest 單元／回歸／反制／架構同步測試與經濟節奏模擬 bot
+scripts/       Godot 同步與 headless 測試、素材完整性與 SHA-256 檢查、素材生成腳本
 ```
 
-### 8.1 存檔（`src/core/save.ts`）
+### 8.1 存檔（`godot/scripts/core/save_manager.gd`、`src/core/save.ts`）
 
-- 現行 `SAVE_VERSION = 11`，支援 v1 → v11 連續遷移。
+- 現行 `SAVE_VERSION = 11`，支援 v1 → v11 連續遷移與雙端互通（可在原生版典藏頁匯入／匯出網頁版 JSON）。
 - `normalize()` 校驗所有數值上下界與 ID 存在性，防止竄改或壞檔崩潰。
-- `localStorage` 自動保留上一份完好備份（`_bak`），並隔離無法讀取的壞檔。
+- 原生版以 `.tmp` → rename 原子寫入保存於 `user://saves/divine_idle_save.json`，自動輪替 `.bak` 並將壞檔隔離至 `quarantine_<ts>.json`；網頁預覽版使用 `localStorage` 與 `_bak` 備份。
 
 ### 8.2 測試與平衡驗證
 
-- `npm test`：執行完整 Vitest 單元、回歸、活動模式、反制驗證與進度節奏測試套件，包含 `counterplay.test.ts`（同戰力下用對戰術勝率顯著提升）與 `pacing.test.ts`（卡關後輪迴的玩家第 2 天能反超不輪迴玩家）。
+- `npm run test:all`：一次執行 `check:assets`、完整 Vitest 套件（含 `counterplay.test.ts`、`pacing.test.ts`、`godot-architecture.test.ts`）以及 Godot 4 `--headless` 原生與跨引擎一致性測試（`npm run native:test`）。
 - `npx tsx tests/balance_sim.ts 12`：機器人模擬 12 小時自動推關曲線；`tests/modes_sim.ts` 模擬各模式進度。
 
 ### 8.3 接手開發注意事項
 
-1. **嚴守 Core / UI 邊界**：`src/core/` 不可引入 `window`、`document` 或 `Date.now()`；時間由參數傳入，隨機數一律走 `Rng`。
-2. **資料表為準**：新增或修改神明、技能、敵人時改 `src/data/*.json`，並同步本文件的名冊與規模表。
-3. **改數值或技能後必跑**：`npm run build` 與 `npm test`，確保反制勝率、輪迴節奏與存檔正規化不被破壞。
-4. **改美術後必跑**：`npm run check:assets`。
+1. **引擎優先原則**：新 3D 場景、演出、粒子特效、音效與原生平台功能一律在 `godot/` 開發；網頁版僅維持預覽與展示定位。
+2. **嚴守 Core / UI 邊界與跨端一致性**：核心邏輯不可耦合表現層；修改 `src/data/*.json` 或數值平衡後，必跑 `npm run native:sync` 與 `npm run test:all`，確保 TypeScript 規格與 Godot 4 原生核心零漂移。
+3. **改美術後必跑**：`npm run check:assets` 與 `npm run native:sync`（同步更新 `asset_packs.json` 差異清單）。
 
 ### 8.4 已知邊界
 

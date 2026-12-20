@@ -1,0 +1,43 @@
+// Runs Godot 4 headless verification suite (parity + core + save v11 + asset packs + 3D scenes).
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { requireGodotBinary } from "./godot-cli.mjs";
+import { syncGodotProject } from "./sync-godot-assets.mjs";
+import { exportParityFixtures } from "./export-parity-fixtures.mjs";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const godotDir = join(root, "godot");
+
+await syncGodotProject({ silent: false });
+await exportParityFixtures({ silent: false });
+
+const godotBin = requireGodotBinary({ console: true });
+console.log(`godot-test: using ${godotBin}`);
+
+// Ensure Godot's global_script_class_cache.cfg & resource imports exist on fresh checkouts / CI
+const classCachePath = join(godotDir, ".godot", "global_script_class_cache.cfg");
+if (!existsSync(classCachePath)) {
+  console.log("godot-test: warming Godot 4 class cache & imports (--headless --import)...");
+  const imp = spawnSync(godotBin, ["--headless", "--path", godotDir, "--import"], {
+    stdio: "inherit",
+    encoding: "utf8",
+  });
+  if (imp.status !== 0) {
+    console.error("godot-test: --import failed with code", imp.status);
+    process.exit(imp.status ?? 1);
+  }
+}
+
+const res = spawnSync(
+  godotBin,
+  ["--headless", "--path", godotDir, "--script", "res://tests/run_tests.gd"],
+  { stdio: "inherit", encoding: "utf8" },
+);
+
+if (res.error) {
+  console.error("godot-test: failed to spawn Godot:", res.error);
+  process.exit(1);
+}
+process.exit(res.status ?? 1);
