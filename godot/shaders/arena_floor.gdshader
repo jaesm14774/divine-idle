@@ -14,7 +14,8 @@ void fragment() {
 
 	vec3 col = mix(base_color.rgb, domain_tint.rgb, domain_tint.a * 0.45);
 	ALBEDO = col;
-	ROUGHNESS = 0.42;
-	METALLIC = 0.28;
+	ROUGHNESS = 0.92;
+	METALLIC = 0.0;
+	SPECULAR = 0.0;
 	EMISSION = mix(grid_color.rgb, domain_tint.rgb * 1.4, domain_tint.a * 0.6) * line * center_fade * pulse * 0.65;
 }

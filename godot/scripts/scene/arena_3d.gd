@@ -11,6 +11,8 @@ signal floating_text_requested(screen_pos: Vector2, text: String, color: Color, 
 
 const BASE_CAM_POS := Vector3(0.0, 4.35, 11.4)
 const BASE_CAM_TARGET := Vector3(0.0, 1.35, 0.0)
+## Width (world units) of the battlefield that must stay visible: allies reach x=-6, enemies x=+6.
+const FIT_WIDTH: float = 15.4
 
 @onready var camera: Camera3D = $Camera3D
 @onready var world_env: WorldEnvironment = $WorldEnvironment
@@ -31,6 +33,33 @@ var _zoom_focus: Vector3 = BASE_CAM_TARGET
 var _slowmo_timer: float = 0.0
 var _floor_mat: ShaderMaterial = null
 var _backdrop_mat: StandardMaterial3D = null
+var _right_inset_px: float = 0.0
+var _cam_pos: Vector3 = BASE_CAM_POS
+var _cam_target: Vector3 = BASE_CAM_TARGET
+
+
+## Screen pixels at the right edge covered by the HUD dock. The camera re-frames the arena into
+## the remaining area so enemies are never hidden behind the panel.
+func set_right_inset(px: float) -> void:
+	_right_inset_px = maxf(0.0, px)
+
+
+## Base framing (pull back + lateral shift) for the visible, un-covered part of the viewport.
+func _framing() -> Array:
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.x < 1.0 or vp.y < 1.0:
+		return [BASE_CAM_POS, BASE_CAM_TARGET]
+	var usable: float = clampf(1.0 - _right_inset_px / vp.x, 0.35, 1.0)
+	var offset: Vector3 = BASE_CAM_POS - BASE_CAM_TARGET
+	var base_dist: float = offset.length()
+	var half_tan: float = tan(deg_to_rad(camera.fov) * 0.5)
+	var aspect: float = vp.x / vp.y
+	var need_dist: float = FIT_WIDTH / (usable * 2.0 * half_tan * aspect)
+	var k: float = maxf(1.0, need_dist / base_dist)
+	var pos: Vector3 = BASE_CAM_TARGET + offset * k
+	var visible_w: float = 2.0 * (base_dist * k) * half_tan * aspect
+	var shift: float = visible_w * (1.0 - usable) * 0.5
+	return [pos + Vector3(shift, 0.0, 0.0), BASE_CAM_TARGET + Vector3(shift, 0.0, 0.0)]
 
 
 func _al(node_name: String) -> Node:
@@ -42,6 +71,8 @@ func _ready() -> void:
 	_setup_stage_geometry()
 	camera.position = BASE_CAM_POS
 	camera.look_at(BASE_CAM_TARGET, Vector3.UP)
+	_cam_pos = BASE_CAM_POS
+	_cam_target = BASE_CAM_TARGET
 
 
 func _setup_environment() -> void:
@@ -149,12 +180,37 @@ func update_unit_states(battle: BattleEngine) -> void:
 		var n: Unit3D = unit_nodes.get(int(u["uid"]), null)
 		if n != null and is_instance_valid(n):
 			n.set_status(bool(u["alive"]), float(u["stun"]) > 0.0, false)
+			n.set_vitals(_hp_ratio(u), _shield_ratio(u), _status_tag(u))
 	for e in battle.enemies:
 		var n: Unit3D = unit_nodes.get(int(e["uid"]), null)
 		if n != null and is_instance_valid(n):
 			n.set_status(bool(e["alive"]), float(e["stun"]) > 0.0, int(e["uid"]) == battle.manual_target_uid)
+			n.set_vitals(_hp_ratio(e), _shield_ratio(e), _status_tag(e))
 
 	_update_domain_atmosphere(battle.active_domain)
+
+
+func _hp_ratio(u: Dictionary) -> float:
+	return float(u["hp"]) / maxf(1.0, float(u["max_hp"]))
+
+
+func _shield_ratio(u: Dictionary) -> float:
+	var total: float = 0.0
+	for sh in u["shields"]:
+		total += float(sh["amt"])
+	return total / maxf(1.0, float(u["max_hp"]))
+
+
+func _status_tag(u: Dictionary) -> String:
+	if float(u.get("charge_left", 0.0)) > 0.0:
+		return "⚠ 蓄力"
+	if float(u["stun"]) > 0.0:
+		return "眩暈"
+	if float(u["silence"]) > 0.0:
+		return "沉默"
+	if float(u["taunt"]) > 0.0:
+		return "嘲諷"
+	return ""
 
 
 func handle_battle_events(events: Array, battle: BattleEngine) -> void:
@@ -170,12 +226,50 @@ func handle_battle_events(events: Array, battle: BattleEngine) -> void:
 				if actor_n != null and is_instance_valid(actor_n):
 					actor_n.trigger_cast(is_ult)
 					vfx_manager.spawn_cast_pillar(actor_n.home_pos, col, is_ult)
+					var sk_name: String = str(ev.get("skill_name", ""))
+					if not sk_name.is_empty():
+						var sp_c: Vector2 = project_world_to_screen(actor_n.home_pos + Vector3(0.0, 2.35, 0.0))
+						var label_prefix: String = "✦ " if is_ult else ""
+						floating_text_requested.emit(sp_c, label_prefix + sk_name, col.lightened(0.28), 1.18 if is_ult else 0.92)
 					if is_ult:
 						_trigger_camera_zoom(actor_n.home_pos + Vector3(0.0, 1.0, 0.0), 0.75)
 						_shake_power = maxf(_shake_power, 0.45)
 						_al("AudioManager").play_sfx("ult")
 					else:
 						_al("AudioManager").play_sfx("cast")
+			"interrupt":
+				var target_n: Unit3D = unit_nodes.get(int(ev.get("target", -1)), null)
+				if target_n != null and is_instance_valid(target_n):
+					vfx_manager.spawn_shockwave(target_n.home_pos, Color(0.45, 0.90, 1.0), 3.6)
+					_shake_power = maxf(_shake_power, 0.40)
+					var sp_i: Vector2 = project_world_to_screen(target_n.home_pos + Vector3(0.0, 2.3, 0.0))
+					floating_text_requested.emit(sp_i, "⚡ 打斷！", Color(0.48, 0.94, 1.0), 1.3)
+			"dodge":
+				var target_n: Unit3D = unit_nodes.get(int(ev.get("target", -1)), null)
+				if target_n != null and is_instance_valid(target_n):
+					var sp_d: Vector2 = project_world_to_screen(target_n.home_pos + Vector3(0.0, 1.9, 0.0))
+					floating_text_requested.emit(sp_d, "閃避", Color(0.76, 0.86, 1.0), 0.95)
+			"shield":
+				var target_n: Unit3D = unit_nodes.get(int(ev.get("target", -1)), null)
+				var amt: int = int(ev.get("amount", 0))
+				if target_n != null and is_instance_valid(target_n) and amt > 0:
+					var sp_s: Vector2 = project_world_to_screen(target_n.home_pos + Vector3(0.0, 2.05, 0.0))
+					floating_text_requested.emit(sp_s, "盾+" + str(amt), Color(0.50, 0.86, 1.0), 0.9)
+			"stun":
+				var target_n: Unit3D = unit_nodes.get(int(ev.get("target", -1)), null)
+				if target_n != null and is_instance_valid(target_n):
+					var sp_st: Vector2 = project_world_to_screen(target_n.home_pos + Vector3(0.0, 2.2, 0.0))
+					floating_text_requested.emit(sp_st, "眩暈", Color(1.0, 0.85, 0.35), 1.0)
+			"phase":
+				var actor_n: Unit3D = unit_nodes.get(int(ev.get("actor", -1)), null)
+				if actor_n != null and is_instance_valid(actor_n):
+					vfx_manager.spawn_shockwave(actor_n.home_pos, Color(0.96, 0.25, 0.28), 6.0)
+					_shake_power = maxf(_shake_power, 0.6)
+					var sp_p: Vector2 = project_world_to_screen(actor_n.home_pos + Vector3(0.0, 2.8, 0.0))
+					floating_text_requested.emit(sp_p, "⚠ " + str(ev.get("label", "魔王階段")), Color(1.0, 0.42, 0.36), 1.35)
+			"pet":
+				var sp_pet: Vector2 = project_world_to_screen(Vector3(-2.5, 2.5, 0.0))
+				floating_text_requested.emit(sp_pet, "✦ " + str(ev.get("name", "神獸技")), Color(0.65, 0.96, 0.78), 1.15)
 			"ult":
 				var fac: String = str(ev.get("faction", "tian"))
 				artifact_descent.trigger_descent(fac)
@@ -274,11 +368,12 @@ func _process(delta: float) -> void:
 	_shake_power = maxf(0.0, _shake_power - delta * 2.4)
 	_zoom_timer = maxf(0.0, _zoom_timer - delta)
 
-	var desired_pos: Vector3 = BASE_CAM_POS
-	var desired_target: Vector3 = BASE_CAM_TARGET
+	var fr: Array = _framing()
+	var desired_pos: Vector3 = fr[0]
+	var desired_target: Vector3 = fr[1]
 	if _zoom_timer > 0.0:
-		desired_pos = BASE_CAM_POS.lerp(_zoom_focus + Vector3(0.0, 2.5, 6.8), 0.42)
-		desired_target = BASE_CAM_TARGET.lerp(_zoom_focus, 0.55)
+		desired_pos = desired_pos.lerp(_zoom_focus + Vector3(0.0, 2.5, 6.8), 0.42)
+		desired_target = desired_target.lerp(_zoom_focus, 0.55)
 
 	var shake_vec := Vector3.ZERO
 	if _shake_power > 0.01:
@@ -287,5 +382,8 @@ func _process(delta: float) -> void:
 			randf_range(-0.16, 0.16) * _shake_power,
 			0.0,
 		)
-	camera.position = camera.position.lerp(desired_pos, minf(1.0, delta * 6.0)) + shake_vec
-	camera.look_at(desired_target, Vector3.UP)
+	var ease_k: float = minf(1.0, delta * 6.0)
+	_cam_pos = _cam_pos.lerp(desired_pos, ease_k)
+	_cam_target = _cam_target.lerp(desired_target, ease_k)
+	camera.position = _cam_pos + shake_vec
+	camera.look_at(_cam_target + shake_vec * 0.5, Vector3.UP)

@@ -24,3 +24,4 @@ godot/.godot/
 godot/assets/
 godot/builds/
 godot/tests/parity_fixtures.json
+godot/tests/battle_parity.json

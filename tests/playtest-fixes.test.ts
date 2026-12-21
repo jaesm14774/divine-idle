@@ -8,7 +8,6 @@ import { applyOmen } from "../src/core/modes/omen";
 import { Rng } from "../src/core/rng";
 import { synergies } from "../src/core/strategy";
 import { B } from "../src/core/balance";
-import { shortName } from "../src/ui/names";
 
 describe("playtest fixes", () => {
   it("妖魔 resonance names its faction (no 'undefined陣營')", () => {
@@ -47,12 +46,5 @@ describe("playtest fixes", () => {
     for (const d of B.dungeons) t.dungeon.cleared[d.id] = B.dungeonLevels;
     oneClickDaily(t, 1_000_000, new Rng(2));
     for (const d of B.dungeons) expect(t.dungeon.used[d.id] ?? 0, d.id).toBe(B.dungeonEntriesPerDay);
-  });
-
-  it("short names keep the name after the title and mark any cut", () => {
-    expect(shortName("齊天大聖・孫悟空", 6)).toBe("孫悟空");
-    expect(shortName("伏魔金剛羅漢", 6)).toBe("伏魔金剛羅漢");
-    expect(shortName("天罡八卦鎖魂陣")).toBe("天罡八卦…");
-    expect(shortName("雷擊")).toBe("雷擊");
   });
 });

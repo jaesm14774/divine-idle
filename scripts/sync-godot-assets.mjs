@@ -57,6 +57,15 @@ async function exportCoreTables() {
     import { ARCHETYPES, HERO_BUILDS, GEAR_SET_TRAITS } from "./src/core/talents.ts";
     import { ULT, ULTS } from "./src/core/divine.ts";
     import { LANES } from "./src/core/lanes.ts";
+    import { ENEMY_MOVES, GAZE_NAME } from "./src/core/enemy-moves.ts";
+    import { BOSS_KITS, DEFAULT_KIT, BOSS_PHASES } from "./src/core/boss.ts";
+    import { waveOf } from "./src/core/encounters.ts";
+    import { ENDLESS_FROM } from "./src/core/data.ts";
+
+    // waveOf() is deterministic and periodic (240 stages) once endless, so a 1..480 table covers every stage
+    const TABLE_MAX = ENDLESS_FROM + 239;
+    const waves = {};
+    for (let s = 1; s <= TABLE_MAX; s++) waves[s] = [0, 1, 2].map((w) => waveOf(s, w));
 
     function stripFunctions(obj) {
       if (Array.isArray(obj)) return obj.map(stripFunctions);
@@ -82,6 +91,9 @@ async function exportCoreTables() {
       formations: { defaultFormation: DEFAULT_FORMATION, formations: FORMATIONS },
       stances: { archetypes: ARCHETYPES, heroBuilds: HERO_BUILDS, gearSetTraits: GEAR_SET_TRAITS },
       divine: { config: ULT, ults: ULTS },
+      enemy_moves: { moves: ENEMY_MOVES, gazeName: GAZE_NAME },
+      boss_kits: { kits: BOSS_KITS, defaultKit: DEFAULT_KIT, phases: BOSS_PHASES },
+      encounters: { tableMax: TABLE_MAX, endlessFrom: ENDLESS_FROM, waves },
     };
   `;
 

@@ -47,8 +47,8 @@ describe("Engine-First Godot 4 architecture integrity", () => {
     }
   });
 
-  it("exports canonical core balance/traits/formations/stances/divine tables and valid asset_packs manifest", () => {
-    for (const file of ["balance.json", "traits.json", "formations.json", "stances.json", "divine.json"]) {
+  it("exports canonical core balance/traits/formations/stances/divine/encounter tables and valid asset_packs manifest", () => {
+    for (const file of ["balance.json", "traits.json", "formations.json", "stances.json", "divine.json", "enemy_moves.json", "boss_kits.json", "encounters.json"]) {
       const parsed = readJson(`godot/data/${file}`);
       expect(Object.keys(parsed).length, `empty godot/data/${file}`).toBeGreaterThan(0);
     }

@@ -1,6 +1,8 @@
 # 引擎優先架構規格（Engine-First Architecture）
 
-本文件說明《諸天小神放置錄（Divine Idle）》從「純網頁單機架構」升級為「**Godot 4 原生遊戲引擎為主體＋網頁預覽展示版為輔**」的整體技術架構、單一真相來源管線、跨端一致性驗證與開發邊界。
+本文件說明《諸天小神放置錄（Divine Idle）》從「純網頁單機架構」升級為「**Godot 4 原生遊戲引擎為主體＋網頁預覽展示版為輔**」的整體技術架構、單一真相來源管線、跨引擎一致性驗證與開發邊界。
+
+> **v1.1 更新**：網頁（HTML／Vite／Three.js）版本已整體移除，專案僅保留 Godot 4 原生客戶端。`src/data/` 與 `src/core/` 不再有任何 UI，只作為「資料表單一真相來源＋確定性規則參考實作＋跨引擎黃金向量產生器」，供 `npm run native:sync` 與 `npm run native:test` 使用。
 
 ---
 
@@ -16,7 +18,7 @@
 
 因此，專案確立明確的雙層定位：
 - **主體產品（Primary Foundation）**：`godot/` —— Godot 4.8 原生跨平台遊戲專案（支援 Windows / macOS / Linux / Android / iOS 匯出）。所有長期營運、3D 場景擴充、原生特效、本地資源包與連線架構均以此為地基。
-- **預覽與展示（Web Preview / Showcase）**：`src/ui/` + `index.html` + `vite.config.ts` —— 定位為「網頁預覽展示版與特效實驗室（`?fxlab`）」，便於免安裝快速開啟體驗與 GitHub Pages 展示，不再承擔長期原生重度系統的底層擴充。
+- **規則參考與資料來源（Headless Reference）**：`src/data/` + `src/core/` —— 無 DOM、無 UI 的 TypeScript 確定性核心，用於資料表同步、數值模擬與跨引擎對照測試（Vitest）。
 
 ---
 
@@ -46,10 +48,6 @@ flowchart TD
         G_TEST["godot/tests/run_tests.gd\nGodot --headless 116 項原生＋跨引擎一致性測試"]
     end
 
-    subgraph WEB["輔助：網頁預覽展示版 (Web Preview)"]
-        W_UI["src/ui/ + Vite + GitHub Pages\n免安裝快速體驗 / ?fxlab 特效展示室"]
-    end
-
     SYNC --> G_DATA
     SYNC -. "零空間硬連結 (gitignore)" .-> G_3D
     G_DATA --> G_CORE
@@ -59,10 +57,6 @@ flowchart TD
     PARITY --> G_TEST
     G_CORE --> G_TEST
     G_3D --> G_TEST
-
-    DATA --> W_UI
-    ASSETS --> W_UI
-    TS_CORE --> W_UI
 ```
 
 ### 關鍵設計原則
@@ -74,7 +68,7 @@ flowchart TD
    - `godot/scripts/core/formulas.gd` 與 `src/core/formulas.ts` 在 `stageScale`、`levelCost`、`incenseCost`、`daoCurve`、`reduction`、`calcDamage`、`enemyStats`、`heroStats`、`teamPower` 上逐整數一致。
 4. **雙向互通 `SAVE_VERSION = 11` 存檔**：
    - 原生版以原子寫入（`.tmp` → rename）保存於 `user://saves/divine_idle_save.json`，自動輪替 `.bak` 並隔離壞檔（`quarantine_<ts>.json`）。
-   - 支援在典藏面板直接匯入／匯出網頁版 `SAVE_VERSION = 11` JSON，玩家可隨時把網頁預覽進度帶入原生版。
+   - 支援在典藏面板直接匯入／匯出 `SAVE_VERSION = 11` JSON（舊網頁版存檔仍可匯入）。
 
 ---
 
@@ -102,16 +96,16 @@ flowchart TD
 npm run native:sync    # 同步資料表、匯出平衡常數、硬連結資產並產生 asset_packs.json
 npm run native:run     # 啟動 Godot 4 原生桌面版（Windows 亦可直接雙擊 start_native.bat）
 npm run native:test    # 匯出黃金一致性向量，並以 Godot 4 --headless 執行 116 項原生＋一致性測試
-npm run test:all       # 一次跑完 check:assets + 677+ 項 Vitest + 116 項 Godot 4 原生測試
-npm run web:dev        # 啟動網頁預覽展示版（127.0.0.1:5174，含 /?fxlab 特效實驗室）
-npm run web:build      # 建置網頁預覽展示版靜態輸出（dist/）
+npm run native:playtest # 以 Godot 4 --headless 自動試玩機器人長時間遊玩並檢查異常
+npm run typecheck      # TypeScript 核心型別檢查
+npm run test:all       # 一次跑完 check:assets + typecheck + Vitest + Godot 4 原生測試
 ```
 
 ### AI 與團隊協作守則
 
 1. **新 3D 演出、新場景、原生系統功能**：一律實作在 `godot/` 原生專案中，善用 Godot 4 的 `WorldEnvironment`、`GPUParticles3D`、`.gdshader`、`AudioServer` 與 `MultiplayerAPI`。
 2. **調整數值、新增神明／技能／章節**：修改 `src/data/*.json` 或 `src/core/`，接著執行 `npm run native:sync` 與 `npm run test:all`，確保 TypeScript 平衡模擬與 Godot 4 原生核心同步通過驗證。
-3. **網頁版邊界**：維持現有預覽、展示與 `?fxlab` 功能正常建置，不在網頁層堆疊繞過瀏覽器限制的底層複雜度。
+3. **無網頁版**：不再維護任何瀏覽器／HTML 介面；所有玩家端 UI 一律實作於 Godot。
 
 ---
 
@@ -124,7 +118,7 @@ npm run web:build      # 建置網頁預覽展示版靜態輸出（dist/）
 - **Godot 4.8 原生 3D 專案骨幹（`godot/`）**：Forward+ 3D 戰場、`WorldEnvironment` ACES Filmic＋HDR Glow、`GPUParticles3D`、`live_unit.gdshader` / `shockwave.gdshader` / `arena_floor.gdshader`、原生 `GLTFDocument` 載入 5 件 `.glb` 陣營神器模型、4 匯流排 `AudioServer`（含內建 PCM 合成音效）、`PerfMonitor` 原生遙測與 `NetworkTransport`（`ENetMultiplayerPeer` 介面）。
 - **單一真相來源與差異資源包管線**：`npm run native:sync` 同步 `src/data/*.json` 與 `src/core/` 常數至 `godot/data/`，硬連結同步 280 份美術與 `.glb` 資產，產出 7 組邏輯資源包與 SHA-256 `asset_packs.json`；`AssetPackManager` 支援本地校驗、`compute_delta()` 差異計算與 `load_resource_pack()`。
 - **原生核心循環與跨引擎一致性驗證**：`DeterministicRng`（3 組種子 × 90 次逐位元一致）、`Formulas`（靜態白值、裝備／神獸／坐騎／天命／香火／圖鑑／每日祝福與戰力逐整數一致）、`BattleEngine`（5v5 固定步長戰鬥、14 效果原子、15 特性、12 心法、8 神域、5 陣營神通與時機環）、`SaveManager`（`user://saves/` 原子寫入＋`.bak` 還原＋壞檔隔離＋Web `SAVE_VERSION = 11` 雙向匯入匯出）、`GameSession`（主線、養成、返本歸元、十連保底、輪迴天命樹、香火、試煉之塔、四大資源本、世界王、競技場）與墨玉鎏金初版 HUD。
-- **自動化 CI**：`.github/workflows/godot-ci.yml` 於 Linux CI 自動執行素材檢查、Vitest 核心測試、網頁預覽建置與 Godot 4 `--headless` 原生測試。
+- **自動化 CI**：`.github/workflows/godot-ci.yml` 於 Linux CI 自動執行素材檢查、型別檢查、Vitest 核心測試與 Godot 4 `--headless` 原生測試。
 
 ### 5.2 初版已知缺口與後續階段工作
 

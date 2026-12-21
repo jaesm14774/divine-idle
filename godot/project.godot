@@ -7,7 +7,7 @@ config_version=5
 
 config/name="諸天小神放置錄 (Divine Idle)"
 config/description="Cross-mythology 5-hero idle tactical RPG powered by Godot 4 native 3D engine"
-config/version="1.0.0"
+config/version="1.1.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 

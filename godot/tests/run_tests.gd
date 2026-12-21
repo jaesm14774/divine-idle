@@ -215,6 +215,45 @@ func _test_battle_engine() -> void:
 	b3.cast_hero_skill(b3.allies[2])
 	_assert_eq(str(b3.active_domain.get("id", "")), "pureland", "Guanyin ultimate deploys pureland Divine Domain")
 
+	# Regression: multi-hit divides coef by hits, vsExposed adds (1 + v) instead of shrinking, DoT is per-second
+	var b4 := BattleEngine.new(st, 10, DeterministicRng.new(101), {"waves": 1, "enemies": [{"id": "e_xiaogui", "hp_mult": 5000.0}]})
+	var dummy: Dictionary = b4.enemies[0]
+	dummy["def"] = 0.0
+	dummy["trait"] = ""
+	var wukong: Dictionary = b4.allies[1]
+	wukong["crit"] = 0.0
+	var hp0: float = float(dummy["hp"])
+	b4._apply_effect(wukong, {"type": "damage", "target": "enemy_one", "coef": 2.0, "hits": 5}, 1.0)
+	var multi_dmg: float = hp0 - float(dummy["hp"])
+	var hp1: float = float(dummy["hp"])
+	b4._apply_effect(wukong, {"type": "damage", "target": "enemy_one", "coef": 2.0, "hits": 1}, 1.0)
+	var single_dmg: float = hp1 - float(dummy["hp"])
+	_assert_true(absf(multi_dmg - single_dmg) <= 10.0, "Multi-hit skill splits coef across hits (%.0f vs %.0f)" % [multi_dmg, single_dmg])
+
+	# Regression: vsExposed bonus increases damage (> single_dmg) rather than multiplying by 0.45
+	dummy["stun"] = 3.0
+	var hp2: float = float(dummy["hp"])
+	b4._apply_effect(wukong, {"type": "damage", "target": "enemy_one", "coef": 2.0, "vsExposed": 0.45}, 1.0)
+	var exp_dmg: float = hp2 - float(dummy["hp"])
+	_assert_true(exp_dmg > single_dmg * 1.5, "vsExposed boosts damage against exposed target (%.0f vs %.0f)" % [exp_dmg, single_dmg])
+
+	# Regression: DoT dps is per-second (not divided by dur)
+	dummy["dots"] = []
+	b4._apply_effect(wukong, {"type": "dot", "target": "enemy_one", "coef": 0.5, "dur": 5.0}, 1.0)
+	_assert_true(not (dummy["dots"] as Array).is_empty() and float(dummy["dots"][0]["dps"]) >= float(wukong["atk"]) * 0.45, "DoT dps is per-second, not divided by duration")
+
+	# Regression: 重傷 (negative heal_pct) cuts healing received
+	var target_a: Dictionary = b4.allies[0]
+	target_a["hp"] = float(target_a["max_hp"]) * 0.2
+	b4._add_buff(target_a, "heal_pct", -0.5, 6.0)
+	var healed: float = b4._heal_unit(wukong, target_a, 200.0)
+	_assert_near(healed, 100.0, 1.5, "Negative heal_pct debuff halves healing received")
+
+	# Regression: hand-built encounters, enemy moves, and boss kits loaded from single source of truth
+	_assert_true(not game_data.wave_of(1, 0).is_empty(), "Hand-built encounters loaded for stage 1")
+	_assert_true(not game_data.enemy_move_of("e_shanxiao").is_empty(), "Enemy move loaded for e_shanxiao")
+	_assert_true(not game_data.boss_kit_of("b_heishan").is_empty(), "Boss signature kit loaded for b_heishan")
+
 
 func _test_save_manager_atomic_and_recovery() -> void:
 	var test_path: String = "user://saves/test_unit_save.json"

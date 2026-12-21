@@ -19,6 +19,8 @@ var last_report: Dictionary = {}
 var offline_reward: Dictionary = {}
 
 var game_speed: float = 1.0
+var ring_slow: bool = false ## true while the divine-skill timing ring is open: simulation crawls instead of the whole engine
+var save_path: String = SaveManager.SAVE_PATH ## overridable so tools/tests never touch the player's real save
 var auto_cast: bool = true
 var auto_ult: bool = false
 var active_challenge: Dictionary = {} # {mode, label, on_end_meta}
@@ -37,7 +39,9 @@ func now_ms() -> int:
 	return int(Time.get_unix_time_from_system() * 1000.0)
 
 
-func boot_session(custom_path: String = SaveManager.SAVE_PATH) -> void:
+func boot_session(custom_path: String = "") -> void:
+	if custom_path.is_empty():
+		custom_path = save_path
 	GameData.ensure_loaded()
 	var now: int = now_ms()
 	var existed: bool = FileAccess.file_exists(custom_path)
@@ -71,9 +75,11 @@ func _notification(what: int) -> void:
 		save_now()
 
 
-func save_now(path: String = SaveManager.SAVE_PATH) -> bool:
+func save_now(path: String = "") -> bool:
 	if state.is_empty() or rng == null:
 		return false
+	if path.is_empty():
+		path = save_path
 	state["savedAt"] = maxi(int(state.get("savedAt", 0)), now_ms())
 	state["rngState"] = rng.state
 	return SaveManager.save_to_disk(state, path)
@@ -102,7 +108,7 @@ func export_save_json() -> String:
 
 
 func advance_simulation(real_dt: float) -> void:
-	_acc += minf(real_dt, 0.5) * game_speed
+	_acc += minf(real_dt, 0.5) * game_speed * (0.05 if ring_slow else 1.0)
 	var guard: int = 0
 	while _acc >= STEP_S and guard < 120:
 		_acc -= STEP_S
@@ -191,7 +197,7 @@ func _finish_campaign_battle() -> void:
 
 		_track_daily("stage", 1)
 		_sync_unlocks()
-		if bool(state.get("autoPush", true)) and stg == int(state["cleared"]):
+		if bool(state.get("autoPush", true)) and stg <= int(state["cleared"]):
 			state["stage"] = stg + 1
 	else:
 		# 前世之路 check: auto-pass if re-climbing previously cleared stage with >= recorded power
@@ -274,6 +280,31 @@ func star_up_hero(hero_id: String) -> Dictionary:
 	_track_daily("levelup", 1)
 	state_changed.emit()
 	return {"ok": true, "msg": "升星成功！現為 %d★" % int(h["star"])}
+
+
+func set_formation(fid: String) -> Dictionary:
+	var fm: Dictionary = GameData.formation_of(fid)
+	if fm.is_empty():
+		return {"ok": false, "msg": "未知陣法"}
+	var req: int = int(fm.get("unlock", 0))
+	if int(state.get("maxCleared", 0)) < req:
+		return {"ok": false, "msg": "需通關第 %d 關解鎖 %s" % [req, str(fm.get("name", fid))]}
+	state["formation"] = str(fm["id"])
+	if active_challenge.is_empty():
+		_start_campaign_battle()
+	state_changed.emit()
+	return {"ok": true, "msg": "已切換陣法：%s" % str(fm.get("name", fid))}
+
+
+func challenge_next_stage() -> Dictionary:
+	if not active_challenge.is_empty():
+		return {"ok": false, "msg": "已有進行中的挑戰"}
+	var nxt: int = int(state.get("cleared", 0)) + 1
+	state["stage"] = nxt
+	state["autoPush"] = true
+	_start_campaign_battle()
+	state_changed.emit()
+	return {"ok": true, "msg": "開始挑戰第 %d 關！" % nxt}
 
 
 func set_hero_stance(hero_id: String, stance_idx: int) -> Dictionary:
