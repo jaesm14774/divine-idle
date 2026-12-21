@@ -1,0 +1,450 @@
+{
+  "moves": {
+    "e_xiaogui": {
+      "id": "em_guihuo",
+      "name": "鬼火亂竄",
+      "cd": 9,
+      "windup": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_one",
+          "coef": 0.35,
+          "hits": 2
+        }
+      ],
+      "desc": "連噴兩團鬼火。",
+      "counter": "數量多才痛：用範圍技能一起清掉。"
+    },
+    "e_goushou": {
+      "id": "em_gouhun",
+      "name": "勾魂索",
+      "cd": 11,
+      "windup": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_back",
+          "coef": 0.6
+        },
+        {
+          "type": "debuff",
+          "target": "enemy_back",
+          "stat": "spd_pct",
+          "value": -0.2,
+          "dur": 4
+        }
+      ],
+      "desc": "鎖鏈勾住後排，傷害並讓他變慢 4 秒。",
+      "counter": "後排放坦克保護不到的地方要小心，先殺鬼卒。"
+    },
+    "e_yexing": {
+      "id": "em_shidu",
+      "name": "屍毒爪",
+      "cd": 10,
+      "windup": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_one",
+          "coef": 0.5
+        },
+        {
+          "type": "dot",
+          "target": "enemy_one",
+          "coef": 0.18,
+          "dur": 5
+        }
+      ],
+      "desc": "抓傷並留下 5 秒屍毒。",
+      "counter": "帶淨化，或用護盾吃掉這一下。"
+    },
+    "e_yunwu": {
+      "id": "em_zhetian",
+      "name": "遮天霧",
+      "cd": 12,
+      "windup": 0,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "ally_all",
+          "coef": 0.12,
+          "dur": 5
+        }
+      ],
+      "desc": "替所有妖物罩上一層霧盾 5 秒。",
+      "counter": "用破盾技能，或等霧散了再放大招。"
+    },
+    "e_hundun": {
+      "id": "em_tunying",
+      "name": "吞影",
+      "cd": 10,
+      "windup": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_one",
+          "coef": 0.7,
+          "execute": {
+            "below": 0.35,
+            "mult": 2.2
+          }
+        }
+      ],
+      "desc": "專咬血少的神明，低於 35% 血時傷害翻倍。",
+      "counter": "別讓神明掛著殘血：補血或護盾要跟上。"
+    },
+    "e_zhizhu": {
+      "id": "em_fusi",
+      "name": "縛絲",
+      "cd": 13,
+      "windup": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_back",
+          "coef": 0.3
+        },
+        {
+          "type": "silence",
+          "target": "enemy_back",
+          "dur": 3
+        }
+      ],
+      "desc": "吐絲纏住後排，沉默 3 秒（不能放技能）。",
+      "counter": "用淨化解開，或先殺蜘蛛精保護補師。"
+    },
+    "e_cerberus": {
+      "id": "em_sanshou",
+      "name": "三首撕咬",
+      "cd": 9,
+      "windup": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_one",
+          "coef": 0.3,
+          "hits": 3
+        }
+      ],
+      "desc": "三顆頭輪流咬，連擊三下。",
+      "counter": "多段攻擊會被護盾整段吃掉。"
+    },
+    "e_valkyrie_shadow": {
+      "id": "em_duoyi",
+      "name": "墮翼斬",
+      "cd": 11,
+      "windup": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_back",
+          "coef": 0.7,
+          "shatter": true
+        }
+      ],
+      "desc": "俯衝後排，先打碎護盾再砍。",
+      "counter": "護盾擋不住它：靠坦克嘲諷或先擊落。"
+    },
+    "e_shanxiao": {
+      "id": "em_hanshan",
+      "name": "撼山擊",
+      "cd": 11,
+      "windup": 1.2,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_one",
+          "coef": 1.6,
+          "shatter": true
+        }
+      ],
+      "desc": "蓄力一記重錘，破盾後造成大量傷害。",
+      "counter": "眩暈打斷它，或讓坦克硬吃。"
+    },
+    "e_kulou": {
+      "id": "em_gu_qiang",
+      "name": "骨牆",
+      "cd": 12,
+      "windup": 1.2,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "coef": 0.25,
+          "dur": 6
+        },
+        {
+          "type": "taunt",
+          "target": "self",
+          "dur": 4
+        }
+      ],
+      "desc": "築起骨盾並嘲諷 4 秒：神明只能打它，而它會反傷。",
+      "counter": "嘲諷期間少用單體爆發；用範圍技能或打斷它。"
+    },
+    "e_wugong": {
+      "id": "em_baizu",
+      "name": "百足毒噬",
+      "cd": 11,
+      "windup": 1.2,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_one",
+          "coef": 0.3,
+          "hits": 4
+        },
+        {
+          "type": "dot",
+          "target": "enemy_one",
+          "coef": 0.2,
+          "dur": 4
+        }
+      ],
+      "desc": "四連咬並下毒。",
+      "counter": "打斷它，或帶淨化清毒。"
+    },
+    "e_shimo": {
+      "id": "em_shifu",
+      "name": "石膚護法",
+      "cd": 12,
+      "windup": 1.2,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "ally_lowhp",
+          "coef": 0.35,
+          "dur": 6
+        }
+      ],
+      "desc": "替血最少的妖物加一層厚石盾。",
+      "counter": "先殺石魔衛，或用破盾技能。"
+    },
+    "e_shihun": {
+      "id": "em_shihun",
+      "name": "噬魂",
+      "cd": 11,
+      "windup": 1.2,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_one",
+          "coef": 1.1
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "coef": 1
+        }
+      ],
+      "desc": "咬一口並吸回自己的血。",
+      "counter": "打斷它；用重傷效果或爆發壓過回血。"
+    },
+    "e_honghaier": {
+      "id": "em_sanmei",
+      "name": "三昧真火",
+      "cd": 13,
+      "windup": 1.2,
+      "effects": [
+        {
+          "type": "dot",
+          "target": "enemy_all",
+          "coef": 0.22,
+          "dur": 5
+        }
+      ],
+      "desc": "全場燒 5 秒。",
+      "counter": "帶淨化，或在燒完前保持滿血。"
+    },
+    "e_frostgiant": {
+      "id": "em_bingchuan",
+      "name": "冰川踐踏",
+      "cd": 13,
+      "windup": 1.2,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_all",
+          "coef": 0.45
+        },
+        {
+          "type": "debuff",
+          "target": "enemy_all",
+          "stat": "spd_pct",
+          "value": -0.25,
+          "dur": 4
+        }
+      ],
+      "desc": "震地傷害全隊，並讓全隊變慢 4 秒。",
+      "counter": "眩暈打斷，或用淨化解除緩速。"
+    },
+    "e_sphinx": {
+      "id": "em_miti",
+      "name": "斯芬克斯之謎",
+      "cd": 14,
+      "windup": 1.2,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_one",
+          "coef": 0.6
+        },
+        {
+          "type": "cdcut",
+          "target": "enemy_all",
+          "value": -3
+        }
+      ],
+      "desc": "全隊技能冷卻 +3 秒。",
+      "counter": "打斷它；冷卻縮短的神明能抵消。"
+    },
+    "e_shuten": {
+      "id": "em_jiuyan",
+      "name": "鬼王酒宴",
+      "cd": 13,
+      "windup": 1.2,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "ally_all",
+          "stat": "atk_pct",
+          "value": 0.3,
+          "dur": 6
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "coef": 0.8
+        }
+      ],
+      "desc": "舉杯：所有妖物攻擊 +30%（6 秒）並回血。",
+      "counter": "務必打斷，或先擊殺酒吞童子。"
+    },
+    "e_huyao": {
+      "id": "em_huhuo",
+      "name": "狐火燎原",
+      "cd": 11,
+      "windup": 1.5,
+      "effects": [
+        {
+          "type": "dot",
+          "target": "enemy_all",
+          "coef": 0.18,
+          "dur": 4
+        },
+        {
+          "type": "heal",
+          "target": "ally_lowhp",
+          "coef": 0.8
+        }
+      ],
+      "desc": "全隊燒傷，並替血最少的妖物回血。",
+      "counter": "打斷或先殺狐妖：它活著，前排就殺不死。"
+    },
+    "e_shuigui": {
+      "id": "em_nihun",
+      "name": "溺魂水咒",
+      "cd": 12,
+      "windup": 1.5,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_back",
+          "coef": 0.5
+        },
+        {
+          "type": "debuff",
+          "target": "enemy_all",
+          "stat": "heal_pct",
+          "value": -0.5,
+          "dur": 6
+        }
+      ],
+      "desc": "重傷：全隊受到的治療 −50%，持續 6 秒。",
+      "counter": "淨化可解；重傷期間改靠護盾。"
+    },
+    "e_feitou": {
+      "id": "em_feitou",
+      "name": "飛頭噬",
+      "cd": 10,
+      "windup": 1.5,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_back",
+          "coef": 1
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "coef": 0.4
+        }
+      ],
+      "desc": "頭顱飛去咬後排最弱的神明。",
+      "counter": "後排優先戰術，或替後排上盾。"
+    },
+    "e_duoyu": {
+      "id": "em_tianfa",
+      "name": "墮羽天罰",
+      "cd": 11,
+      "windup": 1.5,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_all",
+          "coef": 0.45,
+          "shatter": true
+        }
+      ],
+      "desc": "羽刃雨：先打碎全隊護盾。",
+      "counter": "打斷它，別在它蓄力時才開盾。"
+    },
+    "e_baigu": {
+      "id": "em_huisheng",
+      "name": "白骨回生",
+      "cd": 14,
+      "windup": 1.5,
+      "effects": [
+        {
+          "type": "revive",
+          "target": "ally_lowhp",
+          "hpPct": 0.4,
+          "dur": 10
+        },
+        {
+          "type": "heal",
+          "target": "ally_lowhp",
+          "coef": 0.6
+        }
+      ],
+      "desc": "替血最少的妖物加上「不死庇護」：倒下時以 40% 血復活一次。",
+      "counter": "先殺白骨夫人，否則妖物會一直爬起來。"
+    },
+    "e_xiangliu": {
+      "id": "em_jiushou",
+      "name": "九首毒涎",
+      "cd": 12,
+      "windup": 1.5,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy_all",
+          "coef": 0.35
+        },
+        {
+          "type": "dot",
+          "target": "enemy_all",
+          "coef": 0.12,
+          "dur": 4
+        }
+      ],
+      "desc": "九顆頭一起吐毒，全隊受傷並中毒。",
+      "counter": "打斷它；淨化清毒。"
+    }
+  },
+  "gazeName": {
+    "e_motong": "魔瞳凝視",
+    "e_medusa": "石化凝視"
+  }
+}

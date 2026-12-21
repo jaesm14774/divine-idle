@@ -23,7 +23,11 @@ var _hit_flash: float = 0.0
 var _cast_glow: float = 0.0
 var _shake: float = 0.0
 var _is_targeted: bool = false
-
+var _bar_w: float = 1.0
+var _hp_fg: MeshInstance3D
+var _shield_fg: MeshInstance3D
+var _tag: Label3D
+var _hp_ratio: float = 1.0
 static var _tex_cache: Dictionary = {}
 
 
@@ -110,7 +114,72 @@ func setup(unit_data: Dictionary, p_home: Vector3) -> void:
 	area.add_child(col)
 	area.input_event.connect(_on_area_input)
 	add_child(area)
+	_build_hp_bar(sprite_w, sprite_h, is_boss)
 
+
+## Floating HP bar (+ shield overlay) and a status tag (stun / silence / taunt / boss charge) above the head.
+func _build_hp_bar(sprite_w: float, sprite_h: float, is_boss: bool) -> void:
+	_bar_w = maxf(0.95, sprite_w * 0.82) * (1.5 if is_boss else 1.0)
+	var y: float = sprite_h + 0.30
+	var bg := _bar_quad(Color(0.03, 0.04, 0.07, 0.88), _bar_w + 0.06, 0.15, 10)
+	bg.position = Vector3(0.0, y, 0.0)
+	add_child(bg)
+	var fill_col: Color = Color(0.36, 0.92, 0.50) if side == "ally" else Color(0.95, 0.34, 0.30)
+	_hp_fg = _bar_quad(fill_col, _bar_w, 0.10, 11)
+	_hp_fg.position = Vector3(0.0, y, 0.01)
+	add_child(_hp_fg)
+	_shield_fg = _bar_quad(Color(0.55, 0.88, 1.0, 0.95), _bar_w, 0.045, 12)
+	_shield_fg.position = Vector3(0.0, y + 0.075, 0.012)
+	_shield_fg.visible = false
+	add_child(_shield_fg)
+
+	_tag = Label3D.new()
+	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag.no_depth_test = true
+	_tag.fixed_size = false
+	_tag.pixel_size = 0.0055
+	_tag.font_size = 40
+	_tag.outline_size = 12
+	_tag.modulate = Color(1.0, 0.92, 0.55)
+	_tag.position = Vector3(0.0, y + 0.42, 0.0)
+	_tag.text = ""
+	add_child(_tag)
+
+
+func _bar_quad(col: Color, w: float, h: float, prio: int) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = col
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.no_depth_test = true
+	m.render_priority = prio
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## ratio / shield_ratio are fractions of max HP; tag is a short status string ("" hides it).
+func set_vitals(ratio: float, shield_ratio: float, tag: String) -> void:
+	if _hp_fg == null:
+		return
+	var r: float = clampf(ratio, 0.0, 1.0)
+	_hp_ratio = r
+	_hp_fg.scale.x = maxf(0.001, r)
+	_hp_fg.position.x = -_bar_w * (1.0 - r) * 0.5
+	var mat: StandardMaterial3D = _hp_fg.material_override
+	if side == "ally":
+		mat.albedo_color = Color(0.36, 0.92, 0.50).lerp(Color(0.95, 0.72, 0.22), clampf((0.5 - r) * 2.0, 0.0, 1.0)) if r > 0.25 else Color(0.95, 0.30, 0.28)
+	var sr: float = clampf(shield_ratio, 0.0, 1.0)
+	_shield_fg.visible = sr > 0.001
+	if _shield_fg.visible:
+		_shield_fg.scale.x = sr
+		_shield_fg.position.x = -_bar_w * (1.0 - sr) * 0.5
+	_tag.text = tag
 
 func _on_area_input(_cam: Node, event: InputEvent, _pos: Vector3, _norm: Vector3, _shape: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

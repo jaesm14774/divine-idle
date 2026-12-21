@@ -1,34 +1,26 @@
-{
+﻿{
   "name": "divine-idle",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
-    "build": "tsc --noEmit && vite build",
-    "web:dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
-    "web:build": "tsc --noEmit && vite build",
     "native:sync": "node scripts/sync-godot-assets.mjs",
     "native:run": "node scripts/launch-godot.mjs",
     "native:test": "node scripts/run-godot-tests.mjs",
+    "native:playtest": "node scripts/run-godot-playtest.mjs",
     "parity:export": "node scripts/export-parity-fixtures.mjs",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:all": "npm run check:assets && npm test && npm run native:test",
+    "test:all": "npm run check:assets && npm run typecheck && npm test && npm run native:test",
     "check:assets": "node scripts/check-assets.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "jsdom": "^26.1.0",
-    "sharp": "^0.35.6",
+    "esbuild": "^0.28.2",
     "typescript": "~5.6.3",
-    "vite": "^7.3.8",
     "vitest": "^5.1.2"
-  },
-  "dependencies": {
-    "@types/three": "^0.187.0",
-    "three": "^0.187.0"
   }
 }

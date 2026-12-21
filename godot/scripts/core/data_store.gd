@@ -20,7 +20,9 @@ var traits_data: Dictionary = {}
 var formations_data: Dictionary = {}
 var stances_data: Dictionary = {}
 var divine_data: Dictionary = {}
-
+var enemy_moves_data: Dictionary = {}
+var boss_kits_data: Dictionary = {}
+var encounters_data: Dictionary = {}
 var hero_by_id: Dictionary = {}
 var skill_by_id: Dictionary = {}
 var enemy_by_id: Dictionary = {}
@@ -58,7 +60,9 @@ func ensure_loaded() -> void:
 	formations_data = _read_json("res://data/formations.json", {})
 	stances_data = _read_json("res://data/stances.json", {})
 	divine_data = _read_json("res://data/divine.json", {})
-
+	enemy_moves_data = _read_json("res://data/enemy_moves.json", {})
+	boss_kits_data = _read_json("res://data/boss_kits.json", {})
+	encounters_data = _read_json("res://data/encounters.json", {})
 	hero_by_id.clear()
 	for h in heroes:
 		hero_by_id[h["id"]] = h
@@ -125,6 +129,30 @@ func chapter_of(stage: int) -> Dictionary:
 
 func is_boss_stage(stage: int) -> bool:
 	return stage % 10 == 0
+
+
+## Monster ids of one wave (0-based) from the hand-built stage puzzles (src/core/encounters.ts). Deterministic.
+func wave_of(stage: int, wave: int) -> Array:
+	var s: int = maxi(1, stage)
+	var tmax: int = int(encounters_data.get("tableMax", 0))
+	var ef: int = int(encounters_data.get("endlessFrom", endless_from))
+	if tmax > 0 and s > tmax:
+		s = ef + (s - ef) % (tmax - ef + 1)
+	var waves: Dictionary = encounters_data.get("waves", {})
+	var per_stage = waves.get(str(s), null)
+	if per_stage == null:
+		return []
+	return (per_stage[clampi(wave, 0, per_stage.size() - 1)] as Array).duplicate()
+
+
+## Ordinary monster move (cd / windup / effects) or {} when this monster has none.
+func enemy_move_of(enemy_id: String) -> Dictionary:
+	return enemy_moves_data.get("moves", {}).get(enemy_id, {})
+
+
+## Boss signature kit: {title, skill:{id,name,desc,cd,effects}}
+func boss_kit_of(boss_id: String) -> Dictionary:
+	return boss_kits_data.get("kits", {}).get(boss_id, boss_kits_data.get("defaultKit", {}))
 
 
 func boss_of(stage: int) -> String:

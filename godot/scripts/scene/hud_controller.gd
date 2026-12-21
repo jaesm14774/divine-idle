@@ -27,6 +27,14 @@ var _float_layer: Control
 var _hero_strip: HBoxContainer
 var _ult_btn: Button
 var _ult_bar: ProgressBar
+var _right_dock: PanelContainer
+var _info_lbl: Label
+var _boss_box: VBoxContainer
+var _boss_name_lbl: Label
+var _boss_bar: ProgressBar
+var _warn_lbl: Label
+var _hero_cards: Dictionary = {} # uid -> {btn, hp, sp}
+var _hero_sig: String = ""
 
 var _tab_buttons: Dictionary = {}
 var _active_tab: String = "battle"
@@ -166,6 +174,7 @@ func _build_layout() -> void:
 	_perf_lbl.add_theme_color_override("font_color", Color(0.48, 0.88, 0.96))
 	_perf_lbl.add_theme_font_size_override("font_size", 12)
 	_perf_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_perf_lbl.visible = false
 	root_vbox.add_child(_perf_lbl)
 
 	# ---- Main Split: Left 3D Viewport Overlay + Right 5-Pillar Dock ----
@@ -205,10 +214,55 @@ func _build_layout() -> void:
 	_toast_lbl.visible = false
 	left_overlay.add_child(_toast_lbl)
 
+	# Battle info (wave / time / foes), boss bar and charge warning along the top-left of the battlefield
+	var info_v := VBoxContainer.new()
+	info_v.position = Vector2(12, 8)
+	info_v.custom_minimum_size = Vector2(330, 0)
+	info_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_v.add_theme_constant_override("separation", 4)
+	left_overlay.add_child(info_v)
+	_info_lbl = Label.new()
+	_info_lbl.add_theme_color_override("font_color", COL_TEXT)
+	_info_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_info_lbl.add_theme_constant_override("outline_size", 6)
+	_info_lbl.add_theme_font_size_override("font_size", 14)
+	info_v.add_child(_info_lbl)
+	_boss_box = VBoxContainer.new()
+	_boss_box.visible = false
+	_boss_box.add_theme_constant_override("separation", 2)
+	info_v.add_child(_boss_box)
+	_boss_name_lbl = Label.new()
+	_boss_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.50))
+	_boss_name_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_boss_name_lbl.add_theme_constant_override("outline_size", 6)
+	_boss_box.add_child(_boss_name_lbl)
+	_boss_bar = ProgressBar.new()
+	_boss_bar.custom_minimum_size = Vector2(320, 14)
+	_boss_bar.max_value = 100.0
+	_boss_bar.show_percentage = false
+	_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bfill := StyleBoxFlat.new()
+	bfill.bg_color = Color(0.86, 0.26, 0.24)
+	bfill.set_corner_radius_all(4)
+	var bbg := StyleBoxFlat.new()
+	bbg.bg_color = Color(0.05, 0.05, 0.08, 0.85)
+	bbg.set_corner_radius_all(4)
+	_boss_bar.add_theme_stylebox_override("fill", bfill)
+	_boss_bar.add_theme_stylebox_override("background", bbg)
+	_boss_box.add_child(_boss_bar)
+	_warn_lbl = Label.new()
+	_warn_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
+	_warn_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	_warn_lbl.add_theme_constant_override("outline_size", 7)
+	_warn_lbl.add_theme_font_size_override("font_size", 15)
+	_warn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_warn_lbl.visible = false
+	info_v.add_child(_warn_lbl)
+
 	# Bottom Hero Strip + Divine Skill Bar inside Left Overlay
 	var bottom_bar := PanelContainer.new()
 	bottom_bar.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	bottom_bar.offset_top = -114
+	bottom_bar.offset_top = -148
 	bottom_bar.add_theme_stylebox_override("panel", _make_box(Color(0.04, 0.06, 0.10, 0.88), COL_BORDER, 6, 8))
 	left_overlay.add_child(bottom_bar)
 
@@ -224,6 +278,14 @@ func _build_layout() -> void:
 	_ult_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ult_bar.max_value = 100.0
 	_ult_bar.show_percentage = true
+	var ufill := StyleBoxFlat.new()
+	ufill.bg_color = Color(0.92, 0.72, 0.26)
+	ufill.set_corner_radius_all(4)
+	var ubg := StyleBoxFlat.new()
+	ubg.bg_color = Color(0.04, 0.05, 0.08, 0.9)
+	ubg.set_corner_radius_all(4)
+	_ult_bar.add_theme_stylebox_override("fill", ufill)
+	_ult_bar.add_theme_stylebox_override("background", ubg)
 	ult_row.add_child(_ult_bar)
 
 	_ult_btn = _make_btn("神通蓄力中", _on_ult_button_pressed)
@@ -262,6 +324,7 @@ func _build_layout() -> void:
 
 	# ---- Right 5-Pillar Dock ----
 	var right_dock := PanelContainer.new()
+	_right_dock = right_dock
 	right_dock.custom_minimum_size = Vector2(440, 0)
 	right_dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_dock.size_flags_stretch_ratio = 0.72
@@ -303,15 +366,15 @@ func _build_layout() -> void:
 	_panel_body.add_theme_constant_override("separation", 8)
 	_panel_scroll.add_child(_panel_body)
 
-	# Web <-> Native Save Import/Export Dialog
+	# Save Import/Export Dialog (SAVE_VERSION=11 JSON, compatible with legacy saves)
 	_save_dialog = AcceptDialog.new()
-	_save_dialog.title = "SAVE_VERSION=11 跨端存檔（Web ↔ Godot 原生）"
+	_save_dialog.title = "存檔匯入 / 匯出（SAVE_VERSION=11 JSON）"
 	_save_dialog.min_size = Vector2(620, 420)
 	var dv := VBoxContainer.new()
 	dv.add_theme_constant_override("separation", 8)
 	_save_dialog.add_child(dv)
 	var hint := Label.new()
-	hint.text = "可複製下方 JSON 帶回網頁預覽版，或貼入網頁版存檔 JSON 並按下「匯入存檔」："
+	hint.text = "可匯出備份目前進度的 JSON，或貼入 SAVE_VERSION=11 存檔 JSON（含舊網頁版存檔）後按下「匯入存檔」："
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dv.add_child(hint)
 	_save_text = TextEdit.new()
@@ -359,10 +422,17 @@ func _spawn_floating_text(screen_pos: Vector2, text: String, color: Color, scale
 	var l := Label.new()
 	l.text = text
 	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	l.add_theme_constant_override("outline_size", 5)
 	l.add_theme_font_size_override("font_size", int(round(16.0 * scale_mult)))
-	l.position = screen_pos + Vector2(randf_range(-24.0, 24.0), -12.0)
+	var bounds: Vector2 = _float_layer.size
+	var pos: Vector2 = screen_pos + Vector2(randf_range(-24.0, 24.0), -12.0)
+	if bounds.x > 160.0 and bounds.y > 160.0:
+		pos.x = clampf(pos.x, 12.0, bounds.x - 120.0)
+		pos.y = clampf(pos.y, 48.0, bounds.y - 164.0)
+	l.position = pos
 	_float_layer.add_child(l)
-	_float_texts.append({"label": l, "vel_y": -48.0, "life": 0.0, "max_life": 0.85})
+	_float_texts.append({"label": l, "vel_y": -48.0, "life": 0.0, "max_life": 0.92})
 
 
 func _process(delta: float) -> void:
@@ -387,10 +457,14 @@ func _process(delta: float) -> void:
 		if _toast_timer <= 0.0:
 			_toast_lbl.visible = false
 
-	# Timing ring oscillator
+	# Timing ring oscillator (real time: delta is only scaled by the boss-kill slow-mo)
 	if _timing_active:
-		_timing_phase += delta * 2.4
-		_timing_bar.value = (sin(_timing_phase) * 0.5 + 0.5) * 100.0
+		var gs: Node = _al("GameSession")
+		if gs.battle == null or gs.battle.ult_gauge < 100.0 or gs.battle.done:
+			_close_timing_ring()
+		else:
+			_timing_phase += delta * 2.4
+			_timing_bar.value = (sin(_timing_phase) * 0.5 + 0.5) * 100.0
 
 	# Perf monitor & Hero Strip refresh
 	_perf_acc += delta
@@ -402,9 +476,12 @@ func _process(delta: float) -> void:
 	if _strip_acc >= 0.20:
 		_strip_acc = 0.0
 		_refresh_battle_overlay()
-	if _panel_dirty:
+	if _panel_dirty and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_panel_dirty = false
 		_rebuild_panel()
+	if arena_ref != null and _right_dock != null:
+		var vp_w: float = get_viewport_rect().size.x
+		arena_ref.set_right_inset(maxf(0.0, vp_w - _right_dock.get_global_rect().position.x))
 
 
 func _refresh_top_bar() -> void:
@@ -440,60 +517,162 @@ func _refresh_battle_overlay() -> void:
 	else:
 		_domain_banner.visible = false
 
-	# Divine Ult gauge
+	# Divine Ult gauge (bar and button show the same rounded percentage)
 	_ult_bar.value = b.ult_gauge
 	var u_name: String = str(b.ult_def.get("name", "神通"))
-	if b.ult_gauge >= 100.0:
+	var ult_ready: bool = b.ult_gauge >= 100.0
+	if ult_ready:
 		_ult_btn.text = "⚡ 施放 %s！" % u_name
-		_ult_btn.disabled = false
 	else:
-		_ult_btn.text = "%s (%d%%)" % [u_name, int(b.ult_gauge)]
-		_ult_btn.disabled = true
+		_ult_btn.text = "%s (%d%%)" % [u_name, int(floor(b.ult_gauge))]
+	_ult_btn.disabled = not ult_ready or _timing_active
 
-	# Rebuild compact hero cards
-	for c in _hero_strip.get_children():
-		c.queue_free()
+	_refresh_battle_info(b)
+	_refresh_hero_cards(b)
+
+
+## Wave / timer line, boss HP bar and the "interrupt it!" warning for any charging enemy.
+func _refresh_battle_info(b: BattleEngine) -> void:
+	var live: int = 0
+	var boss: Dictionary = {}
+	var charging: Dictionary = {}
+	for e in b.enemies:
+		if bool(e["alive"]):
+			live += 1
+			if str(e.get("arch", "")) == "boss" and boss.is_empty():
+				boss = e
+			if float(e.get("charge_left", 0.0)) > 0.0 and (charging.is_empty() or float(e["charge_left"]) < float(charging["charge_left"])):
+				charging = e
+	_info_lbl.text = "第 %d/%d 波｜敵 %d｜剩餘 %ds" % [b.wave, b.total_waves, live, maxi(0, int(ceil(b.time_limit - b.elapsed)))]
+	if boss.is_empty():
+		_boss_box.visible = false
+	else:
+		_boss_box.visible = true
+		_boss_name_lbl.text = "%s  %d%%" % [str(boss["name"]), int(ceil(float(boss["hp"]) / maxf(1.0, float(boss["max_hp"])) * 100.0))]
+		_boss_bar.value = float(boss["hp"]) / maxf(1.0, float(boss["max_hp"])) * 100.0
+	if charging.is_empty():
+		_warn_lbl.visible = false
+	else:
+		_warn_lbl.visible = true
+		_warn_lbl.text = "⚠ %s 蓄力中（%.1fs）— 眩暈或沉默可打斷！" % [str(charging["name"]), float(charging["charge_left"])]
+
+
+## Hero cards are built once per line-up and then updated in place; rebuilding them every refresh
+## swallowed clicks (the button under the cursor was replaced between mouse-down and mouse-up).
+func _refresh_hero_cards(b: BattleEngine) -> void:
+	var sig_parts: Array = []
 	for u in b.allies:
-		var hid: String = str(u["id"])
-		var hp_pct: int = int(round((float(u["hp"]) / maxf(1.0, float(u["max_hp"]))) * 100.0))
+		sig_parts.append(str(int(u["uid"])))
+	var sig: String = ",".join(sig_parts)
+	if sig != _hero_sig:
+		_hero_sig = sig
+		_hero_cards.clear()
+		for c in _hero_strip.get_children():
+			_hero_strip.remove_child(c)
+			c.queue_free()
+		for u in b.allies:
+			_hero_cards[int(u["uid"])] = _build_hero_card(str(u["id"]))
+	for u in b.allies:
+		var card: Dictionary = _hero_cards.get(int(u["uid"]), {})
+		if card.is_empty():
+			continue
+		var alive: bool = bool(u["alive"])
+		var hp_pct: float = float(u["hp"]) / maxf(1.0, float(u["max_hp"])) * 100.0
+		var sp_pct: int = int(floor(float(u["spirit"])))
 		var cd_left: float = float(u["skill_cd"])
-		var sp_pct: int = int(round(float(u["spirit"])))
-		var status_str: String = "陣亡" if not bool(u["alive"]) else ("奧義就緒!" if sp_pct >= 100 and cd_left <= 0.0 else ("可施法" if cd_left <= 0.0 else "%.1fs" % cd_left))
-		var card := _make_btn("%s\nHP %d%% | 怒 %d | %s" % [str(u["name"]), hp_pct, sp_pct, status_str], func():
-			_al("AudioManager").play_ui()
-			if _al("GameSession").battle != null:
-				_al("GameSession").battle.manual_cast_hero(hid)
-		)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_hero_strip.add_child(card)
+		var status_str: String
+		if not alive:
+			status_str = "陣亡"
+		elif float(u["stun"]) > 0.0:
+			status_str = "眩暈"
+		elif float(u["silence"]) > 0.0:
+			status_str = "沉默"
+		elif cd_left <= 0.0:
+			status_str = "奧義就緒！" if sp_pct >= 100 else "可施法"
+		else:
+			status_str = "%.1fs" % cd_left
+		var btn: Button = card["btn"]
+		btn.text = "%s\n%s" % [str(u["name"]), status_str]
+		btn.disabled = not alive
+		(card["hp"] as ProgressBar).value = hp_pct
+		(card["sp"] as ProgressBar).value = float(sp_pct)
+		(card["btn"] as Button).tooltip_text = "HP %d%%｜怒氣 %d｜點擊手動施放" % [int(round(hp_pct)), sp_pct]
+
+
+func _build_hero_card(hid: String) -> Dictionary:
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 2)
+	_hero_strip.add_child(box)
+	var btn := _make_btn("", func():
+		_al("AudioManager").play_ui()
+		if _al("GameSession").battle != null:
+			if not _al("GameSession").battle.manual_cast_hero(hid):
+				show_toast("技能冷卻中或被控制，暫時無法施放")
+	)
+	btn.custom_minimum_size = Vector2(0, 44)
+	box.add_child(btn)
+	var hp := _thin_bar(Color(0.36, 0.86, 0.50))
+	box.add_child(hp)
+	var sp := _thin_bar(Color(0.95, 0.72, 0.25))
+	box.add_child(sp)
+	return {"btn": btn, "hp": hp, "sp": sp}
+
+
+func _thin_bar(col: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.max_value = 100.0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 6)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = col
+	fill.set_corner_radius_all(3)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.04, 0.05, 0.08, 0.85)
+	bg.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("fill", fill)
+	bar.add_theme_stylebox_override("background", bg)
+	return bar
 
 
 func _on_ult_button_pressed() -> void:
-	if _al("GameSession").battle == null or _al("GameSession").battle.ult_gauge < 100.0:
+	var gs: Node = _al("GameSession")
+	if gs.battle == null or gs.battle.ult_gauge < 100.0 or _timing_active:
 		return
 	_al("AudioManager").play_ui()
 	_timing_active = true
 	_timing_phase = 0.0
 	_timing_panel.visible = true
-	Engine.time_scale = 0.05
+	_ult_btn.disabled = true
+	# Slow the simulation (not the whole engine) while the timing ring is open.
+	gs.ring_slow = true
+
+
+func _close_timing_ring() -> void:
+	_timing_active = false
+	_timing_panel.visible = false
+	_al("GameSession").ring_slow = false
 
 
 func _confirm_timing_ring() -> void:
-	_timing_active = false
-	_timing_panel.visible = false
-	Engine.time_scale = 1.0
+	if not _timing_active:
+		return
 	var v: float = _timing_bar.value
+	_close_timing_ring()
 	var q: String = "perfect" if (v >= 40.0 and v <= 60.0) else ("good" if (v >= 25.0 and v <= 75.0) else "miss")
-	if _al("GameSession").battle != null:
-		_al("GameSession").battle.fire_divine_ult(q)
-	show_toast("神通時機判定：%s！" % ("完美 ×1.5" if q == "perfect" else ("良好 ×1.2" if q == "good" else "失準 ×0.85")))
+	if _al("GameSession").battle != null and _al("GameSession").battle.fire_divine_ult(q):
+		show_toast("神通時機判定：%s！" % ("完美 ×1.5" if q == "perfect" else ("良好 ×1.2" if q == "good" else "失準 ×0.85")))
 
 
 func _rebuild_panel() -> void:
 	for tid in _tab_buttons.keys():
 		var tb: Button = _tab_buttons[tid]
 		tb.add_theme_color_override("font_color", COL_GOLD if tid == _active_tab else COL_TEXT)
+	var keep_scroll: int = _panel_scroll.scroll_vertical
+	# Detach at once: queue_free alone leaves the old rows in the layout until the frame ends.
 	for c in _panel_body.get_children():
+		_panel_body.remove_child(c)
 		c.queue_free()
 
 	match _active_tab:
@@ -502,6 +681,13 @@ func _rebuild_panel() -> void:
 		"modes": _build_modes_tab()
 		"gacha": _build_gacha_tab()
 		"archive": _build_archive_tab()
+	_restore_scroll.call_deferred(keep_scroll)
+
+
+func _restore_scroll(v: int) -> void:
+	if _panel_scroll == null:
+		return
+	_panel_scroll.scroll_vertical = v
 
 
 func _add_section(title: String) -> VBoxContainer:
@@ -537,6 +723,11 @@ func _build_battle_tab() -> void:
 		var r: Dictionary = _al("GameSession").quick_patrol()
 		show_toast(str(r["msg"]))
 	))
+	if _al("GameSession").active_challenge.is_empty() and int(st.get("stage", 1)) <= int(st.get("cleared", 0)):
+		var nxt_stg: int = int(st.get("cleared", 0)) + 1
+		s1.add_child(_make_btn("⚔ 重新挑戰第 %d 關" % nxt_stg, func():
+			show_toast(str(_al("GameSession").challenge_next_stage()["msg"]))
+		))
 
 	# Focus tactic
 	var s2 := _add_section("集火戰術與陣法")
@@ -564,25 +755,38 @@ func _build_battle_tab() -> void:
 		var fmid: String = str(fm["id"])
 		var unlocked: bool = max_clr >= int(fm.get("unlock", 0))
 		var b := _make_btn(("✓" if fmid == cur_form else "") + str(fm["name"]), func():
-			if not unlocked:
-				show_toast("需通關第 %d 關解鎖 %s" % [int(fm["unlock"]), str(fm["name"])])
-				return
-			st["formation"] = fmid
-			_al("GameSession").state_changed.emit()
+			show_toast(str(_al("GameSession").set_formation(fmid)["msg"]))
 		)
 		b.disabled = not unlocked
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		form_row.add_child(b)
 
-	# Monster intel
-	var s3 := _add_section("本關妖物特性與對策")
-	var ch: Dictionary = _al("GameData").chapter_of(int(st.get("stage", 1)))
-	for eid in ch.get("enemies", []):
+	# Monster intel for the actual monsters appearing in this stage's waves
+	var cur_stg: int = int(st.get("stage", 1))
+	var s3 := _add_section("本關妖物特性與招式對策")
+	var seen_eids: Dictionary = {}
+	var stage_eids: Array = []
+	for w_i in range(3):
+		for eid in _al("GameData").wave_of(cur_stg, w_i):
+			var sid: String = str(eid)
+			if not seen_eids.has(sid):
+				seen_eids[sid] = true
+				stage_eids.append(sid)
+	if stage_eids.is_empty():
+		var ch_fb: Dictionary = _al("GameData").chapter_of(cur_stg)
+		stage_eids = ch_fb.get("enemies", [])
+	for eid in stage_eids:
 		var edef: Dictionary = _al("GameData").enemy_by_id.get(str(eid), {})
 		var tr: Dictionary = _al("GameData").trait_of(str(eid))
+		var mv: Dictionary = _al("GameData").enemy_move_of(str(eid))
+		var parts: Array = []
 		if not tr.is_empty():
+			parts.append("【%s】%s" % [str(tr["name"]), str(tr["counter"])])
+		if not mv.is_empty():
+			parts.append("招式「%s」：%s" % [str(mv["name"]), str(mv["counter"])])
+		if not parts.is_empty():
 			var l := Label.new()
-			l.text = "• %s【%s】：%s" % [str(edef.get("name", eid)), str(tr["name"]), str(tr["counter"])]
+			l.text = "• %s — %s" % [str(edef.get("name", eid)), " ".join(parts)]
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.add_theme_color_override("font_color", COL_MUTED)
 			s3.add_child(l)
@@ -650,11 +854,15 @@ func _build_roster_tab() -> void:
 		var st_label: String = "正宗本源"
 		if stance_i > 0 and meta.has("stances"):
 			st_label = str(meta["stances"][stance_i - 1].get("name", "心法"))
+		var hst: Dictionary = Formulas.hero_stats(st, hid)
+		var ask: Dictionary = _al("GameData").skill_by_id.get(str(def.get("active", "")), {})
 		var info := Label.new()
-		info.text = "碎片 %d｜心法：%s｜1★/3★覺醒：%s" % [
-			int(h["shards"]), st_label,
+		info.text = "攻 %s 血 %s｜碎片 %d｜主動：%s\n心法：%s｜覺醒：%s" % [
+			_fmt_num(float(hst["atk"])), _fmt_num(float(hst["hp"])),
+			int(h["shards"]), str(ask.get("name", "")), st_label,
 			"二覺" if (stance_i > 0 and int(h["star"]) >= 3) else ("一覺" if (stance_i > 0 and int(h["star"]) >= 1) else "未啟用"),
 		]
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_theme_color_override("font_color", COL_MUTED)
 		card.add_child(info)
 
@@ -675,35 +883,44 @@ func _build_roster_tab() -> void:
 
 func _build_modes_tab() -> void:
 	var st: Dictionary = _al("GameSession").state
-	if not _al("GameSession").active_challenge.is_empty():
+	var busy: bool = not _al("GameSession").active_challenge.is_empty()
+	if busy:
 		var active_s := _add_section("進行中：%s" % str(_al("GameSession").active_challenge["label"]))
 		active_s.add_child(_make_btn("放棄目前挑戰並返回主線", func(): _al("GameSession").abandon_challenge()))
 
 	var s_tower := _add_section("試煉之塔（最高第 %d 層）" % int(st["tower"].get("best", 0)))
-	s_tower.add_child(_make_btn("挑戰第 %d 層" % (int(st["tower"].get("best", 0)) + 1), func():
+	var b_tower := _make_btn("挑戰第 %d 層" % (int(st["tower"].get("best", 0)) + 1), func():
 		show_toast(str(_al("GameSession").start_tower_challenge()["msg"]))
-	))
+	)
+	b_tower.disabled = busy
+	s_tower.add_child(b_tower)
 
 	var s_dung := _add_section("四大資源副本（各 80 層）")
 	for d in _al("GameData").balance.get("dungeons", []):
 		var did: String = str(d["id"])
 		var clr: int = int(st["dungeon"]["cleared"].get(did, 0))
 		var used: int = int(st["dungeon"]["used"].get(did, 0))
-		s_dung.add_child(_make_btn("%s（%s）— 已通 %d 層｜今日已用 %d/3" % [str(d["name"]), str(d["sub"]), clr, used], func():
+		var b_dung := _make_btn("%s（%s）— 已通 %d 層｜今日已用 %d/3" % [str(d["name"]), str(d["sub"]), clr, used], func():
 			show_toast(str(_al("GameSession").start_dungeon_challenge(did)["msg"]))
-		))
+		)
+		b_dung.disabled = busy
+		s_dung.add_child(b_dung)
 
 	var wb: Dictionary = st["worldBoss"]
 	var s_wb := _add_section("世界王（今日最高 %s｜剩餘 %d 次）" % [_fmt_num(float(wb.get("best", 0))), maxi(0, 3 + int(wb.get("carry", 0)) - int(wb.get("used", 0)))])
-	s_wb.add_child(_make_btn("進入世界王 60s 輸出競速", func():
+	var b_wb := _make_btn("進入世界王 60s 輸出競速", func():
 		show_toast(str(_al("GameSession").start_world_boss_challenge()["msg"]))
-	))
+	)
+	b_wb.disabled = busy
+	s_wb.add_child(b_wb)
 
 	var ar: Dictionary = st["arena"]
 	var s_ar := _add_section("競技場（積分 %d｜勝 %d / 負 %d）" % [int(ar.get("rating", 1000)), int(ar.get("wins", 0)), int(ar.get("losses", 0))])
-	s_ar.add_child(_make_btn("開始競技場對決", func():
+	var b_ar := _make_btn("開始競技場對決", func():
 		show_toast(str(_al("GameSession").start_arena_challenge()["msg"]))
-	))
+	)
+	b_ar.disabled = busy
+	s_ar.add_child(b_ar)
 
 
 func _build_gacha_tab() -> void:
@@ -767,7 +984,7 @@ func _build_archive_tab() -> void:
 	s_daily.add_child(_make_btn("立即保存本地存檔（user://saves/）", func():
 		show_toast("本地原生存檔已寫入" if _al("GameSession").save_now() else "寫入失敗")
 	))
-	s_daily.add_child(_make_btn("匯入 / 匯出 Web 存檔 JSON（v11 相容）", func():
+	s_daily.add_child(_make_btn("匯入 / 匯出存檔 JSON（v11 相容）", func():
 		_save_text.text = _al("GameSession").export_save_json()
 		_save_dialog.popup_centered()
 	))
