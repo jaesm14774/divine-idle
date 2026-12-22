@@ -55,6 +55,7 @@ var _dim_target_until: float = 0.0
 ## Presentation clock (battle seconds, runs at game speed) and its pending beats.
 var _clock: float = 0.0
 var _queue: Array = [] # [{at, seq, fn}]
+var _battle_gen: int = 0 ## Bumped by every new battle; queued beats of an older one are dropped.
 var _seq: int = 0
 var _shown_battle: BattleEngine = null
 var _awaiting_wave: bool = false
@@ -192,7 +193,12 @@ func _run_queue(delta: float) -> void:
 		return
 	_queue = later
 	due.sort_custom(func(a, b): return a["seq"] < b["seq"] if is_equal_approx(a["at"], b["at"]) else a["at"] < b["at"])
+	var gen: int = _battle_gen
 	for q in due:
+		# A callback may start the next battle (result card ends, team changed): what is left of the
+		# old battle's beats must not play over the new one (stray damage numbers, banners).
+		if _battle_gen != gen:
+			break
 		(q["fn"] as Callable).call()
 
 
@@ -226,6 +232,7 @@ func _hold(seconds: float) -> void:
 
 
 func _begin_battle(battle: BattleEngine) -> void:
+	_battle_gen += 1
 	_queue.clear()
 	_pending_battle = null
 	_hold_until = _clock

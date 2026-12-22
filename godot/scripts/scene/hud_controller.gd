@@ -74,7 +74,8 @@ var _timing_bar: ProgressBar
 var _timing_phase: float = 0.0
 var _timing_active: bool = false
 
-var _float_texts: Array = [] # [{label, vel_y, life, max_life}]
+var _float_texts: Array = [] # [{label, vel_y, life, max_life, stage}]
+var _stage_serial: int = 0 ## Counts battles shown; each floating number remembers the one it belongs to.
 var _perf_acc: float = 0.0
 var _panel_dirty: bool = true
 var _strip_acc: float = 0.0
@@ -116,6 +117,7 @@ func _on_skill_called(info: Dictionary) -> void:
 
 
 func _on_stage_started(b: BattleEngine) -> void:
+	_stage_serial += 1
 	_banner.clear_all()
 	for ft in _float_texts:
 		if is_instance_valid(ft["label"]):
@@ -800,7 +802,7 @@ func _spawn_floating_text(screen_pos: Vector2, text: String, color: Color, scale
 		pos.x = clampf(pos.x, 6.0, bounds.x - l.size.x - 6.0)
 		pos.y = clampf(pos.y, 30.0, bounds.y - 200.0)
 	l.position = pos
-	_float_texts.append({"label": l, "vel_y": -46.0, "life": 0.0, "max_life": (0.85 + 0.15 * minf(2.0, scale_mult)) / clampf(float(_al("GameSession").game_speed), 1.0, 2.2)})
+	_float_texts.append({"label": l, "vel_y": -46.0, "life": 0.0, "max_life": (0.85 + 0.15 * minf(2.0, scale_mult)) / clampf(float(_al("GameSession").game_speed), 1.0, 2.2), "stage": _stage_serial})
 
 
 func _process(delta: float) -> void:

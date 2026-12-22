@@ -100,8 +100,10 @@ func _check_arena_follows(delta: float) -> void:
 			_problems.append("divine artifact of the previous battle is still in the new one (frame %d)" % _frame)
 		if _hud != null and _problems.size() < 5:
 			var left: Array = _hud._banner.get_children().filter(func(c): return not c.is_queued_for_deletion() and c != _hud._banner._center)
-			if not _hud._float_texts.is_empty() or not left.is_empty():
-				_problems.append("%d damage numbers and %d skill banners of the previous battle are still in the new one (frame %d)" % [_hud._float_texts.size(), left.size(), _frame])
+			# Numbers the new battle already showed (opening shields...) are fine; only older ones are stale.
+			var stale: Array = _hud._float_texts.filter(func(ft): return int(ft.get("stage", 0)) < _hud._stage_serial)
+			if not stale.is_empty() or not left.is_empty():
+				_problems.append("%d damage numbers and %d skill banners of the previous battle are still in the new one (frame %d)" % [stale.size(), left.size(), _frame])
 	if _gs.battle == null or arena.shown_battle() == _gs.battle:
 		_stale_s = 0.0
 		_lost_frames = 0

@@ -45,3 +45,11 @@ jobs:
 
       - name: Run Godot 4 native & cross-engine parity test suite
         run: npm run native:test
+
+      # The HUD falls back to system fonts for Chinese text; a bare runner has none, which makes Godot
+      # print "fd is null" font errors that the playtest treats as failures.
+      - name: Install a CJK system font
+        run: sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei
+
+      - name: Run Godot 4 headless auto-playtest (gameplay bot + UI fuzz)
+        run: npm run native:playtest
