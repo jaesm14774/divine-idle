@@ -179,7 +179,10 @@ func _on_battle_resolved(b: BattleEngine) -> void:
 		var why: String = "時間到，輸出不夠：先升級斬伐型神明" if b.elapsed >= b.time_limit else "隊伍倒下了：升級守護與輔佑，或換陣法"
 		if b.elapsed < b.time_limit and b.allies.any(func(u): return bool(u["alive"])):
 			why = "這次先撤退，隨時可以再來"
-		_banner.announce("戰敗", [_pending_summary, why, "右邊「下一步」有最快的變強方法"], Color(1.0, 0.46, 0.40), 1.9 / sp, true)
+		var ls: Dictionary = gs.loss_streak
+		var close: String = "打到第 %d / %d 波，這波妖物還剩 %d%% 血" % [int(ls["wave"]), int(ls["waves"]), int(round(float(ls["enemy_hp"]) * 100.0))]
+		var hint: String = "右邊可以讓我用你現有的神明試打幾種陣容，看換人能不能過" if int(ls["count"]) >= 1 and gs.advised_stage != int(ls["stage"]) else "右邊「下一步」有最快的變強方法"
+		_banner.announce("戰敗", [_pending_summary, close, why, hint], Color(1.0, 0.46, 0.40), 1.9 / sp, true)
 	_al("AudioManager").play_sfx("victory" if b.won else "defeat")
 
 
@@ -812,6 +815,7 @@ func _suggest_team() -> void:
 		return
 	var gs: Node = _al("GameSession")
 	var r: Dictionary = gs.suggest_team()
+	_panel_dirty = true # the next-step card stops offering the advisor for this stage
 	var gd: Node = _al("GameData")
 	var cur: Array = (gs.state.get("team", []) as Array).filter(func(h): return h != null)
 	var same: bool = (r["team"] as Array).size() == cur.size() and (r["team"] as Array).all(func(h): return cur.has(h))
@@ -1307,6 +1311,12 @@ func _next_step(st: Dictionary, gs: Node, gd: Node) -> Dictionary:
 		var hid: String = str(bench[0])
 		return {"text": "隊伍有空位，%s 還在休息。人越多打越快。" % str(gd.hero_by_id[hid]["name"]), "btn": "派 %s 上場" % str(gd.hero_by_id[hid]["name"]),
 			"fn": func(): show_toast(str(gs.toggle_team_member(hid)["msg"]))}
+	var ls: Dictionary = gs.loss_streak
+	var lost_stg: int = int(ls["stage"])
+	if int(ls["count"]) >= 1 and lost_stg == int(st.get("cleared", 0)) + 1 and gs.advised_stage != lost_stg:
+		var cause: String = "時間到還沒打完" if bool(ls["timeout"]) else "隊伍先倒下"
+		return {"text": "第 %d 關輸了 %d 次（%s，打到第 %d 波）。先用你現有的神明試打幾種陣容，看換人能不能過。" % [lost_stg, int(ls["count"]), cause, int(ls["wave"])],
+			"btn": "試打推薦陣容", "fn": func(): _suggest_team()}
 	if int(st.get("ticket", 0)) >= 10:
 		return {"text": "天命符有 %d 張，夠抽十連，保證拿到稀有神明。" % int(st["ticket"]), "btn": "去祈願十連抽", "fn": func():
 			_active_tab = "gacha"
