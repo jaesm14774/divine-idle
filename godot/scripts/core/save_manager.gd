@@ -61,6 +61,7 @@ func create_default_state(seed_val: int, now_ms: int) -> Dictionary:
 		"stats": {"kills": 0, "bossKills": 0},
 		"tower": {"best": 0},
 		"puzzles": {"cleared": [], "plans": {}, "fails": {}},
+		"horde": {"day": dkey, "used": 0, "bestWaves": 0, "totalRuns": 0, "run": null},
 		"shop": {"day": dkey, "bought": {}},
 		"worldBoss": {"day": dkey, "used": 0, "best": 0, "claimed": [], "top": 0, "eq": 0, "carry": 0},
 		"weekly": {"week": int(floor(float(dkey + 3) / 7.0)), "eq": 0, "best": 0, "tries": 0, "claimed": [], "top": 0, "history": []},

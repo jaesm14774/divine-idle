@@ -55,6 +55,7 @@ func boot_session(custom_path: String = "") -> void:
 	rng = DeterministicRng.new(int(state.get("rngState", 20261114)))
 	_roll_daily(now)
 	_sync_unlocks()
+	_settle_abandoned_horde()
 	if existed:
 		offline_reward = _settle_offline(now)
 		if not offline_reward.is_empty():
@@ -794,6 +795,128 @@ func _finish_puzzle(ch: Dictionary, res: Dictionary) -> void:
 			res["summary"] = "未破陣。想想這關的重點「%s」，調整神明、陣法、集火或心法再試（同樣佈陣結果必定相同）" % str(pz["tag"])
 
 
+# ---------------- 魔潮無盡 (push-your-luck run with your own team) ----------------
+
+func horde_run() -> Dictionary:
+	var r = state["horde"].get("run", null)
+	return r if r is Dictionary else {}
+
+
+func start_horde() -> Dictionary:
+	if not active_challenge.is_empty():
+		return {"ok": false, "msg": "已有進行中的挑戰"}
+	if int(state["maxCleared"]) < Horde.UNLOCK:
+		return {"ok": false, "msg": "通關第 %d 關後開放魔潮無盡" % Horde.UNLOCK}
+	if not horde_run().is_empty():
+		return {"ok": false, "msg": "已有進行中的魔潮戰役"}
+	var hs: Dictionary = state["horde"]
+	if int(hs["used"]) >= Horde.DAILY:
+		return {"ok": false, "msg": "今日魔潮次數已用完"}
+	if (state["team"] as Array).filter(func(h): return h != null).is_empty():
+		return {"ok": false, "msg": "隊伍沒有神明"}
+	hs["used"] = int(hs["used"]) + 1
+	hs["totalRuns"] = int(hs.get("totalRuns", 0)) + 1
+	hs["run"] = Horde.new_run(state, int(floor(rng.next_float() * 1073741823.0)))
+	return start_horde_segment()
+
+
+func start_horde_segment() -> Dictionary:
+	if not active_challenge.is_empty():
+		return {"ok": false, "msg": "已有進行中的挑戰"}
+	var run: Dictionary = horde_run()
+	if run.is_empty():
+		return {"ok": false, "msg": "請先開啟魔潮無盡"}
+	if not (run["pending"] as Array).is_empty():
+		return {"ok": false, "msg": "請先選擇一項戰術印記"}
+	var bt: Dictionary = Horde.segment_battle(state, run, GameData)
+	run["started"] = true
+	active_challenge = {"mode": "horde", "segment": int(run["segment"]), "label": str(bt["label"])}
+	battle = BattleEngine.new(bt["state"], int(bt["stage"]), DeterministicRng.new(int(bt["seed"])), bt["setup"])
+	battle.input("auto_cast", auto_cast)
+	battle.input("auto_ult", auto_ult)
+	_seen_events = 0
+	battle_restarted.emit(battle)
+	save_now()
+	state_changed.emit()
+	return {"ok": true, "msg": "魔潮來襲：" + str(bt["label"])}
+
+
+func pick_horde_perk(pid: String) -> Dictionary:
+	var run: Dictionary = horde_run()
+	if run.is_empty() or not (run["pending"] as Array).has(pid):
+		return {"ok": false, "msg": "目前沒有這個印記可選"}
+	Horde.apply_pick(run, pid)
+	var p: Dictionary = Horde.perk(pid)
+	state_changed.emit()
+	return {"ok": true, "msg": "獲得印記「%s」：%s" % [str(p["name"]), str(p["desc"])]}
+
+
+func cash_out_horde() -> Dictionary:
+	var run: Dictionary = horde_run()
+	if run.is_empty() or not active_challenge.is_empty():
+		return {"ok": false, "msg": "沒有可結算的魔潮戰役"}
+	var lines: String = _pay_horde(run, false)
+	state["horde"]["run"] = null
+	save_now()
+	state_changed.emit()
+	return {"ok": true, "msg": "見好就收（突破 %d 波）：%s" % [int(run["wavesCleared"]), lines if not lines.is_empty() else "沒有獎勵"]}
+
+
+func _pay_horde(run: Dictionary, lost: bool) -> String:
+	var r: Dictionary = Horde.reward_for(state, int(run["wavesCleared"]), int(run["stageEq"]), lost)
+	state["gold"] = float(state["gold"]) + float(r["gold"])
+	state["dew"] = float(state["dew"]) + float(r["dew"])
+	state["ticket"] = int(state["ticket"]) + int(r["ticket"])
+	var parts: Array = []
+	if int(r["gold"]) > 0:
+		parts.append("靈石 +%d" % int(r["gold"]))
+	if int(r["dew"]) > 0:
+		parts.append("仙露 +%d" % int(r["dew"]))
+	if int(r["ticket"]) > 0:
+		parts.append("天命符 +%d" % int(r["ticket"]))
+	return "、".join(parts)
+
+
+## A run whose fight was cut off (app closed mid-segment) counts as lost, or quitting would be a free retry.
+func _settle_abandoned_horde() -> void:
+	var run: Dictionary = horde_run()
+	if run.is_empty():
+		state["horde"]["run"] = null
+		return
+	if not run.has("pending") or not run.has("hp"):
+		state["horde"]["run"] = null # a web-edition run in the old shape: drop it, the entry was already spent
+		return
+	if bool(run.get("started", false)):
+		var lines: String = _pay_horde(run, true)
+		state["horde"]["run"] = null
+		notice_pushed.emit("上次魔潮戰役中途離開，以失敗結算%s" % ("：" + lines if not lines.is_empty() else ""))
+
+
+func _finish_horde(res: Dictionary) -> void:
+	var hs: Dictionary = state["horde"]
+	var run: Dictionary = horde_run()
+	if run.is_empty():
+		return
+	run["started"] = false
+	for u in battle.allies:
+		run["hp"][str(u["id"])] = maxf(0.01, float(u["hp"]) / maxf(1.0, float(u["max_hp"]))) if bool(u["alive"]) else 0.0
+	var seg: int = int(run["segment"])
+	if battle.won:
+		run["wavesCleared"] = int(run["wavesCleared"]) + Horde.WAVES_PER_SEGMENT
+		hs["bestWaves"] = maxi(int(hs.get("bestWaves", 0)), int(run["wavesCleared"]))
+		run["segment"] = seg + 1
+		run["pending"] = Horde.roll_perks(run)
+		var cur: Dictionary = Horde.reward_for(state, int(run["wavesCleared"]), int(run["stageEq"]), false)
+		res["summary"] = "第 %d 節突破（累計 %d 波）！現在收手可得靈石 %d、仙露 %d%s。選一個印記，再決定收手或深入。" % [
+			seg, int(run["wavesCleared"]), int(cur["gold"]), int(cur["dew"]), ("、天命符 %d" % int(cur["ticket"])) if int(cur["ticket"]) > 0 else ""]
+	else:
+		run["wavesCleared"] = int(run["wavesCleared"]) + clampi(battle.wave - 1, 0, Horde.WAVES_PER_SEGMENT - 1)
+		hs["bestWaves"] = maxi(int(hs.get("bestWaves", 0)), int(run["wavesCleared"]))
+		var lines: String = _pay_horde(run, true)
+		hs["run"] = null
+		res["summary"] = "魔潮止步於第 %d 波。%s" % [int(run["wavesCleared"]) + 1, ("帶回六成戰利品：" + lines) if not lines.is_empty() else "沒能突破第一波，整頓陣容再來"]
+
+
 func abandon_challenge() -> void:
 	if active_challenge.is_empty():
 		return
@@ -860,6 +983,8 @@ func _finish_challenge() -> void:
 			res["summary"] = "世界王結算！累計傷害 %d，仙露 +%d" % [dmg, dew_r]
 		"puzzle":
 			_finish_puzzle(ch, res)
+		"horde":
+			_finish_horde(res)
 		"arena":
 			_track_daily("arena", 1)
 			var ar: Dictionary = state["arena"]
@@ -936,6 +1061,9 @@ func _roll_daily(now: int) -> void:
 		state["worldBoss"]["used"] = 0
 		state["worldBoss"]["best"] = 0
 		state["worldBoss"]["claimed"] = []
+	if int(state["horde"].get("day", -1)) != today:
+		state["horde"]["day"] = today
+		state["horde"]["used"] = 0
 	if int(state["arena"].get("day", -1)) != today:
 		var a_left: int = maxi(0, 3 + int(state["arena"].get("carry", 0)) - int(state["arena"].get("used", 0)))
 		state["arena"]["carry"] = mini(3, a_left)

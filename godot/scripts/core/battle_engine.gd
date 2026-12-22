@@ -52,6 +52,8 @@ var _boss_uid: int = -1
 var _next_uid: int = 1
 var _state_ref: Dictionary = {}
 var _custom_setup: Dictionary = {}
+## Run-wide boons a mode grants (魔潮無盡 perks): ult_start, ult_gain, ult_power, kill_heal, execute, low_hp_dmg, wave_shield
+var run_bonus: Dictionary = {}
 var _report_by_hero: Dictionary = {}
 
 
@@ -83,7 +85,14 @@ func _init(state: Dictionary, p_stage: int, p_rng: DeterministicRng, custom_setu
 	for k in extra.keys():
 		team_fx[k] = float(team_fx.get(k, 0.0)) + float(extra[k])
 
+	run_bonus = custom_setup.get("run_bonus", {})
 	_spawn_allies(state)
+	# A run that carries over between fights: wounds stay, the fallen stay down (their seat is empty)
+	var carry_hp: Dictionary = custom_setup.get("ally_hp", {})
+	for u in allies:
+		if carry_hp.has(str(u["id"])):
+			u["hp"] = maxf(1.0, floor(float(u["max_hp"]) * clampf(float(carry_hp[str(u["id"])]), 0.0, 1.0)))
+	ult_gauge = minf(100.0, float(run_bonus.get("ult_start", 0.0)))
 	_setup_pet(state)
 	_spawn_wave(1)
 
@@ -120,6 +129,8 @@ func _spawn_allies(state: Dictionary) -> void:
 		var st: Dictionary = Formulas.hero_stats(state, hid)
 		var sm: Dictionary = Formulas.seat_mods(formation, i, str(def["role"]))
 		st = Formulas.apply_mods(st, sm)
+		if custom_setup_has_mods():
+			st = Formulas.apply_mods(st, _custom_setup["ally_mods"])
 		if affix.has("fx") and affix["fx"].has("spd"):
 			st["spd"] = float(st["spd"]) * (1.0 + float(affix["fx"]["spd"]))
 
@@ -239,11 +250,22 @@ func _setup_pet(state: Dictionary) -> void:
 	pet_cd = float(pet_def.get("skill", {}).get("cd", 10.0)) * 0.6
 
 
+func custom_setup_has_mods() -> bool:
+	return not (_custom_setup.get("ally_mods", {}) as Dictionary).is_empty()
+
+
+func _ult_add(amount: float) -> void:
+	ult_gauge = minf(100.0, ult_gauge + amount * float(run_bonus.get("ult_gain", 1.0)))
+
+
 func _spawn_wave(wave_num: int) -> void:
 	wave = wave_num
 	enemies.clear()
 	_boss_uid = -1
 
+	if float(run_bonus.get("wave_shield", 0.0)) > 0.0:
+		for u in _living(allies):
+			_add_shield(u, floor(float(u["max_hp"]) * float(run_bonus["wave_shield"])), 8.0)
 	# Wave-start shields (菩提 4pc & shield_bash stance)
 	var sh_mult: float = 1.0 + float(team_fx.get("shieldMult", 0.0))
 	var live_a: Array = _living(allies)
@@ -994,7 +1016,7 @@ func fire_divine_ult(quality: String = "auto") -> bool:
 	ult_gauge = 0.0
 	ult_ready_wait = 0.0
 	var qmap: Dictionary = _gd().divine_data.get("config", {}).get("quality", {"miss": 0.85, "auto": 1.0, "good": 1.2, "perfect": 1.5})
-	var qmult: float = float(qmap.get(quality, 1.0)) * float(_gd().divine_data.get("config", {}).get("power", 1.0))
+	var qmult: float = float(qmap.get(quality, 1.0)) * float(_gd().divine_data.get("config", {}).get("power", 1.0)) * (1.0 + float(run_bonus.get("ult_power", 0.0)))
 
 	var live_allies: Array = _living(allies)
 	if live_allies.is_empty():
@@ -1310,6 +1332,11 @@ func _deal_hit(actor: Dictionary, target: Dictionary, coef: float, is_basic: boo
 	var is_crit: bool = force_crit or (rng.next_float() < crit_rate)
 
 	var dmg: float = float(Formulas.calc_damage(atk_val, coef, float(target["def"]), dmg_pct, adv, is_crit, crit_dmg, def_mod))
+	if not run_bonus.is_empty() and str(actor.get("side", "")) == "ally":
+		if float(target["hp"]) < float(target["max_hp"]) * 0.3:
+			dmg *= 1.0 + float(run_bonus.get("execute", 0.0))
+		if float(actor["hp"]) < float(actor["max_hp"]) * 0.5:
+			dmg *= 1.0 + float(run_bonus.get("low_hp_dmg", 0.0))
 
 	# Tactical multipliers
 	if _is_exposed(target):
@@ -1401,11 +1428,11 @@ func _apply_damage(actor, target: Dictionary, dmg: int, is_crit: bool, is_dot: b
 		if actor != null:
 			_record_report(actor, "damage", float(dmg))
 			if not is_dot:
-				ult_gauge = minf(100.0, ult_gauge + 1.6 * ult_scale * (1.5 if is_crit else 1.0))
+				_ult_add(1.6 * ult_scale * (1.5 if is_crit else 1.0))
 	else:
 		_record_report(target, "taken", float(dmg))
 		var lost_pct: float = (hp_loss / maxf(1.0, float(target["max_hp"]))) * 100.0
-		ult_gauge = minf(100.0, ult_gauge + lost_pct * 0.5)
+		_ult_add(lost_pct * 0.5)
 
 	var feel_tier: String = "small"
 	var pct_max: float = float(dmg) / maxf(1.0, float(target["max_hp"]))
@@ -1462,7 +1489,10 @@ func _apply_damage(actor, target: Dictionary, dmg: int, is_crit: bool, is_dot: b
 		if str(target["side"]) == "enemy":
 			if not bool(target.get("summoned", false)):
 				pending_kills.append({"uid": int(target["uid"]), "id": str(target["id"]), "boss": str(target.get("arch", "")) == "boss"})
-			ult_gauge = minf(100.0, ult_gauge + 5.0)
+			_ult_add(5.0)
+			if float(run_bonus.get("kill_heal", 0.0)) > 0.0:
+				for a in _living(allies):
+					_heal_unit(null, a, floor(float(a["max_hp"]) * float(run_bonus["kill_heal"])))
 			if actor != null:
 				_record_report(actor, "kills", 1.0)
 				if str(actor.get("stance_fx", "")) == "kill_frenzy" and bool(actor["alive"]):

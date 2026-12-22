@@ -136,6 +136,8 @@ func _on_stage_started(b: BattleEngine) -> void:
 		title = str(ch.get("label", "挑戰"))
 	if str(ch.get("mode", "")) == "puzzle":
 		goal = str(ch.get("goal", goal))
+	elif str(ch.get("mode", "")) == "horde":
+		goal = "撐過 3 波；受的傷和倒下的神明會帶到下一節"
 	elif b.is_world_boss:
 		goal = "%d 秒內盡量打出最高傷害" % int(b.time_limit)
 	elif b.is_boss:
@@ -1394,6 +1396,7 @@ func _build_modes_tab() -> void:
 	b_tower.disabled = busy
 	s_tower.add_child(b_tower)
 
+	_build_horde_section(busy)
 	_build_puzzle_section(busy)
 
 	var s_dung := _add_section("四大資源副本（各 80 層）")
@@ -1425,6 +1428,64 @@ func _build_modes_tab() -> void:
 	)
 	b_ar.disabled = busy
 	s_ar.add_child(b_ar)
+
+
+## 魔潮無盡: start a run, pick a perk after each segment, then push deeper or cash out.
+func _build_horde_section(busy: bool) -> void:
+	var gs: Node = _al("GameSession")
+	var gd: Node = _al("GameData")
+	var hs: Dictionary = gs.state["horde"]
+	var left: int = maxi(0, Horde.DAILY - int(hs.get("used", 0)))
+	var sec := _add_section("魔潮無盡（最佳 %d 波｜今日剩 %d 次）" % [int(hs.get("bestWaves", 0)), left])
+	if int(gs.state["maxCleared"]) < Horde.UNLOCK:
+		_add_note(sec, "通關第 %d 關後開放。" % Horde.UNLOCK)
+		return
+	var run: Dictionary = gs.horde_run()
+	if run.is_empty():
+		_add_note(sec, "用目前隊伍連戰，每節 3 波、越深越強。每過一節選一個印記，再決定見好就收（全拿）或繼續深入（輸了只帶回六成）。受傷和陣亡會一路帶著走。")
+		var b_start := _make_btn("開啟魔潮（用掉今日 1 次）", func():
+			show_toast(str(gs.start_horde()["msg"]))
+		)
+		b_start.disabled = busy or left <= 0
+		sec.add_child(b_start)
+		return
+
+	var hp_parts: Array = []
+	for h in run["team"]:
+		if h == null:
+			continue
+		var v: float = float(run["hp"].get(str(h), 0.0))
+		hp_parts.append("%s %s" % [str(gd.hero_by_id.get(str(h), {}).get("name", h)), "倒下" if v <= 0.0 else "%d%%" % int(round(v * 100.0))])
+	_add_note(sec, "已突破 %d 波｜下一節：第 %d 節\n隊伍：%s" % [int(run["wavesCleared"]), int(run["segment"]), "、".join(hp_parts)])
+	if not (run["perks"] as Array).is_empty():
+		_add_note(sec, "印記：" + "、".join((run["perks"] as Array).map(func(p): return str(Horde.perk(str(p)).get("name", p)))))
+	if busy:
+		return
+	var pending: Array = run["pending"]
+	if not pending.is_empty():
+		var t := Label.new()
+		t.text = "選一個戰術印記（本次戰役一直有效）"
+		t.add_theme_color_override("font_color", COL_TEXT)
+		sec.add_child(t)
+		for pid in pending:
+			var p: Dictionary = Horde.perk(str(pid))
+			var tag: String = {"common": "普通", "rare": "稀有", "epic": "史詩"}.get(str(p.get("rarity", "")), "")
+			var b_p := _make_btn("%s〔%s〕\n%s" % [str(p["name"]), tag, str(p["desc"])], func():
+				show_toast(str(gs.pick_horde_perk(str(pid))["msg"]))
+			)
+			b_p.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			sec.add_child(b_p)
+		return
+	var cur: Dictionary = Horde.reward_for(gs.state, int(run["wavesCleared"]), int(run["stageEq"]), false)
+	var b_go := _make_btn("深入第 %d 節" % int(run["segment"]), func():
+		show_toast(str(gs.start_horde_segment()["msg"]))
+	)
+	_mark_primary(b_go)
+	sec.add_child(b_go)
+	var b_out := _make_btn("見好就收：靈石 %s、仙露 %d%s" % [_fmt_num(float(cur["gold"])), int(cur["dew"]), ("、天命符 %d" % int(cur["ticket"])) if int(cur["ticket"]) > 0 else ""], func():
+		show_toast(str(gs.cash_out_horde()["msg"]))
+	)
+	sec.add_child(b_out)
 
 
 ## 神算殘局: a list of puzzles; the open one shows its plan board (gods, stances, formation, focus).
