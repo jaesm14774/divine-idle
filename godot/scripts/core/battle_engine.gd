@@ -315,6 +315,8 @@ func _spawn_wave(wave_num: int) -> void:
 		var strength: float = float(_custom_setup.get("strength", 1.0))
 		var early: float = 1.0 if (is_boss and _gd().is_boss_stage(stage)) else Formulas.early_hp(stage)
 		var tough: float = Formulas.campaign_tough(stage) * _gd().endless_tough_of(stage) * strength
+		if _custom_setup.is_empty(): # campaign only: modes pick their own strength
+			tough *= _gd().stage_tune_of(stage)
 		var camp_hp: float = float(_gd().balance.get("campaignHp", 1.4)) * tough * early
 		var camp_atk: float = Formulas.campaign_atk(stage) * tough * early
 

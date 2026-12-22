@@ -163,6 +163,12 @@ func boss_of(stage: int) -> String:
 	return str(ch.get("boss", ""))
 
 
+## Per-stage pacing tune from encounters.json (tests/stage_calibrate.gd measures it): evens out stages whose
+## hand-built waves made them far harder or easier than their neighbours. Campaign stages only.
+func stage_tune_of(stage: int) -> float:
+	return float((encounters_data.get("tune", {}) as Dictionary).get(str(stage), 1.0))
+
+
 func endless_tough_of(stage: int) -> float:
 	if not is_endless(stage):
 		return 1.0

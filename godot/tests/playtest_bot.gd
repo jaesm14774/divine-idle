@@ -9,6 +9,8 @@ const TMP_SAVE: String = "user://saves/playtest_bot.json"
 var _problems: Array[String] = []
 var _stats: Dictionary = {}
 var _hours: float = 2.0
+var _pacing_only: bool = false
+var _autopilot_rebirth: bool = false
 var _seed: int = 7
 var _gd: Node
 var _gs: Node
@@ -99,6 +101,10 @@ func _run() -> void:
 			_hours = float(a.substr(8))
 		elif a.begins_with("--seed="):
 			_seed = int(a.substr(7))
+		elif a == "--pacing":
+			_pacing_only = true
+		elif a == "--rebirth":
+			_autopilot_rebirth = true
 	_gd = root.get_node("GameData")
 	_gs = root.get_node("GameSession")
 	_sm = root.get_node("SaveManager")
@@ -108,6 +114,11 @@ func _run() -> void:
 	_gs.boot_session(TMP_SAVE)
 	print("=== Divine Idle playtest bot (hours=%.1f seed=%d) ===" % [_hours, _seed])
 
+	if _pacing_only: # quick balance loop: only the stage-per-hour autopilot
+		_scenario_autopilot()
+		print("=== Playtest: %d problem(s) ===" % _problems.size())
+		quit(1 if not _problems.is_empty() else 0)
+		return
 	_scenario_every_hero()
 	_scenario_every_skill()
 	_scenario_stances()
@@ -422,6 +433,7 @@ func _scenario_autopilot() -> void:
 	var hours: int = 8
 	var per_turn: int = 3000
 	var line: Array = []
+	var first_hour: Array = [] # every 10 minutes
 	for turn in range(hours * 12):
 		var before: Dictionary = _gs.state.duplicate(true)
 		_autopilot_turn()
@@ -437,13 +449,43 @@ func _scenario_autopilot() -> void:
 			_problem("autopilot turn %d: honest save flagged: %s" % [turn, str(sc["reasons"])])
 		if (turn + 1) % 12 == 0:
 			line.append(int(_gs.state["cleared"]))
+			if _pacing_only:
+				var st: Dictionary = _gs.state
+				var tm: Array = []
+				for h in st["team"]:
+					if h != null:
+						var hh: Dictionary = st["heroes"][h]
+						tm.append("%s %s Lv%d/%d★%d" % [str(h), str(_gd.hero_by_id[h]["rarity"]), int(hh["level"]), Formulas.rank_level_cap(int(hh["rank"])), int(hh["star"])])
+				print("  h%d cleared %d gold %d dew %d ticket %d owned %d | %s" % [(turn + 1) / 12, int(st["cleared"]), int(st["gold"]), int(st.get("dew", 0)), int(st["ticket"]), (st["heroes"] as Dictionary).size(), ", ".join(tm)])
+		if turn < 12 and (turn + 1) % 2 == 0:
+			first_hour.append(int(_gs.state["cleared"]))
 	print("  autopilot cleared by hour: " + str(line))
+	print("  first hour, every 10 min: " + str(first_hour) + "  rebirths: %d, best %d" % [_rebirths, int(_gs.state["prestige"].get("best", 0))])
 	_stats["autopilot_cleared_h2"] = line[1]
 	_stats["autopilot_cleared_h8"] = line[7]
 
 
+var _stuck_turns: int = 0
+var _last_cleared: int = 0
+var _rebirths: int = 0
+
+
 func _autopilot_turn() -> void:
 	var st: Dictionary = _gs.state
+	# A reasonable player also spends 靈石坊's daily stock and is reborn after an hour and a half on one wall.
+	for it in _gs.shop_items():
+		while _gs.shop_bought(str(it["id"])) < int(it.get("limit", 1)) and bool(_gs.buy_shop_item(str(it["id"]))["ok"]):
+			pass
+	if int(st["cleared"]) > _last_cleared:
+		_last_cleared = int(st["cleared"])
+		_stuck_turns = 0
+	else:
+		_stuck_turns += 1
+	if _autopilot_rebirth and _stuck_turns >= 18 and _gs.pending_dao() > 0:
+		_gs.perform_rebirth()
+		_rebirths += 1
+		_last_cleared = 0
+		_stuck_turns = 0
 	while int(st["ticket"]) >= 1:
 		var r: Dictionary = _gs.summon(10 if int(st["ticket"]) >= 10 else 1)
 		if not bool(r.get("ok", false)):
