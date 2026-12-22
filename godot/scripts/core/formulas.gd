@@ -44,7 +44,7 @@ static func early_crowd(stage: int) -> int:
 
 
 static func level_cost(lv: int) -> int:
-	return int(floor(40.0 * pow(1.065, float(lv - 1))))
+	return int(floor(40.0 * pow(float(_b().get("levelCostGrowth", 1.065)), float(lv - 1))))
 
 
 static func rank_cost_dew(rank: int) -> int:

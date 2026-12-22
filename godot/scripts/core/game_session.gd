@@ -156,6 +156,13 @@ func step_once() -> void:
 		battle.input("auto_ult", auto_ult)
 	battle.step(STEP_S)
 	state["playMs"] = int(state.get("playMs", 0)) + int(STEP_S * 1000.0)
+	# 天命符 trickle while playing, at the offline rate: being at the screen must never earn fewer summons than
+	# being away, and a player parked at a wall keeps getting new gods to try (playtest: 0 tickets for 6 hours).
+	var tf: float = float(state.get("ticketFrac", 0.0)) + float(GameData.balance.get("offlineTicketPerHour", 0.5)) * STEP_S / 3600.0
+	if tf >= 1.0:
+		state["ticket"] = int(state["ticket"]) + 1
+		tf -= 1.0
+	state["ticketFrac"] = tf
 
 	# Collect kill rewards during campaign
 	if active_challenge.is_empty() and not battle.pending_kills.is_empty():
