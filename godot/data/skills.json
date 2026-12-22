@@ -38,8 +38,13 @@
     "hero": "h_chiyan",
     "kind": "passive",
     "name": "赤燄護體",
-    "desc": "全隊防禦 +8%；自身反彈 15% 所受傷害。",
+    "desc": "全隊防禦 +8%、反彈 +8%；自身反彈 15% 所受傷害。",
     "mods": [
+      {
+        "stat": "reflect",
+        "value": 0.08,
+        "scope": "team"
+      },
       {
         "stat": "def_pct",
         "value": 0.08,
@@ -2410,7 +2415,7 @@
     "kind": "active",
     "name": "妙爾尼爾迴旋轟",
     "cd": 9,
-    "desc": "雷鎚 2 段橫掃敵方前排並碎盾，眩暈一名 1.8 秒；自身嘲諷 4 秒並加盾。",
+    "desc": "雷鎚 2 段橫掃敵方前排並碎盾，眩暈一名 1.8 秒；自身嘲諷 4 秒，雷光護住全隊（全隊加盾）。",
     "effects": [
       {
         "type": "damage",
@@ -2431,8 +2436,8 @@
       },
       {
         "type": "shield",
-        "target": "self",
-        "coef": 0.28,
+        "target": "ally_all",
+        "coef": 0.18,
         "dur": 6
       }
     ],
@@ -2471,8 +2476,13 @@
     "hero": "h_thor",
     "kind": "passive",
     "name": "雷霆戰血",
-    "desc": "自身生命 +18%、防禦 +15%、反彈 15% 傷害。",
+    "desc": "自身生命 +18%、防禦 +15%、反彈 15% 傷害；雷神之怒，全隊攻擊 +6%。",
     "mods": [
+      {
+        "stat": "atk_pct",
+        "value": 0.06,
+        "scope": "team"
+      },
       {
         "stat": "hp_pct",
         "value": 0.18,
@@ -2560,11 +2570,11 @@
     "hero": "h_niumowang",
     "kind": "passive",
     "name": "金剛牛皮",
-    "desc": "全隊生命 +10%；自身防禦 +22%。",
+    "desc": "全隊生命 +15%；自身防禦 +22%。",
     "mods": [
       {
         "stat": "hp_pct",
-        "value": 0.1,
+        "value": 0.15,
         "scope": "team"
       },
       {
