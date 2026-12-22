@@ -14,6 +14,7 @@ var _level: int = 1
 var _team: PackedStringArray = []
 var _save_tag: String = "capture"
 var _coach: bool = false
+var _ui_scale: float = 1.0
 var _ult_at: int = -1
 var _press: Dictionary = {} # frame -> action (a key name, "enemy" or "btn/<part of a button label>")
 var _shots_at: Array = []
@@ -50,6 +51,8 @@ func _initialize() -> void:
 				_shots_at.append(int(p))
 		elif a == "--coach":
 			_coach = true
+		elif a.begins_with("--ui-scale="): # interface size as on a phone: 1.0 / 1.15 / 1.3
+			_ui_scale = float(a.substr(11))
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	var gs: Node = root.get_node("GameSession")
 	gs.save_path = "user://saves/playtest_%s.json" % _save_tag
@@ -90,6 +93,7 @@ func _process(_delta: float) -> bool:
 	var hud: Node = _main.get_node("CanvasLayer/HudController")
 	if _frame == 2:
 		hud.set_coach_enabled(_coach)
+		hud.apply_ui_scale(_ui_scale, false)
 	if _frame == 3:
 		hud._active_tab = _tab
 		hud._rebuild_panel()

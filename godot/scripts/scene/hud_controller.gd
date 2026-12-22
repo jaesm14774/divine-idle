@@ -86,6 +86,7 @@ func _al(node_name: String) -> Node:
 
 
 func _ready() -> void:
+	apply_ui_scale(saved_ui_scale(), false)
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_layout()
@@ -856,6 +857,25 @@ func show_toast(msg: String) -> void:
 func _spawn_floating_text(screen_pos: Vector2, text: String, color: Color, scale_mult: float) -> void:
 	if _float_layer == null or _float_texts.size() > 70:
 		return
+	# Hits on the same target a moment apart add up into one number instead of a pile (playtest: multi-hit
+	# skills printed five overlapping numbers). Plain damage numbers only; labels like 護盾 or 眩暈 still stack.
+	var digits: String = text.replace("!", "").replace("！", "").strip_edges()
+	if digits.is_valid_int():
+		var probe: Vector2 = screen_pos - _float_layer.global_position
+		for ft in _float_texts:
+			var o: Label = ft["label"]
+			if not is_instance_valid(o) or float(ft["life"]) > 0.45 or ft.get("sum") == null:
+				continue
+			if ft["color"] != color:
+				continue
+			var oc: Vector2 = o.position + o.size * 0.5
+			if absf(oc.x - probe.x) < 70.0 and absf(oc.y - probe.y) < 90.0:
+				ft["sum"] = int(ft["sum"]) + int(digits)
+				o.text = str(int(ft["sum"])) + ("!" if text.ends_with("!") or o.text.ends_with("!") else "")
+				o.reset_size()
+				o.pivot_offset = o.size * 0.5
+				ft["life"] = minf(float(ft["life"]), 0.06) # restarts the pop-in, so the growing total reads as one hit
+				return
 	var l := Label.new()
 	l.text = text
 	var fs: int = int(round(23.0 * scale_mult))
@@ -879,7 +899,7 @@ func _spawn_floating_text(screen_pos: Vector2, text: String, color: Color, scale
 		pos.x = clampf(pos.x, 6.0, bounds.x - l.size.x - 6.0)
 		pos.y = clampf(pos.y, 30.0, bounds.y - 200.0)
 	l.position = pos
-	_float_texts.append({"label": l, "vel_y": -46.0, "life": 0.0, "max_life": (0.85 + 0.15 * minf(2.0, scale_mult)) / clampf(float(_al("GameSession").game_speed), 1.0, 2.2), "stage": _stage_serial})
+	_float_texts.append({"label": l, "vel_y": -46.0, "life": 0.0, "color": color, "sum": int(digits) if digits.is_valid_int() else null, "max_life": (0.85 + 0.15 * minf(2.0, scale_mult)) / clampf(float(_al("GameSession").game_speed), 1.0, 2.2), "stage": _stage_serial})
 
 
 func _process(delta: float) -> void:
@@ -1832,8 +1852,41 @@ func _build_shop_section() -> void:
 		sec.add_child(b)
 
 
+const UI_SCALE_CFG: String = "user://display.cfg"
+const UI_SCALES: Array = [["標準", 1.0], ["大", 1.15], ["特大", 1.3]]
+
+
+## Interface size. Phones default to 大: at the desktop size a 6-inch screen shows 14 px text barely 1.5 mm
+## tall (playtest). Kept per device, not in the save.
+static func saved_ui_scale() -> float:
+	var cf := ConfigFile.new()
+	if cf.load(UI_SCALE_CFG) == OK:
+		return clampf(float(cf.get_value("display", "ui_scale", 1.0)), 1.0, 1.3)
+	return 1.15 if OS.has_feature("mobile") else 1.0
+
+
+func apply_ui_scale(f: float, remember: bool = true) -> void:
+	get_window().content_scale_factor = clampf(f, 1.0, 1.3)
+	# Only the player's real game remembers it (test runs use throw-away saves and must not change the device)
+	if remember and _al("GameSession").save_path == _al("SaveManager").SAVE_PATH:
+		var cf := ConfigFile.new()
+		cf.load(UI_SCALE_CFG)
+		cf.set_value("display", "ui_scale", f)
+		cf.save(UI_SCALE_CFG)
+
+
 func _build_archive_tab() -> void:
 	var st: Dictionary = _al("GameSession").state
+	var s_ui := _add_section("介面大小（手機建議「大」）")
+	var ui_row := HFlowContainer.new()
+	ui_row.add_theme_constant_override("h_separation", 4)
+	s_ui.add_child(ui_row)
+	var cur_ui: float = get_window().content_scale_factor
+	for pair in UI_SCALES:
+		var f: float = float(pair[1])
+		ui_row.add_child(_make_btn(("✓ " if absf(cur_ui - f) < 0.01 else "") + str(pair[0]), func():
+			apply_ui_scale(f)
+			_panel_dirty = true))
 	var gain: int = _al("GameSession").pending_dao()
 	var s_reb := _add_section("輪迴重修與天命樹（道果：%d｜累計輪迴 %d 次）" % [int(st["dao"]), int(st["prestige"].get("count", 0))])
 	s_reb.add_child(_make_btn("輪迴重修（可得道果 +%d）" % gain, func():
