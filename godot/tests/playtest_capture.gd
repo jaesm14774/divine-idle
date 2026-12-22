@@ -65,9 +65,10 @@ func _setup_scenario() -> void:
 	var st: Dictionary = gs.state
 	if not _team.is_empty():
 		var team: Array = []
-		for hid in _team:
+		for hid in _team: # gods past the fifth are owned but sit on the bench
 			st["heroes"][hid] = {"level": _level, "star": 1, "rank": mini(9, _level / 10), "shards": 0, "stance": 0, "investedGold": 0, "investedDew": 0}
-			team.append(hid)
+			if team.size() < 5:
+				team.append(hid)
 		while team.size() < 5:
 			team.append(null)
 		st["team"] = team

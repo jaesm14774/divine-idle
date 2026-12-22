@@ -768,6 +768,38 @@ func on_enemy_focused() -> void:
 	_coach_did("focus")
 
 
+var _suggest_dialog: ConfirmationDialog = null
+
+
+## Runs the team advisor and asks before swapping the team (the player may have a reason for theirs).
+func _suggest_team() -> void:
+	if is_instance_valid(_suggest_dialog) or _help_dialog.visible or _save_dialog.visible:
+		return
+	var gs: Node = _al("GameSession")
+	var r: Dictionary = gs.suggest_team()
+	var gd: Node = _al("GameData")
+	var cur: Array = (gs.state.get("team", []) as Array).filter(func(h): return h != null)
+	var same: bool = (r["team"] as Array).size() == cur.size() and (r["team"] as Array).all(func(h): return cur.has(h))
+	if same:
+		show_toast("目前的陣容就是最好的選擇（第 %d 關試打勝率 %d%%）。差距在養成，不在陣容。" % [int(r["stage"]), int(round(float(r["current_wr"]) * 100.0))])
+		return
+	var names: Array = (r["team"] as Array).map(func(h): return str(gd.hero_by_id.get(h, {}).get("name", h)))
+	var d := ConfirmationDialog.new()
+	d.exclusive = false # other panels (help, saves) may open on top
+	_suggest_dialog = d
+	d.title = "推薦陣容"
+	d.dialog_text = "第 %d 關試打結果（各打 %d 場）：\n目前陣容勝率 %d%%\n推薦陣容勝率 %d%%\n\n%s\n\n要換上嗎？隨時可在仙班換回。" % [
+		int(r["stage"]), TeamAdvisor.SEEDS, int(round(float(r["current_wr"]) * 100.0)), int(round(float(r["wr"]) * 100.0)), "、".join(names)]
+	d.ok_button_text = "換上"
+	d.cancel_button_text = "先不要"
+	d.confirmed.connect(func():
+		show_toast(str(gs.apply_team(r["team"])["msg"]))
+		d.queue_free())
+	d.canceled.connect(func(): d.queue_free())
+	add_child(d)
+	d.popup_centered()
+
+
 func show_toast(msg: String) -> void:
 	if _toast_lbl == null:
 		return
@@ -807,7 +839,7 @@ func _spawn_floating_text(screen_pos: Vector2, text: String, color: Color, scale
 
 func _process(delta: float) -> void:
 	_time += delta
-	if _help_dialog.visible or _save_dialog.visible: # nobody should lose a fight while reading
+	if _help_dialog.visible or _save_dialog.visible or (is_instance_valid(_suggest_dialog) and _suggest_dialog.visible): # nobody should lose a fight while reading
 		_al("GameSession").hold(0.1)
 	# Floating combat numbers
 	var kept: Array = []
@@ -1093,6 +1125,10 @@ func _build_battle_tab() -> void:
 	row1.add_child(_make_btn("快速巡遊", func():
 		var r: Dictionary = _al("GameSession").quick_patrol()
 		show_toast(str(r["msg"]))
+	))
+	row1.add_child(_make_btn("推薦陣容", func():
+		show_toast("推演中：用你擁有的神明試打下一關…")
+		_suggest_team.call_deferred()
 	))
 	if _al("GameSession").active_challenge.is_empty() and int(st.get("stage", 1)) <= int(st.get("cleared", 0)):
 		var nxt_stg: int = int(st.get("cleared", 0)) + 1
