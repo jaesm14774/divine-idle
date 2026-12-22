@@ -389,11 +389,28 @@ func set_hero_stance(hero_id: String, stance_idx: int) -> Dictionary:
 	return {"ok": true, "msg": "心法流派已切換"}
 
 
+func temper_hero(hero_id: String) -> Dictionary:
+	var h: Dictionary = state["heroes"].get(hero_id, {})
+	if h.is_empty():
+		return {"ok": false, "msg": "尚未獲得此神明"}
+	var n: int = int(h.get("temper", 0))
+	if n >= 200:
+		return {"ok": false, "msg": "淬體已達上限"}
+	var cost: int = Formulas.temper_cost(n)
+	if float(state["dew"]) < float(cost):
+		return {"ok": false, "msg": "仙露不足（需 %d）" % cost}
+	state["dew"] = float(state["dew"]) - float(cost)
+	h["temper"] = n + 1
+	h["investedDew"] = int(h.get("investedDew", 0)) + cost
+	state_changed.emit()
+	return {"ok": true, "msg": "淬體 %d 重，攻防血 +%d%%" % [n + 1, int(round(Formulas.temper_pct(n + 1) * 100.0))]}
+
+
 func reset_hero(hero_id: String) -> Dictionary:
 	var h: Dictionary = state["heroes"].get(hero_id, {})
 	if h.is_empty():
 		return {"ok": false, "msg": "尚未獲得此神明"}
-	if int(h["level"]) <= 1 and int(h["rank"]) <= 0:
+	if int(h["level"]) <= 1 and int(h["rank"]) <= 0 and int(h.get("temper", 0)) <= 0:
 		return {"ok": false, "msg": "神明已是初始狀態"}
 	var rg: int = int(h.get("investedGold", 0))
 	var rd: int = int(h.get("investedDew", 0))
@@ -401,6 +418,7 @@ func reset_hero(hero_id: String) -> Dictionary:
 	state["dew"] = float(state["dew"]) + float(rd)
 	h["level"] = 1
 	h["rank"] = 0
+	h["temper"] = 0
 	h["investedGold"] = 0
 	h["investedDew"] = 0
 	if active_challenge.is_empty():
@@ -505,6 +523,22 @@ func bulk_upgrade_team() -> Dictionary:
 			if bool(level_up_hero(hid, 1)["ok"]):
 				actions += 1
 				progress = true
+	# 淬體 with the 仙露 left after the next 突破 the team will need (ranks come first: they lift the level cap)
+	var fielded_t: Array = state["team"].filter(func(x): return x != null)
+	var reserve: float = 0.0
+	for hid in fielded_t:
+		var hr: Dictionary = state["heroes"][hid]
+		if int(hr["rank"]) < 9 and int(hr["level"]) >= Formulas.rank_level_cap(int(hr["rank"])) - 10:
+			reserve = maxf(reserve, float(Formulas.rank_cost_dew(int(hr["rank"]))))
+	var tempered: bool = true
+	while tempered and not fielded_t.is_empty():
+		tempered = false
+		fielded_t.sort_custom(func(a, b): return int(state["heroes"][a].get("temper", 0)) < int(state["heroes"][b].get("temper", 0)))
+		var low: String = str(fielded_t[0])
+		if float(state["dew"]) - float(Formulas.temper_cost(int(state["heroes"][low].get("temper", 0)))) >= reserve:
+			if bool(temper_hero(low)["ok"]):
+				actions += 1
+				tempered = true
 	# Star up any owned hero with enough shards
 	for hid in state["heroes"].keys():
 		while bool(star_up_hero(hid)["ok"]):
@@ -681,6 +715,7 @@ func perform_rebirth() -> Dictionary:
 		var h: Dictionary = state["heroes"][hid]
 		h["level"] = 1
 		h["rank"] = 0
+		h["temper"] = 0
 		h["investedGold"] = 0
 		h["investedDew"] = 0
 	active_challenge.clear()
