@@ -1760,16 +1760,38 @@ func _build_archive_tab() -> void:
 		_open_dialog(_save_dialog)
 	))
 
+	# Cloud save (only when an API address is configured; offline-first otherwise)
+	var cloud: Node = _al("Cloud")
+	if cloud.enabled():
+		var s_cl := _add_section("雲端存檔")
+		_add_note(s_cl, cloud.status_text() + "。上傳會用目前進度建立新版本；另一台裝置先存過時不會覆蓋，會請你選。")
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		s_cl.add_child(row)
+		var b_up := _make_btn("上傳到雲端", func():
+			var r: Dictionary = await cloud.push_save()
+			show_toast("已上傳（第 %d 版）" % int(r["revision"]) if bool(r.get("ok", false)) else str(r.get("msg", "上傳失敗")))
+			_panel_dirty = true
+		)
+		var b_down := _make_btn("用雲端存檔覆蓋本機", func():
+			var p: Dictionary = await cloud.pull_save()
+			show_toast(str(cloud.apply_cloud_save(p)["msg"]) if bool(p.get("ok", false)) else str(p.get("msg", "讀取失敗")))
+			_panel_dirty = true
+		)
+		for b in [b_up, b_down]:
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(b)
+
 	# Native Engine Diagnostics & Asset Pack Status
 	var s_eng := _add_section("原生引擎架構狀態（Godot 4）")
 	var pack_sum: Dictionary = _al("AssetPackManager").get_summary()
 	var info := Label.new()
-	info.text = "資產分發模式：%s\n本地資源包：%d 包 / %d 檔 / %.2f MB\n網路傳輸層：%s\n本地存檔路徑：%s" % [
+	info.text = "資產分發模式：%s\n本地資源包：%d 包 / %d 檔 / %.2f MB\n%s\n本地存檔路徑：%s" % [
 		str(pack_sum["deliveryModel"]),
 		int(pack_sum["packCount"]),
 		int(pack_sum["totalFiles"]),
 		float(pack_sum["totalBytes"]) / (1024.0 * 1024.0),
-		_al("NetworkTransport").mode_label(),
+		_al("Cloud").status_text(),
 		ProjectSettings.globalize_path(_al("SaveManager").SAVE_PATH),
 	]
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

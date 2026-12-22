@@ -170,6 +170,19 @@ test("cloud save checks: an edited save closes ranked play", async () => {
   assert.equal((await call("POST", "/v1/match", { token: t, body: { mode: "tower" } })).status, 403);
 });
 
+test("game client: account, save conflict, ranked tower through the real Cloud client", async () => {
+  const r = spawnSync(GODOT, ["--headless", "--path", godotDir, "--script", "res://tests/cloud_e2e.gd", "--", `--api=${API}`], { encoding: "utf8", timeout: 120000, maxBuffer: 1 << 26 });
+  const line = (r.stdout ?? "").split("\n").find((l) => l.startsWith("E2E_JSON "));
+  assert.ok(line, `client run failed: ${r.stdout}\n${r.stderr}`);
+  const out = JSON.parse(line.slice("E2E_JSON ".length));
+  assert.deepEqual(out.problems, []);
+  assert.equal(out.submit, 202);
+  runVerifier();
+  const m = (await call("GET", `/v1/match/${out.match_id}`, { token: out.token })).body;
+  assert.equal(m.status, "verified", JSON.stringify(m));
+  assert.equal((await call("GET", "/v1/save", { token: out.token })).body.check, "ok");
+});
+
 test("verifier endpoints need the verifier key", async () => {
   assert.equal((await call("GET", "/internal/jobs")).status, 401);
   assert.equal((await call("GET", "/internal/jobs", { token: "wrong" })).status, 401);

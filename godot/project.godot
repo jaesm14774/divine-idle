@@ -25,6 +25,7 @@ NetworkTransport="*res://scripts/platform/network_transport.gd"
 PerfMonitor="*res://scripts/platform/perf_monitor.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
 GameSession="*res://scripts/core/game_session.gd"
+Cloud="*res://scripts/platform/cloud_client.gd"
 
 [display]
 
