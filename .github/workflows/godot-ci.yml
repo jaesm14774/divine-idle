@@ -69,3 +69,32 @@ jobs:
         run: |
           npm ci
           npm test
+
+  arm-replay:
+    # Phones are ARM, the verifier is x86: every replay must reproduce bit for bit on ARM64 too.
+    # Pinned: qemu-user-static and the arm64 cross libraries are packaged for 24.04.
+    runs-on: ubuntu-24.04
+    env:
+      GODOT_VERSION: "4.8-stable"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ARM user emulation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libc6-arm64-cross libstdc++6-arm64-cross
+          sudo apt-get install -y -qq qemu-user-static || sudo apt-get install -y -qq qemu-user
+
+      - name: Install Godot 4 (x86_64 and arm64)
+        run: |
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o godot.zip
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.arm64.zip" -o godot_arm.zip
+          unzip -q godot.zip -d /tmp/godot
+          unzip -q godot_arm.zip -d /tmp/godot
+          chmod +x /tmp/godot/*
+          echo "GODOT_BIN=/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+          echo "GODOT_ARM_BIN=/tmp/godot/Godot_v${GODOT_VERSION}_linux.arm64" >> "$GITHUB_ENV"
+          "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path godot --import > /dev/null 2>&1 || true
+
+      - name: Re-run x86 replays on ARM64
+        run: ./scripts/arm-replay-check.sh

@@ -3,7 +3,9 @@ extends SceneTree
 ## Plays many battles with random player inputs (casts, divine ult timing, focus, targets, auto toggles),
 ## sends each record through a JSON round trip (what a server receives), re-runs it, and compares outcomes.
 ## Also checks that tampered records (stronger heroes, edited result) are caught.
-## Run: godot --headless --path godot --script res://tests/replay_check.gd [-- --battles=120]
+## Run: godot --headless --path godot --script res://tests/replay_check.gd [-- --battles=120] [--dump=jobs.json]
+## --dump also adds the 8 puzzle solutions and a weekly trial, then writes all records as verifier jobs, so the
+## same battles can be re-run with server/verify.gd --in=jobs.json on another CPU (e.g. ARM, see docs/SERVER.md).
 
 const Verifier = preload("res://server/verify.gd")
 const HEROES: Array = ["h_yunjie", "h_puti", "h_yecha", "h_wukong", "h_zeus", "h_guanyin", "h_odin", "h_nezha", "h_daji", "h_thor", "h_anubis", "h_mazu"]
@@ -12,6 +14,7 @@ var _problems: Array = []
 var _checked: int = 0
 var _inputs_total: int = 0
 var _ms_replay: int = 0
+var _dump: Array = [] # with --dump=<file>: every honest record as a verifier job, to re-run on another CPU
 
 
 func _initialize() -> void:
@@ -20,9 +23,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var n: int = 120
+	var dump_path: String = ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--battles="):
 			n = int(a.substr(10))
+		elif a.begins_with("--dump="):
+			dump_path = a.substr(7)
 	var gd: Node = root.get_node("GameData")
 	gd.ensure_loaded()
 	var sm: Node = root.get_node("SaveManager")
@@ -41,6 +47,20 @@ func _run() -> void:
 		_play(b, pick)
 		_verify(b, k)
 	_check_ranked(sm, gd, pick)
+	if not dump_path.is_empty():
+		var base: Dictionary = sm.create_default_state(1, 1_800_000_000_000)
+		for pz in Puzzles.LIST:
+			_dump.append({"id": str(pz["id"]), "record": JSON.parse_string(JSON.stringify(Puzzles.play(base, pz, pz["solution"]).replay_record()))})
+		var wst: Dictionary = _state(sm, pick, 7)
+		wst["maxCleared"] = 80
+		var wb: Dictionary = Weekly.battle_for(wst, gd)
+		var w := BattleEngine.new(wst, int(wb["stage"]), DeterministicRng.new(777), wb["setup"])
+		_play(w, pick)
+		_dump.append({"id": "weekly", "record": JSON.parse_string(JSON.stringify(w.replay_record()))})
+		var f := FileAccess.open(dump_path, FileAccess.WRITE)
+		f.store_string(JSON.stringify(_dump))
+		f.close()
+		print("replay_check: wrote %d records to %s" % [_dump.size(), dump_path])
 	print("=== Replay check: %d battles, %d recorded inputs, replay avg %.1f ms, %d problem(s) ===" % [_checked, _inputs_total, float(_ms_replay) / maxf(1.0, float(_checked)), _problems.size()])
 	for p in _problems.slice(0, 10):
 		print("PROBLEM: " + str(p))
@@ -89,6 +109,7 @@ func _verify(b: BattleEngine, k: int) -> void:
 	_inputs_total += (rec["inputs"] as Array).size()
 	# Exactly what a server gets: JSON text (ints become floats, keys become strings).
 	var wire: Dictionary = JSON.parse_string(JSON.stringify(rec))
+	_dump.append({"id": str(k), "record": wire})
 	var t0: int = Time.get_ticks_msec()
 	var v: Dictionary = Verifier.verify_one({"id": str(k), "record": wire})
 	_ms_replay += Time.get_ticks_msec() - t0
