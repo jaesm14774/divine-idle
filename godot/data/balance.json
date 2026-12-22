@@ -308,7 +308,7 @@
     {
       "id": "s_gear",
       "name": "法器箱",
-      "desc": "隨機法器 ×1（依你的進度）",
+      "desc": "隨機法器 ×1",
       "minutes": 8,
       "limit": 3,
       "gear": 1

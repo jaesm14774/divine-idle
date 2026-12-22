@@ -795,6 +795,134 @@ func _finish_puzzle(ch: Dictionary, res: Dictionary) -> void:
 			res["summary"] = "未破陣。想想這關的重點「%s」，調整神明、陣法、集火或心法再試（同樣佈陣結果必定相同）" % str(pz["tag"])
 
 
+# ---------------- 周天試煉 (weekly rule trial, score tiers) ----------------
+
+func start_weekly() -> Dictionary:
+	if not active_challenge.is_empty():
+		return {"ok": false, "msg": "已有進行中的挑戰"}
+	var c: Dictionary = Weekly.cfg(GameData)
+	if int(state["maxCleared"]) < int(c.get("minStage", 60)):
+		return {"ok": false, "msg": "通關第 %d 關後開放周天試煉" % int(c.get("minStage", 60))}
+	Weekly.roll(state, SaveManager.day_key(now_ms()), GameData)
+	var bt: Dictionary = Weekly.battle_for(state, GameData)
+	var w: Dictionary = state["weekly"]
+	if int(w.get("eq", 0)) <= 0:
+		w["eq"] = int(bt["eq"])
+	w["tries"] = int(w.get("tries", 0)) + 1
+	active_challenge = {"mode": "weekly", "week": int(w["week"]), "label": str(bt["label"]), "goal": "%s %s" % [str(bt["rule"]["desc"]), str(bt["rule"]["tip"])]}
+	battle = BattleEngine.new(state, int(bt["stage"]), DeterministicRng.new((int(w["week"]) * 2654435 + int(w["tries"]) * 97) & 0x3FFFFFFF), bt["setup"])
+	battle.input("auto_cast", auto_cast)
+	battle.input("auto_ult", auto_ult)
+	_seen_events = 0
+	battle_restarted.emit(battle)
+	state_changed.emit()
+	return {"ok": true, "msg": "進入" + str(bt["label"])}
+
+
+func _finish_weekly(ch: Dictionary, res: Dictionary) -> void:
+	var score: int = Weekly.score_of(battle, GameData)
+	var w: Dictionary = state["weekly"]
+	if int(w["week"]) != int(ch["week"]):
+		res["summary"] = "本次 %d 分，但挑戰途中已進入新的一週，這一場不計分。" % score
+		return
+	var before: int = int(w.get("best", 0))
+	w["best"] = maxi(before, score)
+	w["top"] = maxi(int(w.get("top", 0)), int(w["best"]))
+	var msg: String = "本次 %d 分（%s）。%s" % [score, "全部通關" if battle.won else "打到第 %d 波" % battle.wave, ("刷新本週最佳！" if score > before else "本週最佳 %d 分。" % int(w["best"]))]
+	var ready: int = Weekly.ready_tiers(state, GameData).size()
+	if ready > 0:
+		msg += "有 %d 階獎勵可以領。" % ready
+	res["summary"] = msg
+
+
+func claim_weekly_rewards() -> Dictionary:
+	var ready: Array = Weekly.ready_tiers(state, GameData)
+	if ready.is_empty():
+		return {"ok": false, "msg": "沒有可領的周天試煉獎勵"}
+	var dew: int = 0
+	var ticket: int = 0
+	var gold: int = 0
+	for i in ready:
+		var r: Dictionary = Weekly.tier_reward(state, int(i), GameData)
+		dew += int(r["dew"])
+		ticket += int(r["ticket"])
+		gold += int(r["gold"])
+		(state["weekly"]["claimed"] as Array).append(int(i))
+	state["dew"] = float(state["dew"]) + float(dew)
+	state["ticket"] = int(state["ticket"]) + ticket
+	state["gold"] = float(state["gold"]) + float(gold)
+	state_changed.emit()
+	return {"ok": true, "msg": "領取 %d 階：仙露 +%d、天命符 +%d、靈石 +%d" % [ready.size(), dew, ticket, gold]}
+
+
+# ---------------- 靈石坊 (daily gold sink, priced in minutes of the player's own idle gold) ----------------
+
+const SHOP_UNLOCK: int = 5
+
+
+func shop_items() -> Array:
+	return GameData.balance.get("shop", [])
+
+
+func shop_price(it: Dictionary) -> int:
+	var rate: Dictionary = Formulas.idle_rate_per_hour(state, maxi(1, int(state["cleared"])))
+	return maxi(50, int(floor(float(rate["gold"]) / 60.0 * float(it.get("minutes", 10)))))
+
+
+## 仙露包 gives as many minutes of idle 仙露 as it costs minutes of 靈石 (never less than its base amount).
+func shop_dew(it: Dictionary) -> int:
+	if not it.has("dew"):
+		return 0
+	var rate: Dictionary = Formulas.idle_rate_per_hour(state, maxi(1, int(state["cleared"])))
+	return maxi(int(it["dew"]), int(floor(float(rate["dew"]) / 60.0 * float(it.get("minutes", 10)))))
+
+
+func shop_bought(iid: String) -> int:
+	return int(state["shop"]["bought"].get(iid, 0))
+
+
+## Price of the next buy: the list price within today's limit, then (only for items with "extra")
+## extra x the price, doubling each time. -1 when sold out.
+func shop_next_price(it: Dictionary) -> int:
+	var over: int = shop_bought(str(it["id"])) - int(it.get("limit", 1))
+	if over < 0:
+		return shop_price(it)
+	if not it.has("extra"):
+		return -1
+	return int(floor(float(shop_price(it)) * float(it["extra"]) * pow(2.0, float(over))))
+
+
+func buy_shop_item(iid: String) -> Dictionary:
+	if int(state["maxCleared"]) < SHOP_UNLOCK:
+		return {"ok": false, "msg": "通關第 %d 關後開放靈石坊" % SHOP_UNLOCK}
+	var it: Dictionary = {}
+	for x in shop_items():
+		if str(x["id"]) == iid:
+			it = x
+	if it.is_empty():
+		return {"ok": false, "msg": "沒有這個商品"}
+	var price: int = shop_next_price(it)
+	if price < 0:
+		return {"ok": false, "msg": "%s今日已售完" % str(it["name"])}
+	if float(state["gold"]) < float(price):
+		return {"ok": false, "msg": "靈石不足（需要 %d）" % price}
+	state["gold"] = float(state["gold"]) - float(price)
+	state["shop"]["bought"][iid] = shop_bought(iid) + 1
+	var gain: Array = []
+	var dew: int = shop_dew(it)
+	if dew > 0:
+		state["dew"] = float(state["dew"]) + float(dew)
+		gain.append("仙露 +%d" % dew)
+	if int(it.get("ticket", 0)) > 0:
+		state["ticket"] = int(state["ticket"]) + int(it["ticket"])
+		gain.append("天命符 +%d" % int(it["ticket"]))
+	for g in range(int(it.get("gear", 0))):
+		_grant_random_gear(maxi(1, int(state["cleared"])))
+		gain.append("法器 ×1")
+	state_changed.emit()
+	return {"ok": true, "msg": "購買%s（靈石 −%d）：%s" % [str(it["name"]), price, "、".join(gain)]}
+
+
 # ---------------- 魔潮無盡 (push-your-luck run with your own team) ----------------
 
 func horde_run() -> Dictionary:
@@ -985,6 +1113,8 @@ func _finish_challenge() -> void:
 			_finish_puzzle(ch, res)
 		"horde":
 			_finish_horde(res)
+		"weekly":
+			_finish_weekly(ch, res)
 		"arena":
 			_track_daily("arena", 1)
 			var ar: Dictionary = state["arena"]
@@ -1061,6 +1191,9 @@ func _roll_daily(now: int) -> void:
 		state["worldBoss"]["used"] = 0
 		state["worldBoss"]["best"] = 0
 		state["worldBoss"]["claimed"] = []
+	Weekly.roll(state, today, GameData)
+	if int(state["shop"].get("day", -1)) != today:
+		state["shop"] = {"day": today, "bought": {}}
 	if int(state["horde"].get("day", -1)) != today:
 		state["horde"]["day"] = today
 		state["horde"]["used"] = 0
