@@ -29,7 +29,7 @@ if (!existsSync(classCachePath)) {
 // run_tests.gd: core, golden vectors, saves, packs, scenes. replay_check.gd: every battle reproduces from its
 // replay record after a JSON round trip (what server-side verification relies on), and tampering is caught.
 let status = 0;
-for (const script of ["res://tests/run_tests.gd", "res://tests/replay_check.gd", "res://tests/advisor_check.gd", "res://tests/puzzle_check.gd", "res://tests/horde_check.gd", "res://tests/shop_check.gd", "res://tests/weekly_check.gd"]) {
+for (const script of ["res://tests/run_tests.gd", "res://tests/replay_check.gd", "res://tests/advisor_check.gd", "res://tests/puzzle_check.gd", "res://tests/horde_check.gd", "res://tests/shop_check.gd", "res://tests/weekly_check.gd", "res://tests/save_check_test.gd"]) {
   const res = spawnSync(godotBin, ["--headless", "--path", godotDir, "--script", script], { stdio: "inherit", encoding: "utf8" });
   if (res.error) {
     console.error("godot-test: failed to spawn Godot:", res.error);

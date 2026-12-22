@@ -72,8 +72,8 @@ async function accountOf(req: Request, env: Env): Promise<{ id: string; ranked_b
   return env.DB.prepare("SELECT id, ranked_banned FROM accounts WHERE token_hash = ?").bind(await sha256(token)).first();
 }
 
-async function latestSave(env: Env, accountId: string): Promise<{ revision: number; body: string } | null> {
-  return env.DB.prepare("SELECT revision, body FROM saves WHERE account_id = ? ORDER BY revision DESC LIMIT 1").bind(accountId).first();
+async function latestSave(env: Env, accountId: string): Promise<{ revision: number; body: string; check_status: string } | null> {
+  return env.DB.prepare("SELECT revision, body, check_status FROM saves WHERE account_id = ? ORDER BY revision DESC LIMIT 1").bind(accountId).first();
 }
 
 async function handle(req: Request, env: Env): Promise<Response> {
@@ -96,7 +96,28 @@ async function handle(req: Request, env: Env): Promise<Response> {
       if (jobs.length) {
         await env.DB.batch(jobs.map((j) => env.DB.prepare("UPDATE matches SET status = 'verifying', claimed_at = ? WHERE id = ?").bind(now, j.id)));
       }
-      return json({ jobs: jobs.map((j) => ({ id: j.id, mode: j.mode, day: j.day, rating: j.rating, record: JSON.parse(j.record) })) });
+      // Cloud-save plausibility checks: each new revision against the one before it.
+      const saves = await env.DB.prepare(
+        `SELECT s.account_id, s.revision, s.body, s.created_at, p.body AS prev_body, p.created_at AS prev_at FROM saves s
+         LEFT JOIN saves p ON p.account_id = s.account_id AND p.revision = s.revision - 1
+         WHERE s.check_status = 'pending' OR (s.check_status = 'verifying' AND s.claimed_at < ?)
+         ORDER BY s.created_at LIMIT ?`,
+      ).bind(now - VERIFY_CLAIM_MS, limit).all<{ account_id: string; revision: number; body: string; created_at: number; prev_body: string | null; prev_at: number | null }>();
+      if (saves.results.length) {
+        await env.DB.batch(saves.results.map((r) => env.DB.prepare("UPDATE saves SET check_status = 'verifying', claimed_at = ? WHERE account_id = ? AND revision = ?").bind(now, r.account_id, r.revision)));
+      }
+      return json({
+        jobs: [
+          ...jobs.map((j) => ({ kind: "match", id: j.id, mode: j.mode, day: j.day, rating: j.rating, record: JSON.parse(j.record) })),
+          ...saves.results.map((r) => ({
+            kind: "save",
+            id: `save:${r.account_id}:${r.revision}`,
+            next: JSON.parse(r.body),
+            prev: r.prev_body ? JSON.parse(r.prev_body) : null,
+            elapsed_ms: r.prev_at ? r.created_at - r.prev_at : 0,
+          })),
+        ],
+      });
     }
     if (path === "/internal/results" && req.method === "POST") {
       const body = await readJson(req, 1024 * 1024);
@@ -104,6 +125,21 @@ async function handle(req: Request, env: Env): Promise<Response> {
       let applied = 0;
       for (const r of results) {
         const id = String(r.id ?? "");
+        const sv = id.match(/^save:(a_[0-9a-f]+):(\d+)$/);
+        if (sv) {
+          const row = await env.DB.prepare("SELECT check_status FROM saves WHERE account_id = ? AND revision = ?").bind(sv[1], Number(sv[2])).first<{ check_status: string }>();
+          if (!row || row.check_status !== "verifying") continue;
+          applied++;
+          if (r.ok === true) {
+            await env.DB.prepare("UPDATE saves SET check_status = 'ok' WHERE account_id = ? AND revision = ?").bind(sv[1], Number(sv[2])).run();
+          } else {
+            await env.DB.batch([
+              env.DB.prepare("UPDATE saves SET check_status = 'flagged', check_reason = ? WHERE account_id = ? AND revision = ?").bind(String(r.reason ?? "flagged").slice(0, 500), sv[1], Number(sv[2])),
+              env.DB.prepare("UPDATE accounts SET save_flags = save_flags + 1, ranked_banned = 1 WHERE id = ?").bind(sv[1]),
+            ]);
+          }
+          continue;
+        }
         const m = await env.DB.prepare("SELECT account_id, mode, status FROM matches WHERE id = ?").bind(id).first<{ account_id: string; mode: string; status: string }>();
         if (!m || m.status !== "verifying") continue;
         applied++;
@@ -112,6 +148,12 @@ async function handle(req: Request, env: Env): Promise<Response> {
             env.DB.prepare("UPDATE matches SET status = 'rejected', reason = ? WHERE id = ?").bind(String(r.reason ?? "rejected"), id),
             env.DB.prepare(`UPDATE accounts SET rejects = rejects + 1, ranked_banned = CASE WHEN rejects + 1 >= ? THEN 1 ELSE ranked_banned END WHERE id = ?`).bind(REJECTS_BEFORE_BAN, m.account_id),
           ]);
+          continue;
+        }
+        // An account whose cloud save was flagged after it queued this match gets no ranking from it.
+        const owner = await env.DB.prepare("SELECT ranked_banned FROM accounts WHERE id = ?").bind(m.account_id).first<{ ranked_banned: number }>();
+        if (owner?.ranked_banned) {
+          await env.DB.prepare("UPDATE matches SET status = 'rejected', reason = 'ranked play is suspended for this account' WHERE id = ?").bind(id).run();
           continue;
         }
         const score = Math.trunc(Number(r.score ?? 0));
@@ -152,7 +194,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/v1/save" && req.method === "GET") {
     const s = await latestSave(env, acct.id);
-    return json(s ? { revision: s.revision, save: JSON.parse(s.body) } : { revision: 0, save: null });
+    return json(s ? { revision: s.revision, check: s.check_status, save: JSON.parse(s.body) } : { revision: 0, check: null, save: null });
   }
 
   if (path === "/v1/save" && req.method === "PUT") {
@@ -213,6 +255,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
       if (Number(record.rng) !== Number(row.rng)) return fail(422, "record was not played with this match's seed");
       const save = await latestSave(env, acct.id);
       if (!save) return fail(422, "upload your save before ranked play");
+      if (save.check_status === "flagged") return fail(403, "ranked play is suspended for this account");
       const saved = JSON.parse(save.body) as Json;
       const st = (record.state ?? {}) as Json;
       const differs = BATTLE_KEYS.filter((k) => canonical(st[k]) !== canonical(saved[k]));
