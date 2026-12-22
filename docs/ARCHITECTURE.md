@@ -94,6 +94,8 @@ godot --headless --path godot --script res://tests/strategy_probe.gd   # 隊伍�
 godot --headless --path godot --script res://tests/hero_value.gd       # 每位神明放進固定隊伍能多贏多少，找出必選與廢卡
 ```
 
+最近一次量測（2026-12-22）：每位神明省下的等級約 26–53%。三位 SSR 坦克（索爾、赤燄、牛魔王）原本只有 24–27%，補強後約 32–35%（被動加上對全隊有用的效果、`statMult` 1.2）。「控制隊」（索爾、奧丁、老君、閻羅、阿努比斯）在一般關的勝率仍接近 100%，其他隊伍只有 26–52%。拆開測過眩暈、打斷、吸血、破防、速度和神域，關掉任何一項都還在 92% 以上，所以強勢來自整套技能疊在一起，不是單一規則，要用設計手段處理（例如調整範圍技能的係數，或加入需要單體爆發的關卡）。神算殘局的測試會在平衡改動讓某關變簡單時失敗，改數值後記得重跑。
+
 ### AI 與團隊協作守則
 
 1. **新 3D 演出、新場景、原生系統功能**：一律實作在 `godot/` 原生專案中，善用 Godot 4 的 `WorldEnvironment`、`GPUParticles3D`、`.gdshader`、`AudioServer` 與 `MultiplayerAPI`。

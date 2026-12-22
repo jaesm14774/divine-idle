@@ -34,7 +34,7 @@ const LIST: Array = [
 		"pool": ["h_fulu", "h_banruo", "h_leiding", "h_yaochi", "h_chiyan", "h_puti"], "max": 4,
 		"default": ["h_chiyan", "h_puti", "h_leiding", "h_yaochi"],
 		"solution": {"team": ["h_chiyan", "h_fulu", "h_banruo", "h_yaochi"], "formation": "free", "focus": "threat", "stances": {"h_fulu": 1, "h_banruo": 1}},
-		"stage": 48, "strength": 4.0, "waves": [["e_shuigui", "e_medusa", "e_shuigui", "e_medusa"]], "limit": 60,
+		"stage": 48, "strength": 4.5, "waves": [["e_shuigui", "e_medusa", "e_shuigui", "e_medusa"]], "limit": 60,
 		"reward": {"ticket": 2, "dew": 350}},
 	{"id": "pz_4", "name": "殘局四・金身抗狂", "tag": "護盾反傷",
 		"desc": "狂怒紅孩兒與噬魂獸半血後爆發恐怖，脆皮全輸出隊會被瞬間秒殺！組出反傷金身陣穩紮穩打。",
