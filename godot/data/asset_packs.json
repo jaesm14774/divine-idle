@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "deliveryModel": "local-pck-delta",
   "totalFiles": 279,
-  "totalBytes": 43378965,
-  "overallHash": "19d7d6b839a7f925bffd6b03432f53db43ef60458e3ee68373d2f4108206240d",
+  "totalBytes": 51736146,
+  "overallHash": "ebead66e0f5f4b87281396ca20210c98ad0966d30a2b05edd1750c0d398897d9",
   "packs": [
     {
       "id": "chapters_pack",
@@ -296,212 +296,212 @@
     {
       "id": "enemies_pack",
       "fileCount": 34,
-      "bytes": 7257014,
-      "packHash": "593b68a1ab9b09f8df2c2a17d45eddf8ef7f33854ef96bf96002fce107367f77",
+      "bytes": 15614195,
+      "packHash": "98a20116ea46a142d19602da76ac66972ca1be6df55354149851b11a1b0e0f32",
       "files": [
         {
           "path": "res://assets/enemies/b_duotian.png",
           "rel": "enemies/b_duotian.png",
-          "bytes": 460926,
-          "sha256": "a2cef2d3faa2ba848565fac453130597f3aa9bb7f4fbd99e9abcdf03f64811af"
+          "bytes": 539208,
+          "sha256": "ba1b51af71ea62cb32e41f1d5409f97ad97de1d2eaa11e9827fcf8b43271d2a9"
         },
         {
           "path": "res://assets/enemies/b_fenrir.png",
           "rel": "enemies/b_fenrir.png",
-          "bytes": 75326,
-          "sha256": "36240762ddbc988cc3c5417feaa8d2b69310e7f8d5adfd8d765d17d9237db0c8"
+          "bytes": 498861,
+          "sha256": "7d5734412320f4111ebb2217b69860be568473fafc38a50bf9df8e9ad9a0075d"
         },
         {
           "path": "res://assets/enemies/b_heishan.png",
           "rel": "enemies/b_heishan.png",
-          "bytes": 472402,
-          "sha256": "833f9bd1a3b317947533e3b6485cb837404d3c33b32b1352b8332a1aae0ea20f"
+          "bytes": 470508,
+          "sha256": "699f2c42c26bc93dbb979b014e960c2cb309b0af1a9d9ba84230643effaa2f67"
         },
         {
           "path": "res://assets/enemies/b_jiuyou.png",
           "rel": "enemies/b_jiuyou.png",
-          "bytes": 347686,
-          "sha256": "2929398c485464230b60be56bc395cb22ebfd78804ede2d3a9229694a8a35365"
+          "bytes": 497085,
+          "sha256": "230627a8cb74ef4ca05de2fff84581804dd78226c0d540f5be666f0adddf7f68"
         },
         {
           "path": "res://assets/enemies/b_liuer.png",
           "rel": "enemies/b_liuer.png",
-          "bytes": 77044,
-          "sha256": "e332464bf1606e39e1c93f33b698a6db300469a86ff152b19bb13b04b37d6d4f"
+          "bytes": 473862,
+          "sha256": "f8ffd8292eaf66accae609981765bf7cea463477523b3a86d89a9fa2da139ca7"
         },
         {
           "path": "res://assets/enemies/b_luohou.png",
           "rel": "enemies/b_luohou.png",
-          "bytes": 78136,
-          "sha256": "37290703b66320c8f5dd0752e58882e74070841bb56ce879eeada0d8ad821166"
+          "bytes": 447641,
+          "sha256": "6eaaca850a6193167bdc50425eef5af511208dc4e3a6db4da855cf9cd2aa9a96"
         },
         {
           "path": "res://assets/enemies/b_tianmo.png",
           "rel": "enemies/b_tianmo.png",
-          "bytes": 510840,
-          "sha256": "209bc22cd51c2ff911653ac02dee3a42e35ef17130998bab96b2ceddda590c16"
+          "bytes": 545468,
+          "sha256": "972a76b7981d1d1dc731e3c46721f7d50cf61140604ffcac85d189d69f521745"
         },
         {
           "path": "res://assets/enemies/b_wangu.png",
           "rel": "enemies/b_wangu.png",
-          "bytes": 434181,
-          "sha256": "43cfe588be3a9c3226cc7435426a807b274efb98cb8c6725c0e2b6ea528664a9"
+          "bytes": 543566,
+          "sha256": "7c1a51f4992f05d7a11d384f0a552cf473b2a0b60005e7644924e6749d55b9e8"
         },
         {
           "path": "res://assets/enemies/b_yamata.png",
           "rel": "enemies/b_yamata.png",
-          "bytes": 73301,
-          "sha256": "d3539089e7b6dadd6a2e7262541df1b325fc3a4a7e4e57cfd554fbbf70a7608b"
+          "bytes": 559257,
+          "sha256": "7fa5dddfc57cb5ed2f1d7812ada41290acbb29668c8502e9f746420a320cff74"
         },
         {
           "path": "res://assets/enemies/e_baigu.png",
           "rel": "enemies/e_baigu.png",
-          "bytes": 77936,
-          "sha256": "e9becc046b50b46aeee840b28e64e9efd56907c8cc9b6abcd5816133d841b88f"
+          "bytes": 434843,
+          "sha256": "dbb38b1dfc89bcd9b5911d722bec52c4fd9b62dc0077b34521a9545744e222d2"
         },
         {
           "path": "res://assets/enemies/e_cerberus.png",
           "rel": "enemies/e_cerberus.png",
-          "bytes": 79710,
-          "sha256": "3950241521731db0d3e190df905a847666d040d24c142763b666613f11dff3f0"
+          "bytes": 553456,
+          "sha256": "24fc80d767886a1237138efe9c916f4b90ab85a45dc07f6602c82aca5f984e76"
         },
         {
           "path": "res://assets/enemies/e_duoyu.png",
           "rel": "enemies/e_duoyu.png",
-          "bytes": 255525,
-          "sha256": "5fc645a766fee21b43c7aa128780495a65fe07f8b0907efee4a296ec0caca401"
+          "bytes": 550690,
+          "sha256": "8791d25704911a2efa18dd0838eca22913a07b595e9c31995951651e4bcfeb9e"
         },
         {
           "path": "res://assets/enemies/e_feitou.png",
           "rel": "enemies/e_feitou.png",
-          "bytes": 218969,
-          "sha256": "01d965aaa85ee8ae0fa04f17b789662dd60d620e94d582d9e8a5fe01d7a9b167"
+          "bytes": 418157,
+          "sha256": "f175a3b001d3d96a8d656aea121aa00293542ba8cb4756dba98f7560f2aa5a91"
         },
         {
           "path": "res://assets/enemies/e_frostgiant.png",
           "rel": "enemies/e_frostgiant.png",
-          "bytes": 84219,
-          "sha256": "565994af47735ac4d7e5389ebd4e502357e1db63e464efcab3b65c8207d3dcea"
+          "bytes": 441711,
+          "sha256": "0e4e6eee28493baa8e32ca80706cbe2d0b7f11d769ba140e4c2e929f308e8838"
         },
         {
           "path": "res://assets/enemies/e_goushou.png",
           "rel": "enemies/e_goushou.png",
-          "bytes": 214978,
-          "sha256": "c7ee84682c689465f417774c750ba8cc67535649d6917b5afb7a8f518f698617"
+          "bytes": 394441,
+          "sha256": "67a1ee383d342757b35c8924debe01099342db3428107f4b4f3d5c2fda6d59cb"
         },
         {
           "path": "res://assets/enemies/e_honghaier.png",
           "rel": "enemies/e_honghaier.png",
-          "bytes": 77479,
-          "sha256": "e724ffff2a08d4c492c3272a021e6e708519eb23fa083de5dbd98ddf3d3c5e1c"
+          "bytes": 433666,
+          "sha256": "f53eb0abc2785bf7de06cc642c3fba8e6948c2da5b82e7c44837e493359dae2e"
         },
         {
           "path": "res://assets/enemies/e_hundun.png",
           "rel": "enemies/e_hundun.png",
-          "bytes": 214203,
-          "sha256": "e054da0e04fc41aa01d9190907252c92913b363eea8498daef62a1df974e5fcd"
+          "bytes": 480427,
+          "sha256": "1a594df26e69838990af0326adaf86667c401ebf37d703808c3845489e4f07ad"
         },
         {
           "path": "res://assets/enemies/e_huyao.png",
           "rel": "enemies/e_huyao.png",
-          "bytes": 531744,
-          "sha256": "41731f6a6d2eb66d1e445522e5b967f4da6d7ae9f2bf80a0e9612206b9e7844d"
+          "bytes": 446354,
+          "sha256": "cbadd01ca8e185e38e7e2d0a038398597a1b66db37b2a60c95b53f8484084cb1"
         },
         {
           "path": "res://assets/enemies/e_kulou.png",
           "rel": "enemies/e_kulou.png",
-          "bytes": 204088,
-          "sha256": "6ac7b6a9f127320d719206aace810e35c2a385fa6ecb57616b45ee474bfcf5b3"
+          "bytes": 393300,
+          "sha256": "ab9528e448933578ac5e25e158d7ebe854d0e3317758bbe167095c00fb357703"
         },
         {
           "path": "res://assets/enemies/e_medusa.png",
           "rel": "enemies/e_medusa.png",
-          "bytes": 77127,
-          "sha256": "56f003e4f2cc95789d273c7672091952198311b45bc6b65be7039bb378197415"
+          "bytes": 429680,
+          "sha256": "80f1778d2c6a220067af0282b484a710ee466ce91ddb331cb69184a850e09909"
         },
         {
           "path": "res://assets/enemies/e_motong.png",
           "rel": "enemies/e_motong.png",
-          "bytes": 269297,
-          "sha256": "6813d7a02a35e050d15b28f03dc8a89173e03e0f61f65e4bd88813d37df0bb78"
+          "bytes": 422210,
+          "sha256": "1d0c3b49c1be1a073905c647458478a62900154f4de36d658a462d5f49669319"
         },
         {
           "path": "res://assets/enemies/e_shanxiao.png",
           "rel": "enemies/e_shanxiao.png",
-          "bytes": 467775,
-          "sha256": "20c362acf86cf2fe0bbbb45ed6cd991477cf9525a0a1ef296db79473dd502d10"
+          "bytes": 448192,
+          "sha256": "5b24a75afc9c35dee23eae03358d24427e3cdab46d1f70fe33bc5f88423795b4"
         },
         {
           "path": "res://assets/enemies/e_shihun.png",
           "rel": "enemies/e_shihun.png",
-          "bytes": 250207,
-          "sha256": "5fe42172084b5fec97e66b6d850be8e5f58416eaf2913bc05910df20bdd75e64"
+          "bytes": 517979,
+          "sha256": "d770408de950fd98997beca099e1fb9692f6ac7bad8662bcfbba3dd75681c46a"
         },
         {
           "path": "res://assets/enemies/e_shimo.png",
           "rel": "enemies/e_shimo.png",
-          "bytes": 233516,
-          "sha256": "08c487b9354c8c0ccf0cd11586951370ba813a8d307002c1ca80c74c8e4ddde0"
+          "bytes": 490270,
+          "sha256": "7c1a7a13bfa4c7e6909c2ac9e4615e9c38ab2e06c80e57510d088d8f48c54d1c"
         },
         {
           "path": "res://assets/enemies/e_shuigui.png",
           "rel": "enemies/e_shuigui.png",
-          "bytes": 197280,
-          "sha256": "0b1242921e435580131bb1a7e9a28d55370cd290094a8821d4497845e80c9ab1"
+          "bytes": 366280,
+          "sha256": "686dd43a54a15dbcb1ade5294e6155fa9cd5cb3c44167aa37a1dfb2804b1f2b1"
         },
         {
           "path": "res://assets/enemies/e_shuten.png",
           "rel": "enemies/e_shuten.png",
-          "bytes": 73779,
-          "sha256": "c65e872e8dcdef6bb9c058ae4179844630e1ffdee148dceaea4db9f8944f0990"
+          "bytes": 462788,
+          "sha256": "6784a204b4659a271d03a45dad0a8123f78297d428c95b58426db6a17994760c"
         },
         {
           "path": "res://assets/enemies/e_sphinx.png",
           "rel": "enemies/e_sphinx.png",
-          "bytes": 80074,
-          "sha256": "c30af273776cc65d42e459023ada003fa77afa9a856594a9ad9e749421bd9e98"
+          "bytes": 466007,
+          "sha256": "f699000a3c5322b1084388a56056a596b2b71ecbe64ce4b10680e980408a3d07"
         },
         {
           "path": "res://assets/enemies/e_valkyrie_shadow.png",
           "rel": "enemies/e_valkyrie_shadow.png",
-          "bytes": 82488,
-          "sha256": "264c8f04d003e5ee5c712b4862bc8c3a4356dd8cb1585b5d88974b97d2bfb858"
+          "bytes": 527426,
+          "sha256": "3d78ce43b38adf74296a37365289ec9ea454373009f097cfdc7c6366080c9f9a"
         },
         {
           "path": "res://assets/enemies/e_wugong.png",
           "rel": "enemies/e_wugong.png",
-          "bytes": 187573,
-          "sha256": "bd7c752575f85ff60a0b2251b24e527ec9ee28ca8e684d15290d01216c680b27"
+          "bytes": 431463,
+          "sha256": "b07eba50740d5e7e4a280c986830cd7a4276966d3b0c3b477152fbf71c819281"
         },
         {
           "path": "res://assets/enemies/e_xiangliu.png",
           "rel": "enemies/e_xiangliu.png",
-          "bytes": 77797,
-          "sha256": "d5621bae0ef0f1e50c6ec999c9689490fca527856d4545daeee07e728cebc6ba"
+          "bytes": 529445,
+          "sha256": "8778a55638577f4ffc68e1cbb52f81bb7e6ad48a59395ea38e8ea383091bd3fa"
         },
         {
           "path": "res://assets/enemies/e_xiaogui.png",
           "rel": "enemies/e_xiaogui.png",
-          "bytes": 221134,
-          "sha256": "652a2fa749bc2ced47eab9bcdde5da848c340069f43b5af9aaff320f2bc008e8"
+          "bytes": 283930,
+          "sha256": "bb1727ab352ef41ac2758fe51c2902276d2c5375ca925a05b9c8beb179d9e850"
         },
         {
           "path": "res://assets/enemies/e_yexing.png",
           "rel": "enemies/e_yexing.png",
-          "bytes": 217155,
-          "sha256": "687494ca439ccaccca4aef12b1023bd3e4d6cb3bc44f5a6e25c46abe241a74a8"
+          "bytes": 301930,
+          "sha256": "df110ea65c4fa6116b0d4b87ee7eeb36112fb57087942b60e73cc5f6f7bc1241"
         },
         {
           "path": "res://assets/enemies/e_yunwu.png",
           "rel": "enemies/e_yunwu.png",
-          "bytes": 253894,
-          "sha256": "cd2deccd96f3e8d620859e8ac771fc954bd584089bb2684d39a9b6ffe5f3dd1d"
+          "bytes": 370368,
+          "sha256": "783024cbaffe2b1bfae597080d3761d3e4071a14df80e463b8ca74b65a834102"
         },
         {
           "path": "res://assets/enemies/e_zhizhu.png",
           "rel": "enemies/e_zhizhu.png",
-          "bytes": 79225,
-          "sha256": "763f0107df5055fd59df98151cdcd3bfa8d5bbed7200d1ccdc29ae73d3d48b40"
+          "bytes": 443726,
+          "sha256": "8e0104b7e2426aec31af1b7da3078ad37d52be313717a0fad88811085be8beec"
         }
       ]
     },

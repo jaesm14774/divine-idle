@@ -639,6 +639,20 @@ feet at the bottom.
 - `{HALO}` 幽冥／妖魔：`a thin violet-and-crimson flame ring behind the head with a soft dark aura`
 - 避免在提示詞寫出特定作品的造型元素（例如某部電影裡的頭盔、披風配色），改寫成神話本身的描述，否則生成服務可能拒絕。
 
+#### 妖物立繪（34 隻，2026-12 重畫）
+
+妖物跟神明同一套 Q 版畫法，但改成「有點兇但可愛」：深紅氣場、紅紫輪廓光，腳下一圈暗紅霧。章節魔王（`b_*`）體型更大，全身帶暗紅火焰光環。用 Google Flow 一次生成多隻、每隻 1 張；去背用 isnet-anime 加白底反混色（保留半透明氣場），裁切後縮到高 640 px，原圖留在專案資料夾 `divine-idle-art/enemy-raw/`。
+
+```text
+Premium mobile-game chibi monster art, full body, about 2.5 heads tall, big head and small chunky body,
+three-quarter view facing left, mischievous and a little menacing but cute, never gory or ugly,
+a soft dark crimson aura around the feet, clean confident outlines, soft cel shading with painted gradients,
+red-violet rim light, details simple and readable at small size. Subject: {SUBJECT}
+Plain flat pure white background, no scenery, no text, whole body visible with margin, feet at the bottom.
+```
+
+- 魔王加：`a chapter boss: bigger, more imposing silhouette with a dark crimson flame aura around the body`
+
 處理流程：以 Google Flow（Nano Banana，3:4 直向）每位出 2 張、挑 1 張 → 白底去背（從邊緣往內找白底，光環內側的白底用動漫人物分割模型辨識，保留柔光的半透明）→ 裁到角色外框、縮到高 640 px → 覆蓋 `public/assets/heroes/<id>.png` → 更新 `manifest.json` 的 SHA-256 → `npm run check:assets`、`npm run build`、`npm test`。
 
 ---
