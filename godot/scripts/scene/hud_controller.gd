@@ -846,6 +846,23 @@ func _suggest_team() -> void:
 	d.popup_centered()
 
 
+## A small moment for a rare pull: an SSR gets a gold title over the battlefield, the way the battle's big
+## beats do (playtest: pulls had no ceremony). New SRs get a quieter one.
+func _announce_rare_pulls(results: Array) -> void:
+	var gd: Node = _al("GameData")
+	var ssr: Array = results.filter(func(x): return str(x["rarity"]) == "SSR").map(func(x): return str(x["name"]))
+	var new_sr: Array = results.filter(func(x): return str(x["rarity"]) == "SR" and bool(x["is_new"])).map(func(x): return str(x["name"]))
+	if not ssr.is_empty():
+		var lines: Array = ["、".join(ssr)]
+		var first: Dictionary = gd.hero_by_id.get(str(results.filter(func(x): return str(x["rarity"]) == "SSR")[0]["id"]), {})
+		if not str(first.get("title", "")).is_empty():
+			lines.append(str(first["title"]))
+		_banner.announce("✦ SSR 神明降臨 ✦", lines, COL_GOLD, 1.8)
+		_al("AudioManager").play_sfx("victory")
+	elif not new_sr.is_empty():
+		_banner.announce("新神明加入", ["、".join(new_sr)], Color(0.78, 0.66, 1.0), 1.1)
+
+
 func show_toast(msg: String) -> void:
 	if _toast_lbl == null:
 		return
@@ -1760,6 +1777,7 @@ func _build_gacha_tab() -> void:
 		var r: Dictionary = _al("GameSession").summon(1)
 		if bool(r["ok"]):
 			_last_gacha_results = r["results"]
+			_announce_rare_pulls(r["results"])
 			if not (r.get("placed", []) as Array).is_empty():
 				show_toast("%s 已補進隊伍空位，馬上就會上場" % "、".join(r["placed"]))
 			_gacha_reveal = true
@@ -1772,6 +1790,7 @@ func _build_gacha_tab() -> void:
 		var r: Dictionary = _al("GameSession").summon(10)
 		if bool(r["ok"]):
 			_last_gacha_results = r["results"]
+			_announce_rare_pulls(r["results"])
 			if not (r.get("placed", []) as Array).is_empty():
 				show_toast("%s 已補進隊伍空位，馬上就會上場" % "、".join(r["placed"]))
 			_gacha_reveal = true
