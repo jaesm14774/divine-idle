@@ -25,6 +25,12 @@ var auto_cast: bool = true
 var auto_ult: bool = false
 var active_challenge: Dictionary = {} # {mode, label, on_end_meta}
 
+## Presentation only: real seconds the simulation still waits so the arena can finish showing what just
+## happened (killing blow, wave intro, result). Fight rules and results are unaffected.
+var hold_s: float = 0.0
+## Presentation only: extra slow factor (e.g. while the divine skill is waiting for a tap).
+var focus_slow: float = 1.0
+
 var _acc: float = 0.0
 var _seen_events: int = 0
 var _autosave_acc: float = 0.0
@@ -107,13 +113,33 @@ func export_save_json() -> String:
 	return SaveManager.serialize_state(state)
 
 
+func hold(seconds: float) -> void:
+	hold_s = maxf(hold_s, seconds)
+
+
+## Hands new battle events to the arena and HUD. Called every frame, also during a hold, because a cast the
+## player triggers by hand happens between two steps and must not show its result before its animation.
+func flush_events() -> void:
+	if battle != null and battle.events.size() > _seen_events:
+		var fresh: Array = battle.events.slice(_seen_events)
+		_seen_events = battle.events.size()
+		battle_events_emitted.emit(fresh)
+
+
 func advance_simulation(real_dt: float) -> void:
-	_acc += minf(real_dt, 0.5) * game_speed * (0.05 if ring_slow else 1.0)
+	flush_events()
+	if hold_s > 0.0:
+		hold_s = maxf(0.0, hold_s - real_dt)
+		return
+	_acc += minf(real_dt, 0.5) * game_speed * (0.05 if ring_slow else focus_slow)
 	var guard: int = 0
 	while _acc >= STEP_S and guard < 120:
 		_acc -= STEP_S
 		guard += 1
 		step_once()
+		if hold_s > 0.0:
+			_acc = 0.0
+			break
 
 
 func step_once() -> void:
@@ -132,11 +158,7 @@ func step_once() -> void:
 	else:
 		battle.pending_kills.clear()
 
-	# Forward fresh battle events to 3D Arena & HUD
-	if battle.events.size() > _seen_events:
-		var fresh: Array = battle.events.slice(_seen_events)
-		_seen_events = battle.events.size()
-		battle_events_emitted.emit(fresh)
+	flush_events()
 
 	if battle.done:
 		if not active_challenge.is_empty():

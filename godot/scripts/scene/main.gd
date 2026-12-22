@@ -35,10 +35,10 @@ func _on_unit_selected(uid: int, side: String) -> void:
 	if side == "enemy":
 		GameSession.battle.manual_target_uid = uid
 		AudioManager.play_ui()
-		hud.show_toast("已鎖定集火目標")
+		hud.show_toast("全隊集火這隻妖物")
+		hud.on_enemy_focused()
 	else:
 		for u in GameSession.battle.allies:
 			if int(u["uid"]) == uid:
-				if GameSession.battle.manual_cast_hero(str(u["id"])):
-					hud.show_toast("手動施放 %s 技能！" % str(u["name"]))
+				hud._try_cast(str(u["id"]))
 				break

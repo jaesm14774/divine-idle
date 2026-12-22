@@ -53,6 +53,8 @@ func _run_all() -> void:
 	game_data = root.get_node("GameData")
 	save_mgr = root.get_node("SaveManager")
 	game_session = root.get_node("GameSession")
+	# save_now() without a path writes to save_path: point it away from the player's real save first.
+	game_session.save_path = "user://saves/test_session_save.json"
 	asset_pack_mgr = root.get_node("AssetPackManager")
 	net_transport = root.get_node("NetworkTransport")
 	perf_mon = root.get_node("PerfMonitor")

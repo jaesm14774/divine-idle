@@ -33,6 +33,15 @@ func _ready() -> void:
 	_cache["victory"] = _synth_chord([523.25, 659.25, 783.99], 0.42, 0.28)
 	_cache["defeat"] = _synth_tone(260.0, 110.0, 0.38, 0.26, false)
 	_cache["ui_click"] = _synth_tone(640.0, 480.0, 0.045, 0.16, false)
+	_cache["boom"] = _synth_noise(0.42, 0.42, 0.10, 72.0)
+	_cache["thunder"] = _synth_noise(0.36, 0.40, 0.55, 120.0)
+	_cache["blade"] = _synth_noise(0.16, 0.26, 0.85, 0.0)
+	_cache["wave"] = _synth_noise(0.50, 0.30, 0.22, 0.0)
+	_cache["dark"] = _synth_tone(150.0, 58.0, 0.32, 0.34, true)
+	_cache["bell"] = _synth_chord([587.3, 880.0, 1174.7], 0.50, 0.24)
+	_cache["shield"] = _synth_chord([392.0, 784.0], 0.26, 0.20)
+	_cache["death"] = _synth_tone(180.0, 48.0, 0.26, 0.30, true)
+	_cache["warn"] = _synth_tone(740.0, 520.0, 0.24, 0.20, false)
 	_cache["gacha"] = _synth_chord([392.0, 523.25, 659.25, 783.99], 0.48, 0.30)
 
 
@@ -87,6 +96,31 @@ func _synth_tone(freq_start: float, freq_end: float, dur: float, amp: float, add
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = SAMPLE_RATE
 	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+## Filtered noise burst. `bright` 0..1 opens the low-pass; `thump_hz` adds a falling bass note under it.
+func _synth_noise(dur: float, amp: float, bright: float, thump_hz: float) -> AudioStreamWAV:
+	var n: int = int(float(SAMPLE_RATE) * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var gen := RandomNumberGenerator.new()
+	gen.seed = 77
+	var low: float = 0.0
+	var phase: float = 0.0
+	for i in range(n):
+		var t: float = float(i) / float(maxi(1, n - 1))
+		low += (gen.randf_range(-1.0, 1.0) - low) * clampf(bright * (1.0 - t * 0.7), 0.02, 1.0)
+		var sig: float = low * (1.6 if bright < 0.3 else 0.9)
+		if thump_hz > 0.0:
+			phase += TAU * thump_hz * (1.0 - t * 0.55) / float(SAMPLE_RATE)
+			sig += sin(phase) * 0.8
+		var env: float = pow(1.0 - t, 2.0) * minf(1.0, t * 40.0)
+		data.encode_s16(i * 2, clampi(int(sig * env * amp * 32767.0), -32768, 32767))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
 	wav.data = data
 	return wav
 

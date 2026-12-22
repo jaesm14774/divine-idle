@@ -3,6 +3,11 @@ extends Control
 ## Native Godot 4 Ink-Jade-Gold (墨玉鎏金) HUD Controller.
 ## Connects GameSession + Arena3D + PerfMonitor + AssetPackManager into a full playable UI.
 
+const HeroCard := preload("res://scripts/scene/hero_card.gd")
+const VfxStyles := preload("res://scripts/scene/vfx_styles.gd")
+const BattleBanner := preload("res://scripts/scene/battle_banner.gd")
+const Coach := preload("res://scripts/scene/coach.gd")
+
 const COL_BG := Color(0.055, 0.075, 0.118, 0.94)
 const COL_CARD := Color(0.085, 0.115, 0.175, 0.96)
 const COL_BORDER := Color(0.76, 0.60, 0.28, 0.72)
@@ -33,7 +38,26 @@ var _boss_box: VBoxContainer
 var _boss_name_lbl: Label
 var _boss_bar: ProgressBar
 var _warn_lbl: Label
-var _hero_cards: Dictionary = {} # uid -> {btn, hp, sp}
+var _hero_cards: Dictionary = {} # uid -> HeroCard
+var _banner: BattleBanner
+var _coach: Coach = Coach.new()
+var _coach_on: bool = true
+var _coach_panel: PanelContainer
+var _coach_title: Label
+var _coach_text: Label
+var _coach_ok: Button
+var _coach_held_auto: bool = false
+var _coach_may_hold: bool = true
+var _prompt_lbl: Label
+var _prompt_box: PanelContainer
+var _bottom_bar: PanelContainer
+var _dock_btn: Button
+var _help_dialog: AcceptDialog
+var _pending_summary: String = ""
+var _gacha_reveal: bool = false
+var _gold_at_start: float = 0.0
+var _last_input_ms: int = -100000
+var _time: float = 0.0
 var _hero_sig: String = ""
 
 var _tab_buttons: Dictionary = {}
@@ -67,12 +91,88 @@ func _ready() -> void:
 	_connect_session()
 	_refresh_top_bar()
 	_rebuild_panel()
+	var gs: Node = _al("GameSession")
+	_coach.load_progress(gs.save_path == _al("SaveManager").SAVE_PATH)
+	_refresh_coach()
 
 
 func bind_arena(arena: Arena3D) -> void:
 	arena_ref = arena
-	if arena_ref != null:
-		arena_ref.floating_text_requested.connect(_spawn_floating_text)
+	if arena_ref == null:
+		return
+	arena_ref.floating_text_requested.connect(_spawn_floating_text)
+	arena_ref.skill_called.connect(_on_skill_called)
+	arena_ref.stage_started.connect(_on_stage_started)
+	arena_ref.wave_started.connect(_on_wave_started)
+	arena_ref.battle_resolved.connect(_on_battle_resolved)
+
+
+func _on_skill_called(info: Dictionary) -> void:
+	_banner.speed = _al("GameSession").game_speed
+	if bool(info["is_ult"]):
+		_banner.cutin(info)
+	else:
+		_banner.skill_plate(info, (info["pos"] as Vector2) - _banner.global_position)
+
+
+func _on_stage_started(b: BattleEngine) -> void:
+	_banner.clear_all()
+	for ft in _float_texts:
+		if is_instance_valid(ft["label"]):
+			ft["label"].queue_free()
+	_float_texts.clear()
+	_banner.speed = _al("GameSession").game_speed
+	_gold_at_start = float(_al("GameSession").state.get("gold", 0.0))
+	_hero_sig = ""
+	_refresh_top_bar()
+	_refresh_battle_overlay()
+	var gd: Node = _al("GameData")
+	var ch: Dictionary = _al("GameSession").active_challenge
+	var title: String = "第 %d 關・%s" % [b.stage, str(gd.chapter_of(b.stage).get("name", ""))]
+	var goal: String = "擊退 %d 波妖物" % b.total_waves
+	if not ch.is_empty():
+		title = str(ch.get("label", "挑戰"))
+	if b.is_world_boss:
+		goal = "%d 秒內盡量打出最高傷害" % int(b.time_limit)
+	elif b.is_boss:
+		goal = "撐到最後一波，擊敗魔王「%s」" % str(gd.enemy_by_id.get(gd.boss_of(b.stage), {}).get("name", "魔王"))
+	var lines: Array = [goal]
+	if not b.affix.is_empty():
+		lines.append("本關詞條【%s】%s" % [str(b.affix.get("name", "")), str(b.affix.get("desc", ""))])
+	_banner.announce(title, lines, COL_GOLD, 0.95 / maxf(1.0, _banner.speed), b.is_boss)
+
+
+func _on_wave_started(w: int, total: int, b: BattleEngine) -> void:
+	var names: Array = []
+	var boss_name: String = ""
+	for e in b.enemies:
+		if str(e.get("arch", "")) == "boss":
+			boss_name = str(e["name"])
+		if not names.has(str(e["name"])):
+			names.append(str(e["name"]))
+	if not boss_name.is_empty():
+		_banner.announce("魔王現身　%s" % boss_name, ["他蓄力時地面會變紅，用眩暈或沉默打斷"], Color(1.0, 0.52, 0.40), 1.0 / maxf(1.0, _banner.speed), true)
+		_al("AudioManager").play_sfx("domain")
+	else:
+		_banner.announce("第 %d / %d 波" % [w, total], ["、".join(names)], Color(0.95, 0.96, 1.0), 0.45 / maxf(1.0, _banner.speed))
+
+
+func _on_battle_resolved(b: BattleEngine) -> void:
+	var gs: Node = _al("GameSession")
+	var sp: float = clampf(float(gs.game_speed), 1.0, 1.6)
+	if b.won:
+		var lines: Array = [_pending_summary]
+		var rep: Dictionary = b.build_report()
+		var mvp: Dictionary = _al("GameData").hero_by_id.get(str(rep.get("mvp", "")), {})
+		if not mvp.is_empty():
+			lines.append("本場最佳：%s　用時 %.1f 秒" % [str(mvp["name"]), b.elapsed])
+		_banner.announce("勝利", lines, COL_GOLD, 0.95 / sp)
+	else:
+		var why: String = "時間到，輸出不夠：先升級斬伐型神明" if b.elapsed >= b.time_limit else "隊伍倒下了：升級守護與輔佑，或換陣法"
+		if b.elapsed < b.time_limit and b.allies.any(func(u): return bool(u["alive"])):
+			why = "這次先撤退，隨時可以再來"
+		_banner.announce("戰敗", [_pending_summary, why, "右邊「下一步」有最快的變強方法"], Color(1.0, 0.46, 0.40), 1.9 / sp, true)
+	_al("AudioManager").play_sfx("victory" if b.won else "defeat")
 
 
 func _connect_session() -> void:
@@ -80,14 +180,12 @@ func _connect_session() -> void:
 		_refresh_top_bar()
 		_panel_dirty = true
 	)
-	_al("GameSession").stage_finished.connect(func(won: bool, _stg: int, summary: String):
-		show_toast(summary)
-		_al("AudioManager").play_sfx("victory" if won else "defeat")
+	_al("GameSession").stage_finished.connect(func(_won: bool, _stg: int, summary: String):
+		_pending_summary = summary
 		_panel_dirty = true
 	)
 	_al("GameSession").challenge_finished.connect(func(res: Dictionary):
-		show_toast("%s：%s" % [str(res.get("title", "挑戰")), str(res.get("summary", ""))])
-		_al("AudioManager").play_sfx("victory" if bool(res.get("won", false)) else "defeat")
+		_pending_summary = "%s：%s" % [str(res.get("title", "挑戰")), str(res.get("summary", ""))]
 		_panel_dirty = true
 	)
 	_al("GameSession").offline_reward_ready.connect(func(r: Dictionary):
@@ -150,18 +248,27 @@ func _build_layout() -> void:
 	)
 	top_h.add_child(_speed_btn)
 
-	_autocast_btn = _make_btn("自動施法:開", func():
+	_autocast_btn = _make_btn("自動施法：開", func():
 		_al("AudioManager").play_ui()
 		_al("GameSession").auto_cast = not _al("GameSession").auto_cast
+		_coach_held_auto = false
+		_coach_may_hold = false # the player decided; the tutorial no longer touches this switch
 		_refresh_top_bar()
 	)
 	top_h.add_child(_autocast_btn)
 
-	_mute_btn = _make_btn("音效:開", func():
+	_mute_btn = _make_btn("音效：開", func():
 		_al("AudioManager").set_muted(not _al("AudioManager").muted)
 		_refresh_top_bar()
 	)
 	top_h.add_child(_mute_btn)
+
+	top_h.add_child(_make_btn("玩法說明", func():
+		_al("AudioManager").play_ui()
+		_open_dialog(_help_dialog)
+	))
+	_dock_btn = _make_btn("收起面板", _toggle_dock)
+	top_h.add_child(_dock_btn)
 
 	var perf_toggle := _make_btn("效能", func():
 		_al("AudioManager").play_ui()
@@ -196,21 +303,27 @@ func _build_layout() -> void:
 	_float_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left_overlay.add_child(_float_layer)
 
+	_banner = BattleBanner.new()
+	left_overlay.add_child(_banner)
+
 	_domain_banner = Label.new()
 	_domain_banner.set_anchors_preset(PRESET_TOP_WIDE)
 	_domain_banner.offset_top = 10
 	_domain_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_domain_banner.add_theme_color_override("font_color", COL_GOLD)
 	_domain_banner.add_theme_font_size_override("font_size", 18)
+	_domain_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	_domain_banner.add_theme_constant_override("outline_size", 7)
 	_domain_banner.visible = false
 	left_overlay.add_child(_domain_banner)
 
 	_toast_lbl = Label.new()
-	_toast_lbl.set_anchors_preset(PRESET_TOP_WIDE)
-	_toast_lbl.offset_top = 42
+	_toast_lbl.set_anchors_preset(PRESET_BOTTOM_WIDE) # by the fighters' feet; _process keeps it above the tutorial panel
+	_toast_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	_toast_lbl.add_theme_constant_override("outline_size", 7)
 	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.70))
-	_toast_lbl.add_theme_font_size_override("font_size", 14)
+	_toast_lbl.add_theme_font_size_override("font_size", 17)
 	_toast_lbl.visible = false
 	left_overlay.add_child(_toast_lbl)
 
@@ -259,16 +372,29 @@ func _build_layout() -> void:
 	_warn_lbl.visible = false
 	info_v.add_child(_warn_lbl)
 
-	# Bottom Hero Strip + Divine Skill Bar inside Left Overlay
+	left_overlay.move_child(_banner, -1) # a cut-in covers the small status lines, not the other way round
+	_build_coach_panel(left_overlay)
+
+	# Bottom: live prompt, divine skill bar and hero cards
 	var bottom_bar := PanelContainer.new()
+	_bottom_bar = bottom_bar
 	bottom_bar.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	bottom_bar.offset_top = -148
-	bottom_bar.add_theme_stylebox_override("panel", _make_box(Color(0.04, 0.06, 0.10, 0.88), COL_BORDER, 6, 8))
+	bottom_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom_bar.add_theme_stylebox_override("panel", _make_box(Color(0.04, 0.06, 0.10, 0.94), COL_BORDER, 6, 8))
 	left_overlay.add_child(bottom_bar)
 
 	var bot_v := VBoxContainer.new()
 	bot_v.add_theme_constant_override("separation", 6)
 	bottom_bar.add_child(bot_v)
+
+	_prompt_box = PanelContainer.new()
+	_prompt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bot_v.add_child(_prompt_box)
+	_prompt_lbl = Label.new()
+	_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_lbl.clip_text = true
+	_prompt_lbl.add_theme_font_size_override("font_size", 17)
+	_prompt_box.add_child(_prompt_lbl)
 
 	var ult_row := HBoxContainer.new()
 	ult_row.add_theme_constant_override("separation", 10)
@@ -277,7 +403,8 @@ func _build_layout() -> void:
 	_ult_bar = ProgressBar.new()
 	_ult_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ult_bar.max_value = 100.0
-	_ult_bar.show_percentage = true
+	_ult_bar.show_percentage = false
+	_ult_bar.size_flags_vertical = Control.SIZE_FILL
 	var ufill := StyleBoxFlat.new()
 	ufill.bg_color = Color(0.92, 0.72, 0.26)
 	ufill.set_corner_radius_all(4)
@@ -287,9 +414,18 @@ func _build_layout() -> void:
 	_ult_bar.add_theme_stylebox_override("fill", ufill)
 	_ult_bar.add_theme_stylebox_override("background", ubg)
 	ult_row.add_child(_ult_bar)
+	var ult_hint := Label.new()
+	ult_hint.text = "全隊神通　打人、挨打都會累積"
+	ult_hint.set_anchors_preset(PRESET_FULL_RECT)
+	ult_hint.offset_left = 12
+	ult_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ult_hint.add_theme_font_size_override("font_size", 14)
+	ult_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	ult_hint.add_theme_constant_override("outline_size", 6)
+	_ult_bar.add_child(ult_hint)
 
 	_ult_btn = _make_btn("神通蓄力中", _on_ult_button_pressed)
-	_ult_btn.custom_minimum_size = Vector2(150, 30)
+	_ult_btn.custom_minimum_size = Vector2(250, 34)
 	ult_row.add_child(_ult_btn)
 
 	_hero_strip = HBoxContainer.new()
@@ -299,11 +435,12 @@ func _build_layout() -> void:
 	# Timing Ring Overlay
 	_timing_panel = PanelContainer.new()
 	_timing_panel.set_anchors_preset(PRESET_CENTER)
-	_timing_panel.custom_minimum_size = Vector2(340, 120)
-	_timing_panel.offset_left = -170
-	_timing_panel.offset_right = 170
-	_timing_panel.offset_top = -60
-	_timing_panel.offset_bottom = 60
+	# Above the fighters' heads, wide enough to aim
+	_timing_panel.custom_minimum_size = Vector2(520, 0)
+	_timing_panel.offset_left = -260
+	_timing_panel.offset_right = 260
+	_timing_panel.offset_top = -232
+	_timing_panel.offset_bottom = -112
 	_timing_panel.add_theme_stylebox_override("panel", _make_box(Color(0.08, 0.09, 0.16, 0.96), COL_GOLD, 12, 14))
 	_timing_panel.visible = false
 	left_overlay.add_child(_timing_panel)
@@ -312,12 +449,17 @@ func _build_layout() -> void:
 	tv.add_theme_constant_override("separation", 8)
 	_timing_panel.add_child(tv)
 	var t_lbl := Label.new()
-	t_lbl.text = "✦ 神通時機環：停在金色區間（40%–60%）釋放 ×1.5！"
+	t_lbl.text = "再按一次空白鍵，停在金色威力 ×1.5"
 	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t_lbl.add_theme_color_override("font_color", COL_GOLD)
 	tv.add_child(t_lbl)
 	_timing_bar = ProgressBar.new()
 	_timing_bar.max_value = 100.0
+	_timing_bar.show_percentage = false
+	_timing_bar.custom_minimum_size = Vector2(0, 38)
+	_timing_bar.add_theme_stylebox_override("background", _make_box(Color(0.42, 0.12, 0.12, 1.0), Color(0, 0, 0, 0.6), 4, 0))
+	_timing_bar.add_theme_stylebox_override("fill", StyleBoxEmpty.new())
+	_timing_bar.draw.connect(_draw_timing_zones)
 	tv.add_child(_timing_bar)
 	var t_fire := _make_btn("立即釋放神通！", _confirm_timing_ring)
 	tv.add_child(t_fire)
@@ -366,6 +508,8 @@ func _build_layout() -> void:
 	_panel_body.add_theme_constant_override("separation", 8)
 	_panel_scroll.add_child(_panel_body)
 
+	_build_help_dialog()
+
 	# Save Import/Export Dialog (SAVE_VERSION=11 JSON, compatible with legacy saves)
 	_save_dialog = AcceptDialog.new()
 	_save_dialog.title = "存檔匯入 / 匯出（SAVE_VERSION=11 JSON）"
@@ -404,8 +548,222 @@ func _make_btn(label_text: String, cb: Callable) -> Button:
 	b.add_theme_stylebox_override("hover", _make_box(Color(0.14, 0.18, 0.27, 0.98), COL_GOLD, 6, 6))
 	b.add_theme_stylebox_override("pressed", _make_box(Color(0.18, 0.16, 0.12, 0.98), COL_GOLD, 6, 6))
 	b.add_theme_color_override("font_color", COL_TEXT)
+	b.focus_mode = Control.FOCUS_NONE # keyboard is reserved for casting (1-5, space, A, S)
 	b.pressed.connect(cb)
 	return b
+
+
+## Gold button: "this one is worth pressing now"
+func _mark_primary(b: Button) -> void:
+	b.add_theme_stylebox_override("normal", _make_box(Color(0.46, 0.30, 0.06, 0.98), COL_GOLD, 6, 6))
+	b.add_theme_stylebox_override("hover", _make_box(Color(0.60, 0.40, 0.10, 0.98), COL_GOLD, 6, 6))
+
+
+func _rarity_color(r: String) -> Color:
+	return COL_GOLD if r == "SSR" else (Color(0.78, 0.62, 1.0) if r == "SR" else Color(0.70, 0.84, 0.98))
+
+
+func _portrait_box(hid: String, rarity: String, sz: Vector2) -> PanelContainer:
+	var col: Color = _rarity_color(rarity)
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", _make_box(Color(col.r * 0.20, col.g * 0.18, col.b * 0.22, 1.0), col, 6, 2))
+	pc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var tr := TextureRect.new()
+	tr.texture = Unit3D._load_unit_texture(hid, "ally")
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = sz
+	pc.add_child(tr)
+	return pc
+
+
+## Small muted explanation under a section title
+func _add_note(box: Control, text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_color", COL_MUTED)
+	box.add_child(l)
+
+
+## Only one dialog at a time: two exclusive windows would lock each other out.
+func _open_dialog(d: AcceptDialog) -> void:
+	for other in [_help_dialog, _save_dialog]:
+		if other != d and other.visible:
+			other.hide()
+	if not d.visible:
+		d.popup_centered()
+
+
+func _toggle_dock() -> void:
+	_right_dock.visible = not _right_dock.visible
+	_dock_btn.text = "收起面板" if _right_dock.visible else "展開面板"
+
+
+func _build_help_dialog() -> void:
+	_help_dialog = AcceptDialog.new()
+	_help_dialog.title = "玩法說明"
+	_help_dialog.ok_button_text = "開打"
+	_help_dialog.min_size = Vector2(620, 470)
+	_help_dialog.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.08, 0.13, 1.0), COL_BORDER, 6, 12))
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(590, 0) # without a width the wrapped label asks for the whole screen height
+	l.add_theme_font_size_override("font_size", 16)
+	l.text = "\n".join([
+		"目標：帶五位神明一路往上推關。每關 3 波，每 10 關一隻魔王。",
+		"",
+		"戰鬥",
+		"・神明會自己普攻。技能好了卡片會亮金框，按 1～5 施放（自動施法開著時會自己放）。",
+		"・敵人腳下出現紅圈代表在蓄力。用有「眩暈」或「沉默」的技能可以打斷。",
+		"・被眩暈、灼燒、破甲的敵人有黃色準星，這時打他多 20% 傷害。",
+		"・神通條滿了按空白鍵，再按一次停在金色區間，威力 ×1.5。",
+		"・點妖物可以指定集火。",
+		"",
+		"變強",
+		"・靈石升級、仙露突破、天命符抽神明。不知道做什麼就看右邊的「下一步」。",
+		"・關掉遊戲也會累積收益，回來時一次領。",
+		"",
+		"按鍵：1～5 施放　空白鍵 神通　A 自動／手動　S 加速　H 說明",
+	])
+	_help_dialog.add_child(l)
+	_help_dialog.add_button("重看新手引導", true, "coach")
+	_help_dialog.custom_action.connect(func(_a: StringName):
+		_coach.restart()
+		_coach_may_hold = true
+		_coach_on = true
+		_help_dialog.hide()
+		_refresh_coach()
+	)
+	add_child(_help_dialog)
+
+
+func _build_coach_panel(parent: Control) -> void:
+	_coach_panel = PanelContainer.new()
+	_coach_panel.set_anchors_preset(PRESET_CENTER_BOTTOM)
+	_coach_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_coach_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_coach_panel.offset_bottom = -198
+	_coach_panel.offset_top = -198
+	_coach_panel.custom_minimum_size = Vector2(560, 0)
+	_coach_panel.add_theme_stylebox_override("panel", _make_box(Color(0.10, 0.08, 0.03, 0.96), COL_GOLD, 10, 12))
+	_coach_panel.visible = false
+	parent.add_child(_coach_panel)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	_coach_panel.add_child(h)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 2)
+	h.add_child(v)
+	_coach_title = Label.new()
+	_coach_title.add_theme_color_override("font_color", COL_GOLD)
+	_coach_title.add_theme_font_size_override("font_size", 19)
+	v.add_child(_coach_title)
+	_coach_text = Label.new()
+	_coach_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_coach_text.add_theme_font_size_override("font_size", 15)
+	v.add_child(_coach_text)
+	var bv := VBoxContainer.new()
+	h.add_child(bv)
+	_coach_ok = _make_btn("知道了", func(): _coach_did("look"))
+	bv.add_child(_coach_ok)
+	bv.add_child(_make_btn("略過教學", func():
+		_coach.skip()
+		_refresh_coach()
+	))
+
+
+func set_coach_enabled(on: bool) -> void:
+	_coach_on = on
+	_refresh_coach()
+
+
+func _coach_did(id: String) -> void:
+	_last_input_ms = Time.get_ticks_msec()
+	if _coach_on and _coach.did(id):
+		_al("AudioManager").play_sfx("bell")
+		if _coach.done:
+			show_toast("教學完成！之後照著金色提示玩就行")
+		_refresh_coach()
+
+
+func _refresh_coach() -> void:
+	var st: Dictionary = _coach.current() if _coach_on else {}
+	_coach_panel.visible = not st.is_empty()
+	var gs: Node = _al("GameSession")
+	# Casting is taught by hand: auto-cast would grab every skill before the player can. Only once they pressed
+	# "got it", and only while somebody is there: an idle save must keep fighting at full strength.
+	var wants_manual: bool = not st.is_empty() and str(st["id"]) == "cast" and _coach_may_hold and _player_active(40.0)
+	if wants_manual and gs.auto_cast:
+		_coach_held_auto = true
+		gs.auto_cast = false
+	elif not wants_manual and _coach_held_auto:
+		_coach_held_auto = false
+		gs.auto_cast = true
+	_refresh_top_bar()
+	if st.is_empty():
+		return
+	_coach_title.text = "新手 %d/%d　%s" % [_coach.step + 1, Coach.STEPS.size(), str(st["title"])]
+	_coach_text.text = str(st["text"])
+	_coach_ok.visible = not str(st["btn"]).is_empty()
+
+
+func _player_active(within_s: float) -> bool:
+	return Time.get_ticks_msec() - _last_input_ms < int(within_s * 1000.0)
+
+
+# ---------------------------------------------------------------- keyboard
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton or event is InputEventKey:
+		_last_input_ms = Time.get_ticks_msec()
+		if not _coach_held_auto and _coach_may_hold and _coach_on and str(_coach.current().get("id", "")) == "cast":
+			_refresh_coach()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo or _help_dialog.visible or _save_dialog.visible:
+		return
+	match k.keycode:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			_cast_slot(int(k.keycode) - int(KEY_1))
+		KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5:
+			_cast_slot(int(k.keycode) - int(KEY_KP_1))
+		KEY_SPACE:
+			if _timing_active:
+				_confirm_timing_ring()
+			else:
+				_on_ult_button_pressed()
+		KEY_A: _autocast_btn.pressed.emit()
+		KEY_S: _speed_btn.pressed.emit()
+		KEY_H: _open_dialog(_help_dialog)
+		_: return
+	get_viewport().set_input_as_handled()
+
+
+func _cast_slot(i: int) -> void:
+	var b: BattleEngine = _al("GameSession").battle
+	if b != null and i < b.allies.size():
+		_try_cast(str(b.allies[i]["id"]))
+
+
+func _try_cast(hid: String) -> bool:
+	var gs: Node = _al("GameSession")
+	if gs.battle == null or gs.hold_s > 0.6:
+		return false
+	if gs.battle.manual_cast_hero(hid):
+		gs.flush_events()
+		_coach_did("cast")
+		return true
+	show_toast("技能還在冷卻，或這位神明被控制住了")
+	return false
+
+
+func on_enemy_focused() -> void:
+	_coach_did("focus")
 
 
 func show_toast(msg: String) -> void:
@@ -417,25 +775,38 @@ func show_toast(msg: String) -> void:
 
 
 func _spawn_floating_text(screen_pos: Vector2, text: String, color: Color, scale_mult: float) -> void:
-	if _float_layer == null:
+	if _float_layer == null or _float_texts.size() > 70:
 		return
 	var l := Label.new()
 	l.text = text
+	var fs: int = int(round(23.0 * scale_mult))
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
-	l.add_theme_constant_override("outline_size", 5)
-	l.add_theme_font_size_override("font_size", int(round(16.0 * scale_mult)))
-	var bounds: Vector2 = _float_layer.size
-	var pos: Vector2 = screen_pos + Vector2(randf_range(-24.0, 24.0), -12.0)
-	if bounds.x > 160.0 and bounds.y > 160.0:
-		pos.x = clampf(pos.x, 12.0, bounds.x - 120.0)
-		pos.y = clampf(pos.y, 48.0, bounds.y - 164.0)
-	l.position = pos
+	l.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.05, 0.96))
+	l.add_theme_constant_override("outline_size", 7 + int(fs / 8.0))
+	l.add_theme_font_size_override("font_size", fs)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_float_layer.add_child(l)
-	_float_texts.append({"label": l, "vel_y": -48.0, "life": 0.0, "max_life": 0.92})
+	l.reset_size()
+	l.pivot_offset = l.size * 0.5
+	# screen_pos is in viewport space; the layer starts below the top bar
+	var pos: Vector2 = screen_pos - _float_layer.global_position - l.size * 0.5 + Vector2(randf_range(-10.0, 10.0), 0.0)
+	# Stack fresh numbers instead of printing them on top of each other
+	for ft in _float_texts:
+		var o: Label = ft["label"]
+		if is_instance_valid(o) and float(ft["life"]) < 0.30 and absf(o.position.x - pos.x) < 60.0 and absf(o.position.y - pos.y) < float(fs) * 0.85:
+			pos.y = o.position.y - float(fs) * 0.85
+	var bounds: Vector2 = _float_layer.size
+	if bounds.x > 160.0 and bounds.y > 160.0:
+		pos.x = clampf(pos.x, 6.0, bounds.x - l.size.x - 6.0)
+		pos.y = clampf(pos.y, 30.0, bounds.y - 200.0)
+	l.position = pos
+	_float_texts.append({"label": l, "vel_y": -46.0, "life": 0.0, "max_life": (0.85 + 0.15 * minf(2.0, scale_mult)) / clampf(float(_al("GameSession").game_speed), 1.0, 2.2)})
 
 
 func _process(delta: float) -> void:
+	_time += delta
+	if _help_dialog.visible or _save_dialog.visible: # nobody should lose a fight while reading
+		_al("GameSession").hold(0.1)
 	# Floating combat numbers
 	var kept: Array = []
 	for ft in _float_texts:
@@ -447,13 +818,16 @@ func _process(delta: float) -> void:
 		if r >= 1.0:
 			lbl.queue_free()
 			continue
-		lbl.position.y += float(ft["vel_y"]) * delta
-		lbl.modulate.a = 1.0 - r * r
+		lbl.position.y += float(ft["vel_y"]) * delta * (1.0 - r)
+		lbl.scale = Vector2.ONE * (1.0 + 0.7 * maxf(0.0, 1.0 - float(ft["life"]) / 0.13))
+		lbl.modulate.a = 1.0 - pow(r, 4.0)
 		kept.append(ft)
 	_float_texts = kept
 
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
+		_toast_lbl.offset_bottom = -200.0 - (_coach_panel.size.y + 4.0 if _coach_panel.visible else 0.0)
+		_toast_lbl.offset_top = _toast_lbl.offset_bottom - 28.0
 		if _toast_timer <= 0.0:
 			_toast_lbl.visible = false
 
@@ -473,7 +847,7 @@ func _process(delta: float) -> void:
 		if _perf_lbl.visible:
 			_perf_lbl.text = _al("PerfMonitor").format_line()
 	_strip_acc += delta
-	if _strip_acc >= 0.20:
+	if _strip_acc >= 0.05:
 		_strip_acc = 0.0
 		_refresh_battle_overlay()
 	if _panel_dirty and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -481,7 +855,8 @@ func _process(delta: float) -> void:
 		_rebuild_panel()
 	if arena_ref != null and _right_dock != null:
 		var vp_w: float = get_viewport_rect().size.x
-		arena_ref.set_right_inset(maxf(0.0, vp_w - _right_dock.get_global_rect().position.x))
+		arena_ref.set_right_inset(maxf(0.0, vp_w - _right_dock.get_global_rect().position.x) if _right_dock.visible else 0.0)
+		arena_ref.set_bottom_inset(_bottom_bar.size.y)
 
 
 func _refresh_top_bar() -> void:
@@ -502,12 +877,14 @@ func _refresh_top_bar() -> void:
 		int(st.get("dao", 0)),
 	]
 	_speed_btn.text = "%d×" % int(round(_al("GameSession").game_speed))
-	_autocast_btn.text = "自動施法:" + ("開" if _al("GameSession").auto_cast else "關")
-	_mute_btn.text = "音效:" + ("關" if _al("AudioManager").muted else "開")
+	_autocast_btn.text = "自動施法：" + ("開" if _al("GameSession").auto_cast else "關")
+	_mute_btn.text = "音效：" + ("關" if _al("AudioManager").muted else "開")
 
 
 func _refresh_battle_overlay() -> void:
-	var b: BattleEngine = _al("GameSession").battle
+	var gs: Node = _al("GameSession")
+	# While a result is on screen the arena still shows the finished battle: keep the HUD on the same one.
+	var b: BattleEngine = arena_ref.shown_battle() if arena_ref != null and arena_ref.shown_battle() != null else gs.battle
 	if b == null:
 		return
 	# Domain banner
@@ -522,13 +899,32 @@ func _refresh_battle_overlay() -> void:
 	var u_name: String = str(b.ult_def.get("name", "神通"))
 	var ult_ready: bool = b.ult_gauge >= 100.0
 	if ult_ready:
-		_ult_btn.text = "⚡ 施放 %s！" % u_name
+		_ult_btn.text = "⚡ 空白鍵 施放「%s」" % u_name
 	else:
-		_ult_btn.text = "%s (%d%%)" % [u_name, int(floor(b.ult_gauge))]
+		_ult_btn.text = "神通「%s」 %d%%" % [u_name, int(floor(b.ult_gauge))]
+	_ult_btn.modulate = Color.WHITE.lerp(Color(1.8, 1.4, 0.7), 0.5 + 0.5 * sin(_time * 8.0)) if ult_ready else Color.WHITE
+	# A full gauge auto-fires after one battle second. If somebody is at the controls, stretch that moment.
+	gs.focus_slow = 0.35 if ult_ready and b == gs.battle and _player_active(20.0) and gs.auto_cast and not b.done else 1.0
+	if _coach_held_auto and not _player_active(40.0):
+		_refresh_coach()
 	_ult_btn.disabled = not ult_ready or _timing_active
 
 	_refresh_battle_info(b)
 	_refresh_hero_cards(b)
+	_refresh_prompt(b)
+
+
+func _refresh_prompt(b: BattleEngine) -> void:
+	var pr: Dictionary = Coach.prompt(b, _al("GameSession").auto_cast) if not b.done else {"text": "", "level": 0, "card": -1, "divine": false}
+	_prompt_lbl.text = "再按一次空白鍵，停在金色！" if _timing_active else str(pr["text"])
+	var lv: int = int(pr["level"])
+	var hot: float = 0.5 + 0.5 * sin(_time * 8.0)
+	_prompt_lbl.add_theme_color_override("font_color", [COL_MUTED, COL_GOLD, Color(1.0, 0.97, 0.86)][lv])
+	_prompt_box.add_theme_stylebox_override("panel", _make_box([Color(0.05, 0.07, 0.12, 0.6), Color(0.16, 0.12, 0.04, 0.9), Color(0.42, 0.10, 0.06, 0.95).lerp(Color(0.62, 0.20, 0.06, 0.95), hot)][lv], [Color(0.3, 0.36, 0.48, 0.5), COL_BORDER, Color(1.0, 0.62, 0.26)][lv], 6, 4))
+	for i in range(b.allies.size()):
+		var card: HeroCard = _hero_cards.get(int(b.allies[i]["uid"]), null)
+		if card != null:
+			card.nudge = i == int(pr["card"]) and lv > 0
 
 
 ## Wave / timer line, boss HP bar and the "interrupt it!" warning for any charging enemy.
@@ -543,7 +939,10 @@ func _refresh_battle_info(b: BattleEngine) -> void:
 				boss = e
 			if float(e.get("charge_left", 0.0)) > 0.0 and (charging.is_empty() or float(e["charge_left"]) < float(charging["charge_left"])):
 				charging = e
-	_info_lbl.text = "第 %d/%d 波｜敵 %d｜剩餘 %ds" % [b.wave, b.total_waves, live, maxi(0, int(ceil(b.time_limit - b.elapsed)))]
+	var pips: String = ""
+	for i in range(b.total_waves):
+		pips += "●" if i < b.wave else "○"
+	_info_lbl.text = "%s 第 %d/%d 波　敵人 %d　剩 %d 秒" % [pips, b.wave, b.total_waves, live, maxi(0, int(ceil(b.time_limit - b.elapsed)))]
 	if boss.is_empty():
 		_boss_box.visible = false
 	else:
@@ -553,8 +952,7 @@ func _refresh_battle_info(b: BattleEngine) -> void:
 	if charging.is_empty():
 		_warn_lbl.visible = false
 	else:
-		_warn_lbl.visible = true
-		_warn_lbl.text = "⚠ %s 蓄力中（%.1fs）— 眩暈或沉默可打斷！" % [str(charging["name"]), float(charging["charge_left"])]
+		_warn_lbl.visible = false # the prompt line above the hero cards says it, with the key to press
 
 
 ## Hero cards are built once per line-up and then updated in place; rebuilding them every refresh
@@ -570,70 +968,24 @@ func _refresh_hero_cards(b: BattleEngine) -> void:
 		for c in _hero_strip.get_children():
 			_hero_strip.remove_child(c)
 			c.queue_free()
-		for u in b.allies:
-			_hero_cards[int(u["uid"])] = _build_hero_card(str(u["id"]))
+		for i in range(b.allies.size()):
+			_hero_cards[int(b.allies[i]["uid"])] = _build_hero_card(str(b.allies[i]["id"]), i + 1)
 	for u in b.allies:
-		var card: Dictionary = _hero_cards.get(int(u["uid"]), {})
-		if card.is_empty():
-			continue
-		var alive: bool = bool(u["alive"])
-		var hp_pct: float = float(u["hp"]) / maxf(1.0, float(u["max_hp"])) * 100.0
-		var sp_pct: int = int(floor(float(u["spirit"])))
-		var cd_left: float = float(u["skill_cd"])
-		var status_str: String
-		if not alive:
-			status_str = "陣亡"
-		elif float(u["stun"]) > 0.0:
-			status_str = "眩暈"
-		elif float(u["silence"]) > 0.0:
-			status_str = "沉默"
-		elif cd_left <= 0.0:
-			status_str = "奧義就緒！" if sp_pct >= 100 else "可施法"
-		else:
-			status_str = "%.1fs" % cd_left
-		var btn: Button = card["btn"]
-		btn.text = "%s\n%s" % [str(u["name"]), status_str]
-		btn.disabled = not alive
-		(card["hp"] as ProgressBar).value = hp_pct
-		(card["sp"] as ProgressBar).value = float(sp_pct)
-		(card["btn"] as Button).tooltip_text = "HP %d%%｜怒氣 %d｜點擊手動施放" % [int(round(hp_pct)), sp_pct]
+		var card: HeroCard = _hero_cards.get(int(u["uid"]), null)
+		if card != null:
+			card.update_from(u)
 
 
-func _build_hero_card(hid: String) -> Dictionary:
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 2)
-	_hero_strip.add_child(box)
-	var btn := _make_btn("", func():
+func _build_hero_card(hid: String, key: int) -> HeroCard:
+	var card := HeroCard.new()
+	card.build(hid, key)
+	card.add_overlay()
+	card.pressed.connect(func():
 		_al("AudioManager").play_ui()
-		if _al("GameSession").battle != null:
-			if not _al("GameSession").battle.manual_cast_hero(hid):
-				show_toast("技能冷卻中或被控制，暫時無法施放")
+		_try_cast(hid)
 	)
-	btn.custom_minimum_size = Vector2(0, 44)
-	box.add_child(btn)
-	var hp := _thin_bar(Color(0.36, 0.86, 0.50))
-	box.add_child(hp)
-	var sp := _thin_bar(Color(0.95, 0.72, 0.25))
-	box.add_child(sp)
-	return {"btn": btn, "hp": hp, "sp": sp}
-
-
-func _thin_bar(col: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.max_value = 100.0
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 6)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = col
-	fill.set_corner_radius_all(3)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.04, 0.05, 0.08, 0.85)
-	bg.set_corner_radius_all(3)
-	bar.add_theme_stylebox_override("fill", fill)
-	bar.add_theme_stylebox_override("background", bg)
-	return bar
+	_hero_strip.add_child(card)
+	return card
 
 
 func _on_ult_button_pressed() -> void:
@@ -649,6 +1001,20 @@ func _on_ult_button_pressed() -> void:
 	gs.ring_slow = true
 
 
+## Red = weak, green = good, gold = perfect; the white pointer is where it stops now.
+func _draw_timing_zones() -> void:
+	var w: float = _timing_bar.size.x
+	var h: float = _timing_bar.size.y
+	_timing_bar.draw_rect(Rect2(w * 0.25, 2, w * 0.50, h - 4), Color(0.20, 0.52, 0.34))
+	_timing_bar.draw_rect(Rect2(w * 0.40, 2, w * 0.20, h - 4), Color(1.0, 0.78, 0.24))
+	var f: Font = _timing_bar.get_theme_default_font()
+	for z in [[0.0, 0.25, "×0.85"], [0.25, 0.15, "×1.2"], [0.40, 0.20, "×1.5"], [0.60, 0.15, "×1.2"], [0.75, 0.25, "×0.85"]]:
+		_timing_bar.draw_string(f, Vector2(w * float(z[0]), h * 0.5 + 6.0), str(z[2]), HORIZONTAL_ALIGNMENT_CENTER, w * float(z[1]), 16, Color(0.12, 0.08, 0.02) if str(z[2]) == "×1.5" else Color(1, 1, 1, 0.9))
+	var x: float = w * _timing_bar.value / 100.0
+	_timing_bar.draw_rect(Rect2(x - 4.0, -5.0, 8.0, h + 10.0), Color(0.05, 0.05, 0.08))
+	_timing_bar.draw_rect(Rect2(x - 2.0, -5.0, 4.0, h + 10.0), Color.WHITE)
+
+
 func _close_timing_ring() -> void:
 	_timing_active = false
 	_timing_panel.visible = false
@@ -662,6 +1028,8 @@ func _confirm_timing_ring() -> void:
 	_close_timing_ring()
 	var q: String = "perfect" if (v >= 40.0 and v <= 60.0) else ("good" if (v >= 25.0 and v <= 75.0) else "miss")
 	if _al("GameSession").battle != null and _al("GameSession").battle.fire_divine_ult(q):
+		_al("GameSession").flush_events()
+		_coach_did("divine")
 		show_toast("神通時機判定：%s！" % ("完美 ×1.5" if q == "perfect" else ("良好 ×1.2" if q == "good" else "失準 ×0.85")))
 
 
@@ -707,7 +1075,8 @@ func _add_section(title: String) -> VBoxContainer:
 
 func _build_battle_tab() -> void:
 	var st: Dictionary = _al("GameSession").state
-	var s1 := _add_section("征戰控制與減負")
+	_build_next_step(st)
+	var s1 := _add_section("推關設定")
 	var row1 := HBoxContainer.new()
 	row1.add_theme_constant_override("separation", 6)
 	s1.add_child(row1)
@@ -730,7 +1099,7 @@ func _build_battle_tab() -> void:
 		))
 
 	# Focus tactic
-	var s2 := _add_section("集火戰術與陣法")
+	var s2 := _add_section("優先攻擊誰／站位陣法")
 	var f_row := HBoxContainer.new()
 	f_row.add_theme_constant_override("separation", 4)
 	s2.add_child(f_row)
@@ -763,7 +1132,7 @@ func _build_battle_tab() -> void:
 
 	# Monster intel for the actual monsters appearing in this stage's waves
 	var cur_stg: int = int(st.get("stage", 1))
-	var s3 := _add_section("本關妖物特性與招式對策")
+	var s3 := _add_section("這關的妖物怎麼打")
 	var seen_eids: Dictionary = {}
 	var stage_eids: Array = []
 	for w_i in range(3):
@@ -818,6 +1187,71 @@ func _build_battle_tab() -> void:
 			s4.add_child(rl)
 
 
+## What to aim for and the single most useful thing to do right now, with a button that does it.
+func _build_next_step(st: Dictionary) -> void:
+	var gd: Node = _al("GameData")
+	var gs: Node = _al("GameSession")
+	var stg: int = int(st.get("stage", 1))
+	var boss_stg: int = int(ceil(float(stg) / 10.0)) * 10
+	var box := _add_section("目標：第 %d 關魔王「%s」" % [boss_stg, str(gd.enemy_by_id.get(gd.boss_of(boss_stg), {}).get("name", ""))])
+	var bar := ProgressBar.new()
+	bar.max_value = 10.0
+	bar.value = float((stg - 1) % 10)
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 12)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.90, 0.66, 0.24)
+	fill.set_corner_radius_all(5)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.03, 0.04, 0.07, 0.9)
+	bg.set_corner_radius_all(5)
+	bar.add_theme_stylebox_override("fill", fill)
+	bar.add_theme_stylebox_override("background", bg)
+	box.add_child(bar)
+	var step: Dictionary = _next_step(st, gs, gd)
+	var l := Label.new()
+	l.text = "下一步　" + str(step["text"])
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 15)
+	box.add_child(l)
+	if step.has("btn"):
+		var b := _make_btn(str(step["btn"]), func():
+			(step["fn"] as Callable).call()
+			_coach_did("grow")
+		)
+		_mark_primary(b)
+		b.add_theme_font_size_override("font_size", 16)
+		box.add_child(b)
+
+
+func _next_step(st: Dictionary, gs: Node, gd: Node) -> Dictionary:
+	var team: Array = st["team"]
+	var bench: Array = (st["heroes"] as Dictionary).keys().filter(func(h): return not team.has(h))
+	if team.has(null) and not bench.is_empty():
+		bench.sort_custom(func(a, b): return Formulas.hero_stats(st, a)["atk"] > Formulas.hero_stats(st, b)["atk"])
+		var hid: String = str(bench[0])
+		return {"text": "隊伍有空位，%s 還在休息。人越多打越快。" % str(gd.hero_by_id[hid]["name"]), "btn": "派 %s 上場" % str(gd.hero_by_id[hid]["name"]),
+			"fn": func(): show_toast(str(gs.toggle_team_member(hid)["msg"]))}
+	if int(st.get("ticket", 0)) >= 10:
+		return {"text": "天命符有 %d 張，夠抽十連，保證拿到稀有神明。" % int(st["ticket"]), "btn": "去祈願十連抽", "fn": func():
+			_active_tab = "gacha"
+			_panel_dirty = true}
+	var cheapest: float = INF
+	for hid in team:
+		if hid != null and int(st["heroes"][hid]["level"]) < Formulas.rank_level_cap(int(st["heroes"][hid]["rank"])):
+			cheapest = minf(cheapest, float(Formulas.level_cost(int(st["heroes"][hid]["level"]))))
+	if float(st.get("gold", 0.0)) >= cheapest:
+		return {"text": "靈石夠升級了。升級直接加攻擊和生命。", "btn": "一鍵升級全隊", "fn": func(): show_toast(str(gs.bulk_upgrade_team()["msg"]))}
+	if gs.active_challenge.is_empty() and stg_blocked(st):
+		var nxt: int = int(st.get("cleared", 0)) + 1
+		return {"text": "上次卡在第 %d 關，現在邊打邊存資源。準備好就再挑戰。" % nxt, "btn": "再挑戰第 %d 關" % nxt, "fn": func(): show_toast(str(gs.challenge_next_stage()["msg"]))}
+	return {"text": "自動推關中。靈石存夠就能升級，每 5 關首通送 1 張天命符。"}
+
+
+static func stg_blocked(st: Dictionary) -> bool:
+	return int(st.get("stage", 1)) <= int(st.get("cleared", 0))
+
+
 func _build_roster_tab() -> void:
 	var st: Dictionary = _al("GameSession").state
 	var s_top := _add_section("仙班總覽（已擁有 %d / %d 位神明｜法器 %d 件）" % [
@@ -841,14 +1275,16 @@ func _build_roster_tab() -> void:
 		var def: Dictionary = _al("GameData").hero_by_id.get(hid, {})
 		var h: Dictionary = st["heroes"][hid]
 		var fielded: bool = (st["team"] as Array).has(hid)
-		var card := _add_section("%s%s [%s・%s・%s] Lv.%d｜%d階｜%d★" % [
-			"⚔ " if fielded else "",
-			str(def.get("name", hid)),
-			str(def.get("rarity", "R")),
-			_al("GameData").faction_name(str(def.get("faction", ""))),
-			_al("GameData").role_name(str(def.get("role", ""))),
-			int(h["level"]), int(h["rank"]), int(h["star"]),
+		var lv: int = int(h["level"])
+		var cap: int = Formulas.rank_level_cap(int(h["rank"]))
+		var card := _add_section("%s　%s　Lv.%d / %d%s" % [
+			str(def.get("name", hid)), str(def.get("rarity", "R")), lv, cap, "　上陣中" if fielded else "",
 		])
+		(card.get_child(0) as Label).add_theme_color_override("font_color", _rarity_color(str(def.get("rarity", "R"))))
+		var body := HBoxContainer.new()
+		body.add_theme_constant_override("separation", 10)
+		card.add_child(body)
+		body.add_child(_portrait_box(hid, str(def.get("rarity", "R")), Vector2(64, 78)))
 		var stance_i: int = int(h.get("stance", 0))
 		var meta: Dictionary = _al("GameData").hero_build_of(hid)
 		var st_label: String = "正宗本源"
@@ -857,28 +1293,49 @@ func _build_roster_tab() -> void:
 		var hst: Dictionary = Formulas.hero_stats(st, hid)
 		var ask: Dictionary = _al("GameData").skill_by_id.get(str(def.get("active", "")), {})
 		var info := Label.new()
-		info.text = "攻 %s 血 %s｜碎片 %d｜主動：%s\n心法：%s｜覺醒：%s" % [
-			_fmt_num(float(hst["atk"])), _fmt_num(float(hst["hp"])),
-			int(h["shards"]), str(ask.get("name", "")), st_label,
-			"二覺" if (stance_i > 0 and int(h["star"]) >= 3) else ("一覺" if (stance_i > 0 and int(h["star"]) >= 1) else "未啟用"),
+		var role: String = str(def.get("role", ""))
+		info.text = "%s・%s（%s）\n攻 %s　血 %s　%d★　碎片 %d\n「%s」%s\n心法 %s%s" % [
+			_al("GameData").faction_name(str(def.get("faction", ""))), _al("GameData").role_name(role),
+			{"guard": "站前排擋傷害", "striker": "主要輸出", "support": "補血加強隊友", "controller": "眩暈沉默打斷"}.get(role, ""),
+			_fmt_num(float(hst["atk"])), _fmt_num(float(hst["hp"])), int(h["star"]), int(h["shards"]),
+			str(ask.get("name", "")), VfxStyles.tags_of(ask.get("effects", [])), st_label,
+			"・二覺" if (stance_i > 0 and int(h["star"]) >= 3) else ("・一覺" if (stance_i > 0 and int(h["star"]) >= 1) else ""),
 		]
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_theme_font_size_override("font_size", 14)
 		info.add_theme_color_override("font_color", COL_MUTED)
-		card.add_child(info)
+		body.add_child(info)
 
 		var btns := HBoxContainer.new()
 		btns.add_theme_constant_override("separation", 4)
 		card.add_child(btns)
-		btns.add_child(_make_btn("下陣" if fielded else "上陣", func(): show_toast(str(_al("GameSession").toggle_team_member(hid)["msg"]))))
-		btns.add_child(_make_btn("+1級", func(): show_toast(str(_al("GameSession").level_up_hero(hid, 1)["msg"]))))
-		btns.add_child(_make_btn("+10級", func(): show_toast(str(_al("GameSession").level_up_hero(hid, 10)["msg"]))))
-		btns.add_child(_make_btn("突破", func(): show_toast(str(_al("GameSession").rank_up_hero(hid)["msg"]))))
-		btns.add_child(_make_btn("升星", func(): show_toast(str(_al("GameSession").star_up_hero(hid)["msg"]))))
-		btns.add_child(_make_btn("心法", func():
+		var cost: int = Formulas.level_cost(lv)
+		var b_team := _make_btn("下陣" if fielded else "上陣", func(): show_toast(str(_al("GameSession").toggle_team_member(hid)["msg"])))
+		var b_lv := _make_btn("升級", func(): show_toast(str(_al("GameSession").level_up_hero(hid, 1)["msg"])))
+		b_lv.tooltip_text = "升 1 級要 %s 靈石，攻擊和生命都會增加" % _fmt_num(float(cost))
+		var b_lv10 := _make_btn("+10級", func(): show_toast(str(_al("GameSession").level_up_hero(hid, 10)["msg"])))
+		var b_rank := _make_btn("突破", func(): show_toast(str(_al("GameSession").rank_up_hero(hid)["msg"])))
+		b_rank.tooltip_text = "等級滿 %d 後，用 %d 仙露把等級上限提高 20" % [cap, Formulas.rank_cost_dew(int(h["rank"]))]
+		var b_star := _make_btn("升星", func(): show_toast(str(_al("GameSession").star_up_hero(hid)["msg"])))
+		b_star.tooltip_text = "祈願抽到重複的神明會變成碎片，碎片夠了就能升星"
+		var b_stance := _make_btn("心法", func():
 			var nxt: int = (int(h.get("stance", 0)) + 1) % 3
 			show_toast(str(_al("GameSession").set_hero_stance(hid, nxt)["msg"]))
-		))
-		btns.add_child(_make_btn("歸元", func(): show_toast(str(_al("GameSession").reset_hero(hid)["msg"]))))
+		)
+		b_stance.tooltip_text = "切換流派，改變這位神明的打法（共三種，隨時可換）"
+		var b_reset := _make_btn("歸元", func(): show_toast(str(_al("GameSession").reset_hero(hid)["msg"])))
+		b_reset.tooltip_text = "等級歸 1，投入的靈石和仙露全額退還"
+		# Light up what can be bought right now
+		if lv >= cap and float(st["dew"]) >= float(Formulas.rank_cost_dew(int(h["rank"]))):
+			_mark_primary(b_rank)
+		elif lv < cap and float(st["gold"]) >= float(cost):
+			_mark_primary(b_lv)
+		var stars: Array = _al("GameData").balance.get("starShards", [])
+		if int(h["star"]) < stars.size() and int(h["shards"]) >= int(stars[int(h["star"])]):
+			_mark_primary(b_star)
+		for b in [b_team, b_lv, b_lv10, b_rank, b_star, b_stance, b_reset]:
+			btns.add_child(b)
 
 
 func _build_modes_tab() -> void:
@@ -889,6 +1346,7 @@ func _build_modes_tab() -> void:
 		active_s.add_child(_make_btn("放棄目前挑戰並返回主線", func(): _al("GameSession").abandon_challenge()))
 
 	var s_tower := _add_section("試煉之塔（最高第 %d 層）" % int(st["tower"].get("best", 0)))
+	_add_note(s_tower, "一層比一層難。每層給仙露，每 5 層加送 1 張天命符。")
 	var b_tower := _make_btn("挑戰第 %d 層" % (int(st["tower"].get("best", 0)) + 1), func():
 		show_toast(str(_al("GameSession").start_tower_challenge()["msg"]))
 	)
@@ -896,6 +1354,7 @@ func _build_modes_tab() -> void:
 	s_tower.add_child(b_tower)
 
 	var s_dung := _add_section("四大資源副本（各 80 層）")
+	_add_note(s_dung, "缺什麼就打什麼，一層一層往上。打到 80 層之前不限次數。")
 	for d in _al("GameData").balance.get("dungeons", []):
 		var did: String = str(d["id"])
 		var clr: int = int(st["dungeon"]["cleared"].get(did, 0))
@@ -908,6 +1367,7 @@ func _build_modes_tab() -> void:
 
 	var wb: Dictionary = st["worldBoss"]
 	var s_wb := _add_section("世界王（今日最高 %s｜剩餘 %d 次）" % [_fmt_num(float(wb.get("best", 0))), maxi(0, 3 + int(wb.get("carry", 0)) - int(wb.get("used", 0)))])
+	_add_note(s_wb, "通關第 8 關開放。打不死的王，比的是 60 秒內的總傷害，傷害越高仙露越多。")
 	var b_wb := _make_btn("進入世界王 60s 輸出競速", func():
 		show_toast(str(_al("GameSession").start_world_boss_challenge()["msg"]))
 	)
@@ -916,6 +1376,7 @@ func _build_modes_tab() -> void:
 
 	var ar: Dictionary = st["arena"]
 	var s_ar := _add_section("競技場（積分 %d｜勝 %d / 負 %d）" % [int(ar.get("rating", 1000)), int(ar.get("wins", 0)), int(ar.get("losses", 0))])
+	_add_note(s_ar, "對上另一支神明隊伍。贏了加 18 分和 12 仙露，輸了扣 10 分。")
 	var b_ar := _make_btn("開始競技場對決", func():
 		show_toast(str(_al("GameSession").start_arena_challenge()["msg"]))
 	)
@@ -926,7 +1387,8 @@ func _build_modes_tab() -> void:
 func _build_gacha_tab() -> void:
 	var st: Dictionary = _al("GameSession").state
 	var gs: Dictionary = st["gacha"]
-	var s1 := _add_section("祈願召請（天命符：%d｜距 SSR 硬保底：%d 抽）" % [int(st["ticket"]), maxi(0, 60 - int(gs.get("sinceSSR", 0)))])
+	var s1 := _add_section("祈願抽神明　天命符 %d 張" % int(st["ticket"]))
+	_add_note(s1, "SSR 最強，其次 SR、R。再抽 %d 次以內必出 SSR。抽到重複的會變碎片，拿來升星。\n天命符來源：每 5 關首通、試煉之塔每 5 層、天命符副本。" % maxi(1, 60 - int(gs.get("sinceSSR", 0))))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	s1.add_child(row)
@@ -934,6 +1396,7 @@ func _build_gacha_tab() -> void:
 		var r: Dictionary = _al("GameSession").summon(1)
 		if bool(r["ok"]):
 			_last_gacha_results = r["results"]
+			_gacha_reveal = true
 			_al("AudioManager").play_sfx("gacha")
 			_panel_dirty = true
 		else:
@@ -943,6 +1406,7 @@ func _build_gacha_tab() -> void:
 		var r: Dictionary = _al("GameSession").summon(10)
 		if bool(r["ok"]):
 			_last_gacha_results = r["results"]
+			_gacha_reveal = true
 			_al("AudioManager").play_sfx("gacha")
 			_panel_dirty = true
 		else:
@@ -951,13 +1415,42 @@ func _build_gacha_tab() -> void:
 
 	if not _last_gacha_results.is_empty():
 		var s2 := _add_section("本次祈願結果")
+		var grid := GridContainer.new()
+		grid.columns = 5
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 8)
+		s2.add_child(grid)
+		var i: int = 0
 		for item in _last_gacha_results:
-			var l := Label.new()
-			var tag: String = "【新神明】" if bool(item["is_new"]) else ("碎片 +%d" % int(item["shards"]))
-			l.text = "[%s] %s（%s） %s" % [str(item["rarity"]), str(item["name"]), _al("GameData").faction_name(str(item["faction"])), tag]
-			var col: Color = COL_GOLD if str(item["rarity"]) == "SSR" else (Color(0.75, 0.58, 0.98) if str(item["rarity"]) == "SR" else COL_TEXT)
-			l.add_theme_color_override("font_color", col)
-			s2.add_child(l)
+			var rar: String = str(item["rarity"])
+			var cell := VBoxContainer.new()
+			cell.add_theme_constant_override("separation", 1)
+			grid.add_child(cell)
+			cell.add_child(_portrait_box(str(item["id"]), rar, Vector2(68, 80)))
+			for ln in [[rar + (" 新！" if bool(item["is_new"]) else ""), _rarity_color(rar)], [str(item["name"]), COL_TEXT], ["加入仙班" if bool(item["is_new"]) else "碎片 +%d" % int(item["shards"]), COL_MUTED]]:
+				var l := Label.new()
+				l.text = str(ln[0])
+				l.custom_minimum_size = Vector2(74, 0)
+				l.clip_text = true
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				l.add_theme_font_size_override("font_size", 13)
+				l.add_theme_color_override("font_color", ln[1])
+				cell.add_child(l)
+			if _gacha_reveal: # cards turn up one after another
+				cell.modulate = Color(1, 1, 1, 0)
+				var tw := cell.create_tween()
+				tw.tween_interval(0.09 * float(i))
+				tw.tween_property(cell, "modulate", Color(3.0, 2.6, 1.8, 1.0) if rar == "SSR" else Color(1.6, 1.6, 1.8, 1.0), 0.08)
+				tw.tween_property(cell, "modulate", Color.WHITE, 0.45 if rar == "SSR" else 0.2)
+			i += 1
+		_gacha_reveal = false
+		var step: Dictionary = _next_step(st, _al("GameSession"), _al("GameData"))
+		if (st["team"] as Array).has(null) and step.has("btn"):
+			var b := _make_btn(str(step["btn"]), step["fn"])
+			_mark_primary(b)
+			s2.add_child(b)
+		elif _last_gacha_results.any(func(x): return bool(x["is_new"])):
+			_add_note(s2, "隊伍滿了。想換人就到「仙班」，先下陣一位再派新神明上陣。")
 
 
 func _build_archive_tab() -> void:
@@ -986,7 +1479,7 @@ func _build_archive_tab() -> void:
 	))
 	s_daily.add_child(_make_btn("匯入 / 匯出存檔 JSON（v11 相容）", func():
 		_save_text.text = _al("GameSession").export_save_json()
-		_save_dialog.popup_centered()
+		_open_dialog(_save_dialog)
 	))
 
 	# Native Engine Diagnostics & Asset Pack Status

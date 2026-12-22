@@ -10,6 +10,7 @@ var _shock_mat: ShaderMaterial = null
 var _timer: float = 0.0
 var _duration: float = 2.4
 var _playing: bool = false
+var speed: float = 1.0 ## game speed, set by the arena every frame so the artifact lands with its hits
 
 
 static func _gd() -> Node:
@@ -47,16 +48,22 @@ func trigger_descent(faction: String) -> void:
 	_playing = true
 
 
+## Removes the artifact at once (the battle it belongs to is gone).
+func clear() -> void:
+	_playing = false
+	_shockwave.visible = false
+	if _active_node != null and is_instance_valid(_active_node):
+		_active_node.queue_free()
+	_active_node = null
+
+
 func _process(delta: float) -> void:
 	if not _playing:
 		return
+	delta *= speed
 	_timer += delta
 	if _timer >= _duration:
-		_playing = false
-		_shockwave.visible = false
-		if _active_node != null and is_instance_valid(_active_node):
-			_active_node.queue_free()
-			_active_node = null
+		clear()
 		return
 
 	if _active_node != null:

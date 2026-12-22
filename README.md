@@ -39,7 +39,7 @@
 
 - **放置與減負**：內建離線收益結算、快速巡遊、一鍵日常與一鍵養成。祈願召請公開軟硬保底機率，十連採用互動翻牌儀式，並為帳號首次十連提供防非保底。新抽神明可用「傳功」低成本追平隊伍等級，不合手也能以「返本歸元」全額退還實際投入的靈石與仙露。
 - **後期循環與輪迴**：法器分天罡、菩提、九幽三套專屬機制，靈階以上可用靈石重鑄套裝；第 120 關後開放仙露煉魂換碎片，第 240 關後開放無上限香火與功德承接多餘資源。輪迴重修結算道果強化天命樹，並依「前世之路」協助重爬已通關紀錄。
-- **原生 3D 渲染**：由 **Godot 4 Forward+ 3D** 驅動，原生整合 ACES Filmic 色調映射與 HDR Glow、`GPUParticles3D`、`live_unit.gdshader` 2.5D 角色著色器、原生 `GLTFDocument` 載入 5 陣營 3D 神器 `.glb` 模型、`AudioServer` 四匯流排音效、本地 `.pck` 差異熱更清單與 `ENetMultiplayerPeer` 連線介面；戰場會依 HUD 干擾重新構圖，所有單位頭頂都有血條與狀態標記。
+- **原生 3D 渲染**：由 **Godot 4 Forward+ 3D** 驅動，原生整合 ACES Filmic 色調映射與 HDR Glow、`GPUParticles3D`、`live_unit.gdshader` 2.5D 角色著色器、原生 `GLTFDocument` 載入 5 陣營 3D 神器 `.glb` 模型、`AudioServer` 四匯流排音效、本地 `.pck` 差異熱更清單與 `ENetMultiplayerPeer` 連線介面；戰場會依 HUD 干擾重新構圖，所有單位頭頂都有血條與狀態標記。每招都有起手、飛行、命中與數字的節拍，大招有立繪橫幅；畫面會即時提示現在該按什麼，並附五步新手引導。操作：1～5 施放、空白鍵 神通、A 自動／手動、S 加速、H 說明。
 - **版本化存檔（跨端互通）**：現行 `SAVE_VERSION = 11`，支援 v1 到 v11 自動遷移與全欄位 `normalize` 驗證。原生版以原子寫入保存於 `user://saves/`（附 `.bak` 備份與壞檔隔離），並可與網頁版 `localStorage` JSON 雙向匯入匯出。
 
 ## 快速開始
@@ -67,7 +67,7 @@ npm run check:assets     # 驗證遊戲素材完整性、SHA-256 雜湊與命名
 npm run test:all         # 素材檢查 + 型別檢查 + Vitest + Godot 4 原生與一致性測試
 ```
 
-- **自動試玩**：`godot/tests/playtest_bot.gd` 逐一施放 108 個技能並驗證效果落地、跑完 12 種心法與所有章節魔王／妖物、模擬 8 小時自動推關並與 TypeScript 進度節奏對照；`godot/tests/playtest_ui.gd` 在戰鬥進行時隨機點擊所有 HUD 按鈕與神通時機環。試玩只寫入暫存存檔，不會動到玩家的真實存檔。`godot/tests/playtest_capture.gd` 可開啟視窗並輸出畫面截圖供肉眼檢查。
+- **自動試玩**：`godot/tests/playtest_bot.gd` 逐一施放 108 個技能並驗證效果落地、跑完 12 種心法與所有章節魔王／妖物、模擬 8 小時自動推關並與 TypeScript 進度節奏對照；`godot/tests/playtest_ui.gd` 在戰鬥進行時隨機點擊所有 HUD 按鈕與神通時機環。試玩只寫入暫存存檔，不會動到玩家的真實存檔。`godot/tests/playtest_capture.gd` 可開啟視窗、模擬按鍵並輸出截圖或錄影供肉眼檢查；`godot/tests/skill_gallery.gd` 會把每一招放出來拍成對照圖，並檢查是否有可見特效。
 - **數值平衡模擬**：`tests/balance_sim.ts`、`tests/modes_sim.ts` 等腳本可模擬自動推關曲線與各挑戰模式進度（以 esbuild 打包後以 node 執行）。
 - **CI**：`.github/workflows/godot-ci.yml` 於每次推播／PR 驗證素材、型別、Vitest 核心與 Godot 4 headless 原生測試。
 
