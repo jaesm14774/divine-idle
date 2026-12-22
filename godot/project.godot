@@ -38,6 +38,8 @@ theme/custom_font="res://fonts/NotoSansTC-Subset.ttf"
 
 [rendering]
 
+textures/vram_compression/import_etc2_astc=true
+
 anti_aliasing/quality/msaa_3d=1
 environment/defaults/default_clear_color=Color(0.0392157, 0.0509804, 0.0784314, 1)
 textures/canvas_textures/default_texture_filter=1
