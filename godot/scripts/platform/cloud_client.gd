@@ -98,7 +98,7 @@ func pull_save() -> Dictionary:
 func apply_cloud_save(pulled: Dictionary) -> Dictionary:
 	if not (pulled.get("save") is Dictionary):
 		return {"ok": false, "msg": "雲端沒有存檔"}
-	var res: Dictionary = get_node("/root/GameSession").import_web_save_json(JSON.stringify(pulled["save"]))
+	var res: Dictionary = get_node("/root/GameSession").import_web_save_json(JSON.stringify(pulled["save"], "", true, true))
 	if bool(res["ok"]):
 		revision = int(pulled["revision"])
 		_save_cfg()
@@ -142,7 +142,7 @@ func _call(method: int, path: String, body, auth: bool) -> Dictionary:
 	var headers: PackedStringArray = ["content-type: application/json"]
 	if auth:
 		headers.append("authorization: Bearer " + _token)
-	var err: Error = req.request(api_base + path, headers, method, "" if body == null else JSON.stringify(body))
+	var err: Error = req.request(api_base + path, headers, method, "" if body == null else JSON.stringify(body, "", true, true)) # full precision: replays must see the same floats
 	if err != OK:
 		req.queue_free()
 		return {"code": 0, "body": null}

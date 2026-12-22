@@ -19,7 +19,7 @@ const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath
 
 const need = []; // [publicRelPath, manifestId]
 for (const h of heroes) need.push([`heroes/${h.id}.png`, `hero_${h.id}`]);
-for (const e of world.enemies) need.push([`enemies/${e.id}.png`, `enemy_${e.id}`]);
+for (const e of world.enemies) if (!e.artOf) need.push([`enemies/${e.id}.png`, `enemy_${e.id}`]); // 妖王 reuse art
 for (const c of world.chapters) need.push([`bg/${c.id}.png`, `bg_${c.id}`]);
 for (const k of ["tower", "arena", "d_gold", "d_dew", "d_gear", "d_ticket", "war", "peak", "adventure"]) need.push([`bg/${k}.png`, `bg_${k}`]);
 for (const s of skills) need.push([`skills/${s.id}.png`, `skill_${s.id}`]);

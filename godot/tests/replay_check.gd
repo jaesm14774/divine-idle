@@ -50,15 +50,15 @@ func _run() -> void:
 	if not dump_path.is_empty():
 		var base: Dictionary = sm.create_default_state(1, 1_800_000_000_000)
 		for pz in Puzzles.LIST:
-			_dump.append({"id": str(pz["id"]), "record": JSON.parse_string(JSON.stringify(Puzzles.play(base, pz, pz["solution"]).replay_record()))})
+			_dump.append({"id": str(pz["id"]), "record": JSON.parse_string(JSON.stringify(Puzzles.play(base, pz, pz["solution"]).replay_record(), "", true, true))})
 		var wst: Dictionary = _state(sm, pick, 7)
 		wst["maxCleared"] = 80
 		var wb: Dictionary = Weekly.battle_for(wst, gd)
 		var w := BattleEngine.new(wst, int(wb["stage"]), DeterministicRng.new(777), wb["setup"])
 		_play(w, pick)
-		_dump.append({"id": "weekly", "record": JSON.parse_string(JSON.stringify(w.replay_record()))})
+		_dump.append({"id": "weekly", "record": JSON.parse_string(JSON.stringify(w.replay_record(), "", true, true))})
 		var f := FileAccess.open(dump_path, FileAccess.WRITE)
-		f.store_string(JSON.stringify(_dump))
+		f.store_string(JSON.stringify(_dump, "", true, true))
 		f.close()
 		print("replay_check: wrote %d records to %s" % [_dump.size(), dump_path])
 	print("=== Replay check: %d battles, %d recorded inputs, replay avg %.1f ms, %d problem(s) ===" % [_checked, _inputs_total, float(_ms_replay) / maxf(1.0, float(_checked)), _problems.size()])
@@ -108,7 +108,7 @@ func _verify(b: BattleEngine, k: int) -> void:
 	var rec: Dictionary = b.replay_record()
 	_inputs_total += (rec["inputs"] as Array).size()
 	# Exactly what a server gets: JSON text (ints become floats, keys become strings).
-	var wire: Dictionary = JSON.parse_string(JSON.stringify(rec))
+	var wire: Dictionary = JSON.parse_string(JSON.stringify(rec, "", true, true))
 	_dump.append({"id": str(k), "record": wire})
 	var t0: int = Time.get_ticks_msec()
 	var v: Dictionary = Verifier.verify_one({"id": str(k), "record": wire})
@@ -145,7 +145,7 @@ func _check_ranked(sm: Node, gd: Node, pick: DeterministicRng) -> void:
 		var rk: Dictionary = Ranked.setup_for(mode, st, day, gd)
 		var b := BattleEngine.new(st, int(rk["stage"]), DeterministicRng.new(99), rk["setup"])
 		_play(b, pick)
-		var rec: Dictionary = JSON.parse_string(JSON.stringify(b.replay_record()))
+		var rec: Dictionary = JSON.parse_string(JSON.stringify(b.replay_record(), "", true, true))
 		var v: Dictionary = Verifier.verify_one({"id": mode, "record": rec, "mode": mode, "day": day, "rating": 1000})
 		if not bool(v["ok"]) or not v.has("score"):
 			_problems.append("ranked %s: honest battle rejected (%s)" % [mode, v["reason"]])
@@ -157,6 +157,6 @@ func _check_ranked(sm: Node, gd: Node, pick: DeterministicRng) -> void:
 		easy["strength"] = 0.5
 		var eb := BattleEngine.new(st, int(rk["stage"]), DeterministicRng.new(99), easy)
 		_play(eb, pick)
-		var soft: Dictionary = JSON.parse_string(JSON.stringify(eb.replay_record()))
+		var soft: Dictionary = JSON.parse_string(JSON.stringify(eb.replay_record(), "", true, true))
 		if bool(Verifier.verify_one({"id": mode, "record": soft, "mode": mode, "day": day})["ok"]):
 			_problems.append("ranked %s: softened setup accepted" % mode)

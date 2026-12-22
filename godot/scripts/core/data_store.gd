@@ -160,6 +160,12 @@ func boss_of(stage: int) -> String:
 	var in_ch: int = ((maxi(1, stage) - 1) % STAGES_PER_CHAPTER) + 1
 	if in_ch == STAGES_PER_CHAPTER and ch.has("finalBoss") and not str(ch["finalBoss"]).is_empty():
 		return str(ch["finalBoss"])
+	# Stages 10 and 20 of a chapter meet a 妖王 (a grown chapter monster with its own kit); the chapter boss
+	# waits at 30, so the same boss is no longer fought three times in a row.
+	var mids: Array = ch.get("midBosses", [])
+	var slot: int = in_ch / 10 - 1
+	if in_ch % 10 == 0 and slot >= 0 and slot < mids.size() and in_ch < STAGES_PER_CHAPTER:
+		return str(mids[slot])
 	return str(ch.get("boss", ""))
 
 

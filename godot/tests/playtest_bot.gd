@@ -430,6 +430,9 @@ func _scenario_autopilot() -> void:
 	_gs.boot_session(TMP_SAVE)
 	_gs.active_challenge.clear()
 	_gs.game_speed = 1.0
+	if _pacing_only and _seed != 7: # other gacha luck: compare a change over several seeds, one run is noisy
+		_gs.rng = DeterministicRng.new(20261114 + _seed * 7919)
+		_gs._start_campaign_battle()
 	var hours: int = 8
 	var per_turn: int = 3000
 	var line: Array = []

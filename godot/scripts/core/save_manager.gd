@@ -73,7 +73,7 @@ func create_default_state(seed_val: int, now_ms: int) -> Dictionary:
 
 
 func serialize_state(state: Dictionary) -> String:
-	return JSON.stringify(state)
+	return JSON.stringify(state, "", true, true) # full precision, so a save reloads to the same numbers
 
 
 func deserialize_state(raw: String, now_ms: int) -> Dictionary:

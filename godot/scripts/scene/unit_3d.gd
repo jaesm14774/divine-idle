@@ -437,7 +437,10 @@ static func _load_unit_texture(id: String, p_side: String) -> Texture2D:
 	if _tex_cache.has(key):
 		return _tex_cache[key]
 	var folder: String = "heroes" if p_side == "ally" else "enemies"
-	var res_path: String = "res://assets/%s/%s.png" % [folder, id]
+	var art_id: String = id
+	if p_side != "ally":
+		art_id = str(_gd().enemy_by_id.get(id, {}).get("artOf", id)) # 妖王 reuse their monster's art, larger
+	var res_path: String = "res://assets/%s/%s.png" % [folder, art_id]
 	var tex: Texture2D = null
 	if ResourceLoader.exists(res_path):
 		tex = load(res_path)
