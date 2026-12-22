@@ -39,7 +39,7 @@ flowchart LR
 - **API**：Cloudflare Worker（TypeScript，只處理路由、權杖、資料庫讀寫與排程）。不放任何戰鬥或數值規則。
 - **資料庫**：D1（SQLite）。
 - **驗證器**：同一份 `godot/`，以 `godot --headless --script res://server/verify.gd` 常駐，向 API 領工作、重跑、回報。上線時可放在 Cloudflare Containers 或任何 Linux 主機；開發時就是本機一個 Godot 行程。
-- **本機開發**：`wrangler dev` 會在本機跑 Worker 與本機 SQLite 版 D1，完全不連到 Cloudflare 帳號；驗證器也是本機行程。整套用自動化測試跑，不對外開埠。
+- **本機開發**：`server/` 的測試用 Miniflare（與 Cloudflare 線上相同的 workerd 執行環境）在本機跑 Worker 與 SQLite 版 D1，完全不連到 Cloudflare 帳號；驗證器也是本機行程。整套用自動化測試跑，不對外開埠。
 
 ## 4. 流程
 
@@ -58,6 +58,7 @@ flowchart LR
 ### 4.4 已知限制與對策
 - **神通時機品質（miss／good／perfect）是用戶端回報的**：伺服器無法知道玩家手指按得準不準。對策：排行戰把 `perfect` 倍率的上限與比例納入合理範圍檢查；真的在意可改成伺服器端判定時機窗（之後再評估）。
 - **不同 CPU 的浮點數**：用戶端在 Android（ARM）、伺服器在 x86。GDScript 用 64 位元浮點，四則運算在兩者一致，但 `pow`、`sin` 這類函式可能有最後一位差異。上線前要實測：同一份紀錄在 Android 實機與伺服器上重跑比對。若有差異，改成比對勝負與傷害區間而不是整盤雜湊。
+- **存檔本身是用戶端上傳的**：伺服器只確認排行戰用的是「最新雲端存檔」裡的隊伍，但玩家若直接改存檔把神明改強，再正常上傳，這一層擋不住。對策（之後做）：上傳存檔時做合理性檢查，例如資源與等級的成長速度不能超過遊玩時間與離線收益上限，異常就不讓該存檔參加排行。這也是所有單機放置遊戲接上排行榜時的共同難點。
 - **目前的競技場是打電腦生成的隊伍**：真正打別人的防守隊需要 `BattleEngine` 支援「敵方是玩家神明」，屬於玩法工作（見 GAME_DESIGN），不在這份伺服器設計內。
 
 ## 5. 費用估算（上線時才會發生）
@@ -69,7 +70,7 @@ flowchart LR
 ## 6. 實作順序與進度
 
 - [x] 戰鬥重播紀錄與重跑（`BattleEngine.replay_record` / `replay`），測試：`godot/tests/replay_check.gd`
-- [ ] `godot/server/verify.gd`：無頭驗證器（讀一批紀錄 → 重跑 → 輸出結果），可單獨在本機跑
-- [ ] `server/`：Worker 路由、D1 結構（accounts、saves、matches、leaderboards、flags）、本機 `wrangler dev` 整合測試
+- [x] `godot/server/verify.gd`：無頭驗證器（批次檔或向 API 輪詢），排行戰另外檢查關卡設定是否符合該模式，並用 `scripts/core/ranked.gd`（遊戲與驗證器共用）算分數與競技場積分
+- [x] `server/`：Worker 路由、D1 結構（accounts、saves、matches、ratings、leaderboard）、全程離線的整合測試（Miniflare 本機跑 Worker 與 SQLite，加上本機 Godot 驗證器；CI 每次跑）。測過：存檔版本衝突、誠實的塔／競技場成績被驗證並上榜、偽造等級在送出時就被擋、換種子被擋、改結果被驗證器作廢
 - [ ] 用戶端 `NetworkTransport` 接上 API（離線時照常遊玩，連上再同步）
 - [ ] 上線前：Android 實機與伺服器重跑比對、帳號綁定、正式部署（需擁有者同意與付費）

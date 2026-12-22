@@ -5,6 +5,7 @@ extends SceneTree
 ## Also checks that tampered records (stronger heroes, edited result) are caught.
 ## Run: godot --headless --path godot --script res://tests/replay_check.gd [-- --battles=120]
 
+const Verifier = preload("res://server/verify.gd")
 const HEROES: Array = ["h_yunjie", "h_puti", "h_yecha", "h_wukong", "h_zeus", "h_guanyin", "h_odin", "h_nezha", "h_daji", "h_thor", "h_anubis", "h_mazu"]
 
 var _problems: Array = []
@@ -39,6 +40,7 @@ func _run() -> void:
 		var b := BattleEngine.new(st, stage, DeterministicRng.new(1000 + k * 7919), setup)
 		_play(b, pick)
 		_verify(b, k)
+	_check_ranked(sm, gd, pick)
 	print("=== Replay check: %d battles, %d recorded inputs, replay avg %.1f ms, %d problem(s) ===" % [_checked, _inputs_total, float(_ms_replay) / maxf(1.0, float(_checked)), _problems.size()])
 	for p in _problems.slice(0, 10):
 		print("PROBLEM: " + str(p))
@@ -88,17 +90,52 @@ func _verify(b: BattleEngine, k: int) -> void:
 	# Exactly what a server gets: JSON text (ints become floats, keys become strings).
 	var wire: Dictionary = JSON.parse_string(JSON.stringify(rec))
 	var t0: int = Time.get_ticks_msec()
-	var again := BattleEngine.replay(wire)
+	var v: Dictionary = Verifier.verify_one({"id": str(k), "record": wire})
 	_ms_replay += Time.get_ticks_msec() - t0
 	var want: Dictionary = rec["result"]
-	var got: Dictionary = again.outcome()
-	if str(got["digest"]) != str(want["digest"]):
-		_problems.append("battle %d (stage %d, %d inputs): replay differs: want %s got %s" % [k, int(rec["stage"]), (rec["inputs"] as Array).size(), JSON.stringify(want), JSON.stringify(got)])
+	if not bool(v["ok"]):
+		_problems.append("battle %d (stage %d, %d inputs): verifier rejected an honest record (%s): want %s got %s" % [k, int(rec["stage"]), (rec["inputs"] as Array).size(), v["reason"], JSON.stringify(want), JSON.stringify(v["outcome"])])
 		return
 	# A client that pumps its heroes before submitting must not reproduce the same result.
 	if k % 10 == 0:
 		var forged: Dictionary = JSON.parse_string(JSON.stringify(rec))
 		for hid in (forged["state"]["heroes"] as Dictionary).keys():
 			forged["state"]["heroes"][hid]["level"] = 400
-		if str(BattleEngine.replay(forged).outcome()["digest"]) == str(want["digest"]):
+		if bool(Verifier.verify_one({"id": "f", "record": forged})["ok"]):
 			_problems.append("battle %d: tampered hero levels still reproduce the claimed result" % k)
+		# A client that claims a win it did not get.
+		var lie: Dictionary = JSON.parse_string(JSON.stringify(rec))
+		lie["result"]["digest"] = "0".repeat(64)
+		if bool(Verifier.verify_one({"id": "l", "record": lie})["ok"]):
+			_problems.append("battle %d: an edited result was accepted" % k)
+	if k == 0:
+		for junk in [null, {"id": "x"}, {"id": "x", "record": {"v": 1}}, {"id": "x", "record": {"v": 99, "stage": 1, "rng": 1, "state": {}, "inputs": [], "result": {}}}, {"id": "x", "record": {"v": 1, "stage": 1, "rng": 1, "state": {}, "inputs": [{"t": 3, "op": "cast", "a": "h_zeus"}], "result": {}}}]:
+			if bool(Verifier.verify_one(junk)["ok"]):
+				_problems.append("malformed job accepted: %s" % JSON.stringify(junk))
+
+
+## Ranked jobs: an honest tower/world-boss/arena battle is accepted and scored; the same record submitted
+## for another mode, or with a softer setup, is rejected.
+func _check_ranked(sm: Node, gd: Node, pick: DeterministicRng) -> void:
+	var day: int = 20500
+	for mode in Ranked.MODES:
+		var st: Dictionary = _state(sm, pick, 7)
+		st["maxCleared"] = 40
+		var rk: Dictionary = Ranked.setup_for(mode, st, day, gd)
+		var b := BattleEngine.new(st, int(rk["stage"]), DeterministicRng.new(99), rk["setup"])
+		_play(b, pick)
+		var rec: Dictionary = JSON.parse_string(JSON.stringify(b.replay_record()))
+		var v: Dictionary = Verifier.verify_one({"id": mode, "record": rec, "mode": mode, "day": day, "rating": 1000})
+		if not bool(v["ok"]) or not v.has("score"):
+			_problems.append("ranked %s: honest battle rejected (%s)" % [mode, v["reason"]])
+		var other: String = "arena" if mode != "arena" else "tower"
+		if bool(Verifier.verify_one({"id": mode, "record": rec, "mode": other, "day": day})["ok"]):
+			_problems.append("ranked %s: record accepted as %s" % [mode, other])
+		# A cheater who plays a softer battle locally gets a self-consistent record; the setup check must catch it.
+		var easy: Dictionary = (rk["setup"] as Dictionary).duplicate(true)
+		easy["strength"] = 0.5
+		var eb := BattleEngine.new(st, int(rk["stage"]), DeterministicRng.new(99), easy)
+		_play(eb, pick)
+		var soft: Dictionary = JSON.parse_string(JSON.stringify(eb.replay_record()))
+		if bool(Verifier.verify_one({"id": mode, "record": soft, "mode": mode, "day": day})["ok"]):
+			_problems.append("ranked %s: softened setup accepted" % mode)

@@ -1,0 +1,12 @@
+{
+  "name": "divine-idle-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261217.1"
+  }
+}

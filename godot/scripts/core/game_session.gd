@@ -623,16 +623,10 @@ func quick_patrol() -> Dictionary:
 func start_tower_challenge() -> Dictionary:
 	if not active_challenge.is_empty():
 		return {"ok": false, "msg": "已有進行中的挑戰"}
-	var next_floor: int = int(state["tower"].get("best", 0)) + 1
-	var eq_stage: int = maxi(1, int(round(6.0 + float(next_floor - 1) * 2.2)))
-	var is_b: bool = next_floor % 10 == 0
-	active_challenge = {"mode": "tower", "floor": next_floor, "label": "試煉之塔 第 %d 層" % next_floor}
-	battle = BattleEngine.new(state, eq_stage, rng, {
-		"is_boss": is_b,
-		"waves": 1,
-		"strength": 1.1,
-		"time_limit": 60.0 if is_b else 45.0,
-	})
+	var rk: Dictionary = Ranked.setup_for("tower", state, SaveManager.day_key(now_ms()), GameData)
+	var next_floor: int = int(rk["floor"])
+	active_challenge = {"mode": "tower", "floor": next_floor, "label": str(rk["label"])}
+	battle = BattleEngine.new(state, int(rk["stage"]), rng, rk["setup"])
 	_seen_events = 0
 	battle_restarted.emit(battle)
 	state_changed.emit()
@@ -667,18 +661,9 @@ func start_world_boss_challenge() -> Dictionary:
 	if int(wb["used"]) >= total_tries:
 		return {"ok": false, "msg": "今日世界王次數已用盡"}
 	wb["used"] = int(wb["used"]) + 1
-	var eq_stage: int = maxi(8, int(round(float(state["maxCleared"]) * 0.85)))
-	var dkey: int = SaveManager.day_key(now_ms())
-	var ch: Dictionary = GameData.chapters[dkey % GameData.chapters.size()]
-	active_challenge = {"mode": "world_boss", "eq": eq_stage, "label": "世界王・" + str(GameData.enemy_by_id.get(ch["boss"], {}).get("name", "魔王"))}
-	battle = BattleEngine.new(state, eq_stage, rng, {
-		"world_boss": true,
-		"is_boss": true,
-		"boss_id": str(ch["boss"]),
-		"waves": 1,
-		"time_limit": 60.0,
-		"strength": 1.6,
-	})
+	var rk: Dictionary = Ranked.setup_for("world_boss", state, SaveManager.day_key(now_ms()), GameData)
+	active_challenge = {"mode": "world_boss", "eq": int(rk["stage"]), "label": str(rk["label"])}
+	battle = BattleEngine.new(state, int(rk["stage"]), rng, rk["setup"])
 	_seen_events = 0
 	battle_restarted.emit(battle)
 	state_changed.emit()
@@ -692,9 +677,9 @@ func start_arena_challenge() -> Dictionary:
 	if int(ar["used"]) >= 3 + int(ar.get("carry", 0)):
 		return {"ok": false, "msg": "今日競技場次數已用盡"}
 	ar["used"] = int(ar["used"]) + 1
-	var eq_stage: int = maxi(5, int(state["maxCleared"]))
-	active_challenge = {"mode": "arena", "label": "競技場對決（積分 %d）" % int(ar["rating"])}
-	battle = BattleEngine.new(state, eq_stage, rng, {"is_boss": false, "waves": 1, "strength": 1.15, "time_limit": 60.0})
+	var rk: Dictionary = Ranked.setup_for("arena", state, SaveManager.day_key(now_ms()), GameData)
+	active_challenge = {"mode": "arena", "label": str(rk["label"])}
+	battle = BattleEngine.new(state, int(rk["stage"]), rng, rk["setup"])
 	_seen_events = 0
 	battle_restarted.emit(battle)
 	state_changed.emit()
@@ -769,13 +754,13 @@ func _finish_challenge() -> void:
 			_track_daily("arena", 1)
 			var ar: Dictionary = state["arena"]
 			if battle.won:
-				ar["rating"] = int(ar["rating"]) + 18
+				ar["rating"] = Ranked.arena_rating_after(int(ar["rating"]), true)
 				ar["best"] = maxi(int(ar["best"]), int(ar["rating"]))
 				ar["wins"] = int(ar["wins"]) + 1
 				state["dew"] = float(state["dew"]) + 12.0
 				res["summary"] = "競技勝利！積分 +18（現 %d）、仙露 +12" % int(ar["rating"])
 			else:
-				ar["rating"] = maxi(800, int(ar["rating"]) - 10)
+				ar["rating"] = Ranked.arena_rating_after(int(ar["rating"]), false)
 				ar["losses"] = int(ar["losses"]) + 1
 				res["summary"] = "競技惜敗，積分 -10（現 %d）" % int(ar["rating"])
 
