@@ -649,11 +649,12 @@ func _build_help_dialog() -> void:
 
 func _build_coach_panel(parent: Control) -> void:
 	_coach_panel = PanelContainer.new()
-	_coach_panel.set_anchors_preset(PRESET_CENTER_BOTTOM)
+	# Above the battle, not over the gods' feet: the first look at the battlefield should be unobstructed.
+	_coach_panel.set_anchors_preset(PRESET_CENTER_TOP)
 	_coach_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_coach_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_coach_panel.offset_bottom = -198
-	_coach_panel.offset_top = -198
+	_coach_panel.grow_vertical = Control.GROW_DIRECTION_END
+	_coach_panel.offset_top = 34
+	_coach_panel.offset_bottom = 34
 	_coach_panel.custom_minimum_size = Vector2(560, 0)
 	_coach_panel.add_theme_stylebox_override("panel", _make_box(Color(0.10, 0.08, 0.03, 0.96), COL_GOLD, 10, 12))
 	_coach_panel.visible = false
@@ -703,7 +704,9 @@ func _refresh_coach() -> void:
 	var gs: Node = _al("GameSession")
 	# Casting is taught by hand: auto-cast would grab every skill before the player can. Only once they pressed
 	# "got it", and only while somebody is there: an idle save must keep fighting at full strength.
-	var wants_manual: bool = not st.is_empty() and str(st["id"]) == "cast" and _coach_may_hold and _player_active(40.0)
+	# The tutorial no longer switches auto-cast off (playtest: five ready cards sat unused and the team looked
+	# weaker). It only points at a ready card; see _coach_tick for the gentle auto-advance.
+	var wants_manual: bool = false
 	if wants_manual and gs.auto_cast:
 		_coach_held_auto = true
 		gs.auto_cast = false
@@ -716,6 +719,31 @@ func _refresh_coach() -> void:
 	_coach_title.text = "新手 %d/%d　%s" % [_coach.step + 1, Coach.STEPS.size(), str(st["title"])]
 	_coach_text.text = str(st["text"])
 	_coach_ok.visible = not str(st["btn"]).is_empty()
+
+
+## Steps that are learned by doing must not block a player who just watches: after a while the step passes
+## on its own with a one-line reminder, so the tutorial never sits on screen for stage after stage.
+var _coach_step_seen: int = -1
+var _coach_step_since: float = 0.0
+
+
+func _coach_tick(b: BattleEngine) -> void:
+	if not _coach_on or _coach.done:
+		return
+	if _coach.step != _coach_step_seen:
+		_coach_step_seen = _coach.step
+		_coach_step_since = b.elapsed if b != null else 0.0
+		return
+	var id: String = str(_coach.current().get("id", ""))
+	var waited: float = (b.elapsed if b != null else 0.0) - _coach_step_since
+	if id == "look" and b != null and b.wave >= 2:
+		_coach_did("look")
+	elif id in ["cast", "focus", "divine"] and waited > 25.0:
+		var hint: Dictionary = {"cast": "技能好了也可以自己按 1～5 放，搶在妖物出招前打斷", "focus": "點妖物可以讓全隊先打牠", "divine": "神通滿了按空白鍵，停在金色區間威力 ×1.5"}
+		show_toast(str(hint[id]))
+		_coach_did(id)
+	elif waited < 0.0:
+		_coach_step_since = b.elapsed
 
 
 func _player_active(within_s: float) -> bool:
@@ -948,6 +976,8 @@ func _refresh_battle_overlay() -> void:
 	gs.focus_slow = 0.35 if ult_ready and b == gs.battle and _player_active(20.0) and gs.auto_cast and not b.done else 1.0
 	if _coach_held_auto and not _player_active(40.0):
 		_refresh_coach()
+	if b == gs.battle:
+		_coach_tick(b)
 	_ult_btn.disabled = not ult_ready or _timing_active
 
 	_refresh_battle_info(b)
