@@ -423,12 +423,18 @@ func _scenario_autopilot() -> void:
 	var per_turn: int = 3000
 	var line: Array = []
 	for turn in range(hours * 12):
+		var before: Dictionary = _gs.state.duplicate(true)
 		_autopilot_turn()
 		for _i in range(per_turn):
 			_gs.step_once()
 			if _gs.battle != null and _i % 25 == 0:
 				_check_battle(_gs.battle, "autopilot")
 		_check_session("autopilot turn %d" % turn)
+		# Honest play must never look like a cheat to the cloud-save check (5 minutes between uploads).
+		var sc: Dictionary = SaveCheck.check(before, _gs.state, per_turn * 100, _gd)
+		_stats["save_check_max_use"] = maxf(float(_stats.get("save_check_max_use", 0.0)), float(sc["use"]))
+		if not bool(sc["ok"]):
+			_problem("autopilot turn %d: honest save flagged: %s" % [turn, str(sc["reasons"])])
 		if (turn + 1) % 12 == 0:
 			line.append(int(_gs.state["cleared"]))
 	print("  autopilot cleared by hour: " + str(line))
@@ -472,6 +478,7 @@ func _scenario_session_fuzz() -> void:
 	var total_steps: int = int(_hours * 3600.0 / 0.1)
 	var step: int = 0
 	var last_stage: int = 0
+	var uploaded: Dictionary = _gs.state.duplicate(true)
 	while step < total_steps:
 		_gs.step_once()
 		step += 1
@@ -488,6 +495,12 @@ func _scenario_session_fuzz() -> void:
 				_problem("save roundtrip failed @%d" % step)
 			elif int(back["stage"]) != int(_gs.state["stage"]) or float(back["gold"]) != float(_gs.state["gold"]):
 				_problem("save roundtrip lost stage/gold @%d" % step)
+			# Every 5 minutes is an upload: random honest play must pass the cloud-save check.
+			var sc: Dictionary = SaveCheck.check(uploaded, _gs.state, 300_000, _gd)
+			_stats["save_check_max_use"] = maxf(float(_stats.get("save_check_max_use", 0.0)), float(sc["use"]))
+			if not bool(sc["ok"]):
+				_problem("honest fuzz save flagged @%d: %s" % [step, str(sc["reasons"])])
+			uploaded = _gs.state.duplicate(true)
 		if step % 18000 == 0:
 			_bump("sim_hours_done")
 			_gs.state["ticket"] = int(_gs.state["ticket"]) + 20

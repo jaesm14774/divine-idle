@@ -69,6 +69,8 @@ static func verify_all(jobs: Array) -> Array:
 ## Never throws on bad input: a malformed record is simply rejected with a reason.
 static func verify_one(job) -> Dictionary:
 	var id: String = str(job.get("id", "")) if job is Dictionary else ""
+	if job is Dictionary and str(job.get("kind", "")) == "save":
+		return check_save(job)
 	if not (job is Dictionary) or not (job.get("record") is Dictionary):
 		return {"id": id, "ok": false, "reason": "malformed job", "outcome": {}}
 	var rec: Dictionary = job["record"]
@@ -102,6 +104,17 @@ static func verify_one(job) -> Dictionary:
 		if mode == "arena":
 			out["rating_after"] = Ranked.arena_rating_after(int(job.get("rating", 1000)), bool(got["won"]))
 	return out
+
+
+## Cloud-save job: is the new revision something honest play could reach from the previous one?
+static func check_save(job: Dictionary) -> Dictionary:
+	var id: String = str(job.get("id", ""))
+	if not (job.get("next") is Dictionary):
+		return {"id": id, "ok": false, "reason": "malformed save"}
+	var prev: Dictionary = job["prev"] if job.get("prev") is Dictionary else {}
+	var gd: Node = (Engine.get_main_loop() as SceneTree).root.get_node("GameData")
+	var r: Dictionary = SaveCheck.check(prev, job["next"], int(job.get("elapsed_ms", 0)), gd)
+	return {"id": id, "ok": bool(r["ok"]), "reason": "; ".join(PackedStringArray(r["reasons"]))}
 
 
 static func _norm(v) -> String:

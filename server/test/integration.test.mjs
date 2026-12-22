@@ -138,6 +138,7 @@ test("ranked: honest results count, forged ones do not", async () => {
 
   runVerifier();
 
+  assert.equal((await call("GET", "/v1/save", { token: t })).body.check, "ok", "an honest save passes the plausibility check");
   const tower = (await call("GET", `/v1/match/${honest.tower.id}`, { token: t })).body;
   assert.equal(tower.status, "verified");
   assert.equal(tower.score, honest.tower.won ? 13 : 0, "tower score is the floor reached (best 12 -> 13)");
@@ -150,6 +151,23 @@ test("ranked: honest results count, forged ones do not", async () => {
   const board = (await call("GET", "/v1/leaderboard/arena")).body.entries;
   const mine = board.find((e) => e.account_id === acct.account_id);
   assert.equal(mine.score, honest.arena.won ? 1018 : 990, "arena rating comes from the verifier");
+});
+
+test("cloud save checks: an edited save closes ranked play", async () => {
+  const { body: acct } = await call("POST", "/v1/account");
+  const t = acct.token;
+  const { body: match } = await call("POST", "/v1/match", { token: t, body: { mode: "tower" } });
+  const { save } = makeRecord("tower", match.rng, match.day);
+  assert.equal((await call("PUT", "/v1/save", { token: t, body: { base_revision: 0, save } })).status, 200);
+  // Five minutes of real time cannot turn into a trillion gold.
+  const pumped = { ...save, gold: 1e12 };
+  assert.equal((await call("PUT", "/v1/save", { token: t, body: { base_revision: 1, save: pumped } })).status, 200);
+  runVerifier();
+  const now = (await call("GET", "/v1/save", { token: t })).body;
+  assert.equal(now.check, "flagged");
+  // The player keeps their save, but ranked is closed to this account.
+  assert.equal(now.save.gold, 1e12);
+  assert.equal((await call("POST", "/v1/match", { token: t, body: { mode: "tower" } })).status, 403);
 });
 
 test("verifier endpoints need the verifier key", async () => {
