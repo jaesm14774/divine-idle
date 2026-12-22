@@ -413,7 +413,9 @@ func _shield_ratio(u: Dictionary) -> float:
 
 func _status_tag(u: Dictionary) -> String:
 	if float(u.get("charge_left", 0.0)) > 0.0:
-		return "⚠ %s %.1f" % [str((u["charge_skill"] as Dictionary).get("name", "蓄力")), float(u["charge_left"])]
+		var left_a: float = float(u["charge_left"])
+		# Never "0.0": under a tenth of a second the move is landing now
+		return "⚠ %s %s" % [str((u["charge_skill"] as Dictionary).get("name", "蓄力")), ("%.1f" % left_a) if left_a >= 0.1 else "！"]
 	if float(u["stun"]) > 0.0:
 		return "眩暈"
 	if float(u["silence"]) > 0.0:

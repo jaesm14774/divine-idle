@@ -46,6 +46,12 @@ func _strip(y: float, h: float, col: Color) -> Control:
 	return c
 
 
+## True while a title (stage, wave, boss, result) or a skill cut-in is on screen, so other overlays at the top
+## of the battlefield can step aside instead of printing over it.
+func is_showing() -> bool:
+	return (is_instance_valid(_center) and _center.visible) or (is_instance_valid(_cutin) and _cutin.visible)
+
+
 func clear_center() -> void:
 	if _center != null and is_instance_valid(_center):
 		_center.queue_free()
