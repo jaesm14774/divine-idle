@@ -8,7 +8,6 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { requireGodotBinary } from "./godot-cli.mjs";
-import { syncGodotProject } from "./sync-godot-assets.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const godotDir = join(root, "godot");
@@ -22,7 +21,6 @@ const debug = args.includes("--debug");
 const wanted = args.filter((a) => !a.startsWith("--"));
 const targets = wanted.length ? wanted : ["windows", "linux"];
 
-await syncGodotProject({ silent: true });
 const godotBin = requireGodotBinary({ console: true });
 // Fresh checkouts have no import cache yet; exporting without it ships missing textures.
 spawnSync(godotBin, ["--headless", "--path", godotDir, "--import"], { stdio: "ignore" });

@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "src" / "data"
-ASSETS = ROOT / "public" / "assets"
+ASSETS = ROOT / "godot" / "assets"
 
 FAC_PAL = {
     "tian": ((255, 206, 86), (255, 246, 198), (156, 78, 12), (255, 118, 56)),
@@ -349,7 +349,7 @@ def run() -> None:
         full = ASSETS / rel
         if full.exists():
             assets_map[mid] = {
-                "file": f"public/assets/{rel}",
+                "file": f"godot/assets/{rel}",
                 "sha256": hashlib.sha256(full.read_bytes()).hexdigest(),
             }
 

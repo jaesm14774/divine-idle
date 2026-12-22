@@ -1,7 +1,7 @@
 class_name BattleEngine
 extends RefCounted
 ## Deterministic fixed-step (0.1s) 5v5 battle engine for Divine Idle (Godot 4 native core).
-## Mirrors src/core/battle.ts: 3 waves, 14 skill effects, 15 monster traits, 12 dual stances,
+## The single battle rules core: 3 waves, 14 skill effects, 15 monster traits, 12 dual stances,
 ## 1★/3★ awakenings, 8 Divine Domains, 5 Team Divine Skills, boss phases, and typed events.
 
 var stage: int = 1
@@ -279,7 +279,7 @@ func _spawn_wave(wave_num: int) -> void:
 				enemies.append(_make_enemy(escort_id, camp_hp, camp_atk, 1, 3))
 				enemies.append(_make_enemy(escort_id, camp_hp, camp_atk, 2, 3))
 		else:
-			# Hand-built stage puzzle (src/core/encounters.ts): the same stage always spawns the same wave
+			# Hand-built stage puzzle (godot/data/encounters.json): the same stage always spawns the same wave
 			var ids: Array = _gd().wave_of(stage, mini(wave - 1, 2))
 			if ids.is_empty():
 				ids = [pool[0], pool[0], pool[0]]
@@ -475,7 +475,7 @@ func step(dt: float = 0.1) -> void:
 		if auto_ult:
 			fire_divine_ult("auto")
 		elif auto_cast:
-			# auto-cast on: wait autoDelay for a timed tap; auto-cast off: wait for the player (matches src/core/battle.ts)
+			# auto-cast on: wait autoDelay for a timed tap; auto-cast off: wait for the player
 			ult_ready_wait += dt
 			if ult_ready_wait >= float(_gd().divine_data.get("config", {}).get("autoDelay", 1.0)):
 				fire_divine_ult("auto")

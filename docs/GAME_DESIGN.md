@@ -1,5 +1,7 @@
 # 《諸天小神放置錄》遊戲設計與架構文件
 
+> **v1.3 說明**：本文提到的 `src/core/*.ts`、`src/data/*.json` 是已退役的 TypeScript 核心（封存在 `archive/ts-core-v1.2` 分支）。現行實作與資料表在 `godot/scripts/core/` 與 `godot/data/`，規則以 GDScript 為準。
+
 本文件整理遊戲的核心循環、世界觀、戰鬥與策略系統、各玩法模式、養成經濟、渲染管線與技術架構，作為獨立專案之主要設計規格。
 
 > **名稱**：正式名稱為《諸天小神放置錄》，英文名與程式庫名為 Divine Idle（`divine-idle`）。遊戲內、網頁標題、PWA 與文件一律使用這個名稱。

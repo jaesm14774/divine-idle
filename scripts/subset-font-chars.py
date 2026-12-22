@@ -13,7 +13,7 @@ for hi in range(0xA1, 0xA4):
     for lo in list(range(0x40, 0x7F)) + list(range(0xA1, 0xFF)):
         try: chars.add(bytes([hi, lo]).decode('big5'))
         except Exception: pass
-for d in ['godot/scripts', 'godot/data', 'godot/scenes', 'src/data', 'godot/tests']:
+for d in ['godot/scripts', 'godot/data', 'godot/scenes', 'godot/tests']:
     for dp, _, fs in os.walk(os.path.join(root, d)):
         for f in fs:
             if f.endswith(('.gd', '.json', '.tscn', '.ts')):

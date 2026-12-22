@@ -1,5 +1,6 @@
 extends SceneTree
-## Headless Godot 4 automated test & cross-engine parity verification runner.
+## Headless Godot 4 automated tests. parity_fixtures.json holds golden RNG/formula/save values frozen from the
+## retired TypeScript core (v1.2): any change to them is a balance change and must be deliberate.
 ## Execute via: godot --headless --path godot --script res://tests/run_tests.gd
 
 var _passed: int = 0
@@ -170,7 +171,7 @@ func _test_web_save_import_parity(fixtures: Dictionary) -> void:
 
 	var starter: Dictionary = save_mgr.deserialize_state(str(fixtures["starterSaveJson"]), now)
 	_assert_true(not starter.is_empty(), "Starter Web SAVE_VERSION=11 deserializes cleanly in Godot")
-	_assert_eq(Formulas.team_power(starter), int(fv["starterPower"]), "Starter teamPower exact parity with TS")
+	_assert_eq(Formulas.team_power(starter), int(fv["starterPower"]), "Starter teamPower matches golden value")
 	for hid in fv["starterHeroStats"].keys():
 		var gs: Dictionary = Formulas.hero_stats(starter, hid)
 		var ts: Dictionary = fv["starterHeroStats"][hid]
@@ -179,7 +180,7 @@ func _test_web_save_import_parity(fixtures: Dictionary) -> void:
 
 	var mid: Dictionary = save_mgr.deserialize_state(str(fixtures["midgameSaveJson"]), now)
 	_assert_true(not mid.is_empty(), "Midgame Web SAVE_VERSION=11 (gear/pet/mount/talents/incense) deserializes cleanly")
-	_assert_eq(Formulas.team_power(mid), int(fv["midgamePower"]), "Midgame teamPower exact parity with TS")
+	_assert_eq(Formulas.team_power(mid), int(fv["midgamePower"]), "Midgame teamPower matches golden value")
 	for hid in fv["midgameHeroStats"].keys():
 		var gs: Dictionary = Formulas.hero_stats(mid, hid)
 		var ts: Dictionary = fv["midgameHeroStats"][hid]

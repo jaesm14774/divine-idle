@@ -1,6 +1,6 @@
 // Asset integrity check: verifies every hero, skill, enemy, background, pet, mount,
-// gear icon, currency, and UI asset referenced by src/data exists in public/assets
-// with a matching SHA-256 record in public/assets/manifest.json, and checks that all
+// gear icon, currency, and UI asset referenced by godot/data exists in godot/assets
+// with a matching SHA-256 record in godot/assets/manifest.json, and checks that all
 // in-game names stay original.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -10,11 +10,11 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 
-const heroes = readJson("src/data/heroes.json");
-const skills = readJson("src/data/skills.json");
-const world = readJson("src/data/world.json");
-const syn = readJson("src/data/synergy.json");
-const manifestPath = join(root, "public/assets/manifest.json");
+const heroes = readJson("godot/data/heroes.json");
+const skills = readJson("godot/data/skills.json");
+const world = readJson("godot/data/world.json");
+const syn = readJson("godot/data/synergy.json");
+const manifestPath = join(root, "godot/assets/manifest.json");
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")).assets : {};
 
 const need = []; // [publicRelPath, manifestId]
@@ -35,7 +35,7 @@ need.push(["ui/logo.png", "logo"]);
 const missing = [];
 const mismatches = [];
 for (const [file, id] of need) {
-  const full = join(root, "public/assets", file);
+  const full = join(root, "godot/assets", file);
   if (!existsSync(full)) {
     missing.push(`file  ${file}`);
     continue;
@@ -75,4 +75,12 @@ console.log(
 if (missing.length) console.log(missing.slice(0, 40).join("\n"));
 if (mismatches.length) console.log(mismatches.slice(0, 40).join("\n"));
 if (bad.length) console.log("banned names:", bad.join(", "));
+// godot/data/asset_packs.json must describe exactly the files in godot/assets (run `npm run assets:packs` after changing art).
+const { buildAssetPacks } = await import("./build-asset-packs.mjs");
+const fresh = buildAssetPacks({ silent: true, write: false });
+if (readFileSync(join(root, "godot/data/asset_packs.json"), "utf8") !== fresh.text) {
+  console.error("asset_packs.json is stale: run `npm run assets:packs` and commit the result");
+  process.exit(1);
+}
+
 process.exit(missing.length || mismatches.length || bad.length ? 1 : 0);

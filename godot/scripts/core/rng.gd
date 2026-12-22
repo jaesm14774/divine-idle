@@ -1,6 +1,6 @@
 class_name DeterministicRng
 extends RefCounted
-## Seeded deterministic RNG (mulberry32), bit-exact with src/core/rng.ts.
+## Seeded deterministic RNG (mulberry32). Golden draws are frozen in tests/parity_fixtures.json.
 ## State is a single uint32 so battles, drops, and server replays are identical across engines.
 
 var state: int = 0

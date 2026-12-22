@@ -2,7 +2,7 @@ extends RefCounted
 ## Tells the player what is going on and what to press.
 ## - prompt(): one live line above the hero cards, from the current battle state.
 ## - tutorial steps: short, finished by actually doing the thing. Progress lives in its own file, so the
-##   save format (shared with the TypeScript core) stays untouched.
+##   save format stays untouched.
 
 const Styles := preload("res://scripts/scene/vfx_styles.gd")
 const FILE: String = "user://coach.cfg"
