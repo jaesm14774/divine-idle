@@ -756,7 +756,7 @@ func _try_cast(hid: String) -> bool:
 	var gs: Node = _al("GameSession")
 	if gs.battle == null or gs.hold_s > 0.6:
 		return false
-	if gs.battle.manual_cast_hero(hid):
+	if gs.battle.input("cast", hid):
 		gs.flush_events()
 		_coach_did("cast")
 		return true
@@ -1029,7 +1029,7 @@ func _confirm_timing_ring() -> void:
 	var v: float = _timing_bar.value
 	_close_timing_ring()
 	var q: String = "perfect" if (v >= 40.0 and v <= 60.0) else ("good" if (v >= 25.0 and v <= 75.0) else "miss")
-	if _al("GameSession").battle != null and _al("GameSession").battle.fire_divine_ult(q):
+	if _al("GameSession").battle != null and _al("GameSession").battle.input("ult", q):
 		_al("GameSession").flush_events()
 		_coach_did("divine")
 		show_toast("神通時機判定：%s！" % ("完美 ×1.5" if q == "perfect" else ("良好 ×1.2" if q == "good" else "失準 ×0.85")))
@@ -1111,7 +1111,7 @@ func _build_battle_tab() -> void:
 		var b := _make_btn(("✓ " if fid == cur_focus else "") + str(pair[1]), func():
 			st["tactic"]["focus"] = fid
 			if _al("GameSession").battle != null:
-				_al("GameSession").battle.focus_policy = fid
+				_al("GameSession").battle.input("focus", fid)
 			_al("GameSession").state_changed.emit()
 		)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

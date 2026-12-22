@@ -4,7 +4,7 @@
 
 > **v1.1 更新**：網頁（HTML／Vite／Three.js）版本已整體移除，專案僅保留 Godot 4 原生客戶端。`src/data/` 與 `src/core/` 不再有任何 UI，只作為「資料表單一真相來源＋確定性規則參考實作＋跨引擎黃金向量產生器」，供 `npm run native:sync` 與 `npm run native:test` 使用。
 
-> **v1.3 更新（單一核心）**：TypeScript 核心（`src/core`、`src/data`、Vitest 平衡模擬）已退役，封存在 `archive/ts-core-v1.2` 分支。遊戲規則只剩 `godot/scripts/core/` 一套 GDScript；資料表與素材直接放在 `godot/data/`、`godot/assets/`，不再同步。未來伺服器防作弊也用同一套 GDScript（Godot 無頭版）重跑驗證，見 §6。
+> **v1.3 更新（單一核心）**：TypeScript 核心（`src/core`、`src/data`、Vitest 平衡模擬）已退役，封存在 `archive/ts-core-v1.2` 分支。遊戲規則只剩 `godot/scripts/core/` 一套 GDScript；資料表與素材直接放在 `godot/data/`、`godot/assets/`，不再同步。未來伺服器防作弊也用同一套 GDScript（Godot 無頭版）重跑驗證，見 [SERVER.md](SERVER.md)。
 
 ---
 
@@ -112,7 +112,7 @@ npm run test:all        # 一次跑完 check:assets + native:test + native:playt
    - 原生版目前涵蓋主線、試煉之塔、四大資源本、世界王與競技場；其餘 10+ 項進階系統（秘境探索 `rift`、魔潮無盡 `horde`、神算殘局 `puzzle`、周天試煉 `weekly`、洞天福地 `domain`、論道 `duel`、三界爭鋒 `war`、巔峰論劍 `peak`、奇遇抉擇 `adventure`、諸天盛典 `events`、靈石坊 `shop`、天降祥瑞 `omen`、卡關診斷 `advisor`、模擬找打法 `autoteam`）目前仍僅在 TypeScript／網頁版完整運作。
    - 原生版 `SaveManager` 在匯入／匯出 `SAVE_VERSION = 11` 存檔時會原樣保留上述未移植欄位，不會覆蓋遺失。
 2. **戰鬥結果的伺服器驗證尚未建置**：
-   - TS 核心已退役，不再追求跨引擎逐事件對齊；伺服器將以同一份 GDScript（Godot 無頭版）以相同種子重跑戰鬥來驗證戰果，設計見 §6（v1.3 起撰寫，先在本機模擬，不部署）。
+   - TS 核心已退役，不再追求跨引擎逐事件對齊；伺服器將以同一份 GDScript（Godot 無頭版）以相同種子重跑戰鬥來驗證戰果，設計見 [SERVER.md](SERVER.md)；戰鬥重播已完成並由 `replay_check.gd` 驗證，伺服器部分先在本機模擬，不部署。
 3. **視覺演出與介面仍待補齊**：
    - 已有：36 位神明分元素的技能特效、大招立繪橫幅、演出時間軸、新手引導與即時操作提示（見 `GAME_DESIGN.md` §7.2）。
    - 尚未移植：舊版神明專屬的 3D 奇觀（如悟空金箍棒、奧丁世界樹）、祈願十連互動翻牌儀式、裝備重鑄／神獸坐騎獨立管理介面、直式行動版佈局與外部 BGM／正式音效資源。

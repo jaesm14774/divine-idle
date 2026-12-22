@@ -33,7 +33,7 @@ func _on_unit_selected(uid: int, side: String) -> void:
 	if GameSession.battle == null:
 		return
 	if side == "enemy":
-		GameSession.battle.manual_target_uid = uid
+		GameSession.battle.input("target", uid)
 		AudioManager.play_ui()
 		hud.show_toast("全隊集火這隻妖物")
 		hud.on_enemy_focused()

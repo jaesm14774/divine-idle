@@ -26,14 +26,15 @@ if (!existsSync(classCachePath)) {
   }
 }
 
-const res = spawnSync(
-  godotBin,
-  ["--headless", "--path", godotDir, "--script", "res://tests/run_tests.gd"],
-  { stdio: "inherit", encoding: "utf8" },
-);
-
-if (res.error) {
-  console.error("godot-test: failed to spawn Godot:", res.error);
-  process.exit(1);
+// run_tests.gd: core, golden vectors, saves, packs, scenes. replay_check.gd: every battle reproduces from its
+// replay record after a JSON round trip (what server-side verification relies on), and tampering is caught.
+let status = 0;
+for (const script of ["res://tests/run_tests.gd", "res://tests/replay_check.gd"]) {
+  const res = spawnSync(godotBin, ["--headless", "--path", godotDir, "--script", script], { stdio: "inherit", encoding: "utf8" });
+  if (res.error) {
+    console.error("godot-test: failed to spawn Godot:", res.error);
+    process.exit(1);
+  }
+  if (res.status !== 0) status = res.status ?? 1;
 }
-process.exit(res.status ?? 1);
+process.exit(status);
