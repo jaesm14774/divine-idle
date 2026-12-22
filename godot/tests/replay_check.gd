@@ -56,7 +56,7 @@ func _state(sm: Node, pick: DeterministicRng, k: int) -> Dictionary:
 		st["heroes"][hid] = {"level": 1 + pick.next_int_range(0, 150), "star": pick.next_int_range(0, 5), "rank": pick.next_int_range(0, 6), "shards": 0, "stance": pick.next_int_range(0, 1), "investedGold": 0, "investedDew": 0}
 		team.append(hid)
 	st["team"] = team
-	st["formation"] = ["free", "arrow", "goose", "tortoise", "bagua"][k % 5]
+	st["formation"] = ["free", "arrow", "crane", "turtle", "bagua"][k % 5]
 	st["tactic"]["focus"] = ["front", "back", "weak", "threat"][k % 4]
 	return st
 
