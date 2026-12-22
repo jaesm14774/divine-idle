@@ -562,7 +562,16 @@ func summon(count: int = 1) -> Dictionary:
 			rarity = "SR"
 
 		# First-10 anti-bad-luck protection
+		# 初心十連: the very first ten-pull always holds one well-rounded SSR and two new SRs. Without it the
+		# first eight hours swung from stage 56 to 78 on luck alone (pacing bot over four gacha seeds).
+		if is_first_ten and i <= 2:
+			rarity = "SSR" if i == 0 else "SR"
 		var pool: Array = ssr_pool if rarity == "SSR" else (sr_pool if rarity == "SR" else r_pool)
+		if is_first_ten and i <= 2:
+			var starters: Array = gconf.get("starterSSR", [])
+			var fresh: Array = pool.filter(func(h): return not state["heroes"].has(h["id"]) and (i > 0 or starters.is_empty() or starters.has(h["id"])))
+			if not fresh.is_empty():
+				pool = fresh
 		if is_first_ten and i == 9 and new_count < 2:
 			var unowned: Array = (ssr_pool + sr_pool).filter(func(h): return not state["heroes"].has(h["id"]))
 			if not unowned.is_empty():

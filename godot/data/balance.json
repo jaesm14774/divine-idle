@@ -119,7 +119,14 @@
     "softStart": 45,
     "softStep": 0.06,
     "hardPity": 60,
-    "srGuaranteeEvery": 10
+    "srGuaranteeEvery": 10,
+    "starterSSR": [
+      "h_wukong",
+      "h_athena",
+      "h_mazu",
+      "h_amaterasu",
+      "h_dizang"
+    ]
   },
   "gearDropChance": 0.05,
   "gearCap": 80,

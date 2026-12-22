@@ -471,6 +471,8 @@ func _scenario_autopilot() -> void:
 var _stuck_turns: int = 0
 var _last_cleared: int = 0
 var _rebirths: int = 0
+var _advised_at: int = 0
+var _advised_team: Array = []
 
 
 func _autopilot_turn() -> void:
@@ -507,6 +509,15 @@ func _autopilot_turn() -> void:
 	while team.size() < 5:
 		team.append(null)
 	st["team"] = team
+	# Stuck for 15 minutes: do what the defeat screen now offers and take 推薦陣容 (once per wall).
+	if _stuck_turns >= 3 and _advised_at != int(st["cleared"]) + 1:
+		_advised_at = int(st["cleared"]) + 1
+		_advised_team = _gs.suggest_team()["team"]
+	if _advised_at == int(st["cleared"]) + 1 and not _advised_team.is_empty():
+		var t2: Array = _advised_team.duplicate()
+		while t2.size() < 5:
+			t2.append(null)
+		st["team"] = t2
 	_gs.bulk_upgrade_team()
 	if not bool(st.get("autoPush", true)) and int(st["stage"]) <= int(st["cleared"]):
 		st["stage"] = int(st["cleared"]) + 1
