@@ -73,5 +73,5 @@ flowchart LR
 - [x] `godot/server/verify.gd`：無頭驗證器（批次檔或向 API 輪詢），排行戰另外檢查關卡設定是否符合該模式，並用 `scripts/core/ranked.gd`（遊戲與驗證器共用）算分數與競技場積分
 - [x] `server/`：Worker 路由、D1 結構（accounts、saves、matches、ratings、leaderboard）、全程離線的整合測試（Miniflare 本機跑 Worker 與 SQLite，加上本機 Godot 驗證器；CI 每次跑）。測過：存檔版本衝突、誠實的塔／競技場成績被驗證並上榜、偽造等級在送出時就被擋、換種子被擋、改結果被驗證器作廢
 - [x] 存檔合理性檢查：`save_check.gd`（遊戲與驗證器共用）、`saves.check_status`（`migrations/0002_save_checks.sql`）、驗證器處理存檔工作、被標記就關閉排行；測試：`godot/tests/save_check_test.gd`、自動試玩不誤判、整合測試（改出一兆靈石的存檔被標記且不能開排行戰）
-- [ ] 用戶端 `NetworkTransport` 接上 API（離線時照常遊玩，連上再同步）
+- [x] 用戶端接上 API：`godot/scripts/platform/cloud_client.gd`（autoload `Cloud`）。沒有設定 API 位址（`divine_idle/cloud/api_base`，目前預設空白）時完全離線，遊戲照常；有位址時：匿名帳號、上傳／下載雲端存檔（版本衝突不覆蓋，提示選擇）、排行戰向伺服器拿種子、從上傳的那份存檔開打、結束自動送出。整合測試用真的遊戲用戶端（`godot/tests/cloud_e2e.gd`）對本機 Worker 跑完：建帳號、存檔衝突與處理、塔排行戰送出並由驗證器驗證通過。介面：典藏分頁在有位址時出現「雲端存檔」區塊
 - [ ] 上線前：Android 實機與伺服器重跑比對、帳號綁定、正式部署（需擁有者同意與付費）

@@ -80,7 +80,7 @@ divine-idle/
 │   ├── fonts/                 # 內建 Noto Sans TC 子集字型（SIL OFL）
 │   ├── scenes/ shaders/       # 原生 3D 戰場、介面場景與著色器
 │   ├── scripts/core/          # 唯一的遊戲規則核心（mulberry32 / 公式 / 戰鬥 / v11 原子存檔 / 模式）
-│   ├── scripts/platform/      # AssetPackManager / AudioManager / NetworkTransport / PerfMonitor
+│   ├── scripts/platform/      # AssetPackManager / AudioManager / NetworkTransport / PerfMonitor / Cloud（雲端存檔與排行用戶端）
 │   ├── scripts/scene/         # Arena3D / Unit3D / ArtifactDescent3D(.glb) / VfxManager3D / HudController
 │   └── tests/                 # run_tests.gd、parity_fixtures.json（黃金回歸向量）、playtest_*.gd
 ├── start_native.bat           # Windows 原生 Godot 4 一鍵啟動腳本

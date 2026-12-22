@@ -9,11 +9,15 @@ signal stage_finished(won: bool, stage: int, summary: String)
 signal challenge_finished(result: Dictionary)
 signal offline_reward_ready(reward: Dictionary)
 signal notice_pushed(msg: String)
+## A ranked battle played with a server-issued seed has ended; the cloud client submits its record.
+signal ranked_battle_finished(match_id: String, record: Dictionary)
 
 const STEP_S: float = 0.1
 
 var state: Dictionary = {}
 var rng: DeterministicRng
+## Set only while start_ranked_online starts a ranked mode: {match_id, rng, day, saved}.
+var _ranked_ticket: Dictionary = {}
 var battle: BattleEngine
 var last_report: Dictionary = {}
 var offline_reward: Dictionary = {}
@@ -648,10 +652,10 @@ func quick_patrol() -> Dictionary:
 func start_tower_challenge() -> Dictionary:
 	if not active_challenge.is_empty():
 		return {"ok": false, "msg": "已有進行中的挑戰"}
-	var rk: Dictionary = Ranked.setup_for("tower", state, SaveManager.day_key(now_ms()), GameData)
+	var rk: Dictionary = Ranked.setup_for("tower", _ranked_ticket.get("saved", state), int(_ranked_ticket.get("day", SaveManager.day_key(now_ms()))), GameData)
 	var next_floor: int = int(rk["floor"])
 	active_challenge = {"mode": "tower", "floor": next_floor, "label": str(rk["label"])}
-	battle = BattleEngine.new(state, int(rk["stage"]), rng, rk["setup"])
+	battle = _ranked_battle(rk) if not _ranked_ticket.is_empty() else BattleEngine.new(state, int(rk["stage"]), rng, rk["setup"])
 	_seen_events = 0
 	battle_restarted.emit(battle)
 	state_changed.emit()
@@ -686,9 +690,9 @@ func start_world_boss_challenge() -> Dictionary:
 	if int(wb["used"]) >= total_tries:
 		return {"ok": false, "msg": "今日世界王次數已用盡"}
 	wb["used"] = int(wb["used"]) + 1
-	var rk: Dictionary = Ranked.setup_for("world_boss", state, SaveManager.day_key(now_ms()), GameData)
+	var rk: Dictionary = Ranked.setup_for("world_boss", _ranked_ticket.get("saved", state), int(_ranked_ticket.get("day", SaveManager.day_key(now_ms()))), GameData)
 	active_challenge = {"mode": "world_boss", "eq": int(rk["stage"]), "label": str(rk["label"])}
-	battle = BattleEngine.new(state, int(rk["stage"]), rng, rk["setup"])
+	battle = _ranked_battle(rk) if not _ranked_ticket.is_empty() else BattleEngine.new(state, int(rk["stage"]), rng, rk["setup"])
 	_seen_events = 0
 	battle_restarted.emit(battle)
 	state_changed.emit()
@@ -702,9 +706,9 @@ func start_arena_challenge() -> Dictionary:
 	if int(ar["used"]) >= 3 + int(ar.get("carry", 0)):
 		return {"ok": false, "msg": "今日競技場次數已用盡"}
 	ar["used"] = int(ar["used"]) + 1
-	var rk: Dictionary = Ranked.setup_for("arena", state, SaveManager.day_key(now_ms()), GameData)
+	var rk: Dictionary = Ranked.setup_for("arena", _ranked_ticket.get("saved", state), int(_ranked_ticket.get("day", SaveManager.day_key(now_ms()))), GameData)
 	active_challenge = {"mode": "arena", "label": str(rk["label"])}
-	battle = BattleEngine.new(state, int(rk["stage"]), rng, rk["setup"])
+	battle = _ranked_battle(rk) if not _ranked_ticket.is_empty() else BattleEngine.new(state, int(rk["stage"]), rng, rk["setup"])
 	_seen_events = 0
 	battle_restarted.emit(battle)
 	state_changed.emit()
@@ -1045,9 +1049,34 @@ func _finish_horde(res: Dictionary) -> void:
 		res["summary"] = "魔潮止步於第 %d 波。%s" % [int(run["wavesCleared"]) + 1, ("帶回六成戰利品：" + lines) if not lines.is_empty() else "沒能突破第一波，整頓陣容再來"]
 
 
+## Ranked play against the server: the battle starts from the exact save the server holds (as uploaded)
+## with the server's seed, so the headless verifier can re-run it. match = {match_id, mode, rng, day}.
+func start_ranked_online(match: Dictionary, saved: Dictionary) -> Dictionary:
+	var mode: String = str(match.get("mode", ""))
+	if not Ranked.MODES.has(mode):
+		return {"ok": false, "msg": "不支援的排行模式"}
+	_ranked_ticket = {"match_id": str(match["match_id"]), "rng": int(match["rng"]), "day": int(match["day"]), "saved": saved}
+	var r: Dictionary
+	match mode:
+		"tower": r = start_tower_challenge()
+		"world_boss": r = start_world_boss_challenge()
+		_: r = start_arena_challenge()
+	if bool(r.get("ok", false)):
+		active_challenge["match_id"] = str(match["match_id"])
+	_ranked_ticket = {}
+	return r
+
+
+func _ranked_battle(rk: Dictionary) -> BattleEngine:
+	var r := DeterministicRng.new(0)
+	r.state = int(_ranked_ticket["rng"]) & 0xFFFFFFFF
+	return BattleEngine.new((_ranked_ticket["saved"] as Dictionary).duplicate(true), int(rk["stage"]), r, rk["setup"])
+
+
 func abandon_challenge() -> void:
 	if active_challenge.is_empty():
 		return
+	active_challenge.erase("match_id") # an abandoned ranked battle is not submitted (it never finished)
 	battle.done = true
 	battle.won = false
 	_finish_challenge()
@@ -1056,6 +1085,8 @@ func abandon_challenge() -> void:
 func _finish_challenge() -> void:
 	var ch: Dictionary = active_challenge.duplicate(true)
 	active_challenge.clear()
+	if ch.has("match_id") and battle.done:
+		ranked_battle_finished.emit(str(ch["match_id"]), battle.replay_record())
 	last_report = battle.build_report()
 	var mode: String = str(ch.get("mode", ""))
 	var res: Dictionary = {"mode": mode, "won": battle.won, "title": str(ch.get("label", "挑戰")), "summary": ""}
