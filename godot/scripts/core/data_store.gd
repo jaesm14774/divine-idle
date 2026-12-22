@@ -172,7 +172,24 @@ func boss_of(stage: int) -> String:
 ## Per-stage pacing tune from encounters.json (tests/stage_calibrate.gd measures it): evens out stages whose
 ## hand-built waves made them far harder or easier than their neighbours. Campaign stages only.
 func stage_tune_of(stage: int) -> float:
-	return float((encounters_data.get("tune", {}) as Dictionary).get(str(stage), 1.0))
+	return float((encounters_data.get("tune", {}) as Dictionary).get(str(stage), 1.0)) * pace_of(stage)
+
+
+## Overall pacing shape (balance.json "paceCurve", [stage, multiplier] points, linear between them):
+## harder early chapters so the first hour has real fights, gentler mid-game so idle progress keeps moving.
+func pace_of(stage: int) -> float:
+	var pts: Array = balance.get("paceCurve", [])
+	if pts.is_empty():
+		return 1.0
+	if stage <= int(pts[0][0]):
+		return float(pts[0][1])
+	for i in range(1, pts.size()):
+		var a: Array = pts[i - 1]
+		var b: Array = pts[i]
+		if stage <= int(b[0]):
+			var t: float = float(stage - int(a[0])) / maxf(1.0, float(int(b[0]) - int(a[0])))
+			return lerpf(float(a[1]), float(b[1]), t)
+	return float(pts[pts.size() - 1][1])
 
 
 func endless_tough_of(stage: int) -> float:

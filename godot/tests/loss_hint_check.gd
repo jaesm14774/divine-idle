@@ -42,6 +42,19 @@ func _run() -> void:
 		_problems.append("farming losses replaced the frontier streak: %s" % str(gs.loss_streak))
 	if int(gs.state["stage"]) < 57:
 		_problems.append("slid to stage %d, floor is 57" % int(gs.state["stage"]))
+	# 自動推關 paused by the loss resumes after 10 minutes of play; a pause the player set does not.
+	if bool(gs.state.get("autoPush", true)) or not gs.state.has("pushRetry"):
+		_problems.append("a frontier loss should pause 自動推關 with a retry pending")
+	gs.state["playMs"] = int(gs.state["playMs"]) + gs.RETRY_MS + 1
+	gs._maybe_retry_frontier()
+	if not bool(gs.state.get("autoPush", false)):
+		_problems.append("自動推關 did not resume after 10 minutes")
+	gs.state["autoPush"] = false
+	gs.state.erase("pushRetry") # what the 自動推關 button does
+	gs.state["playMs"] = int(gs.state["playMs"]) + gs.RETRY_MS * 3
+	gs._maybe_retry_frontier()
+	if bool(gs.state.get("autoPush", true)):
+		_problems.append("a pause the player chose was overridden")
 	# A win at or past the streak stage clears it.
 	gs.state["cleared"] = 0
 	gs.state["stage"] = 1
