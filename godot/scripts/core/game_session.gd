@@ -407,6 +407,7 @@ func toggle_team_member(hero_id: String) -> Dictionary:
 
 ## Losses in a row on the same campaign stage, and how close the last one got, so the HUD can say why and
 ## offer 推薦陣容 instead of pointing at the gacha. Session-only on purpose: a fresh session starts fresh.
+var last_challenge_result: Dictionary = {}
 var loss_streak: Dictionary = {"stage": 0, "count": 0, "wave": 0, "waves": 0, "enemy_hp": 0.0, "timeout": false}
 var advised_stage: int = 0
 
@@ -1216,6 +1217,9 @@ func _finish_challenge() -> void:
 				ar["losses"] = int(ar["losses"]) + 1
 				res["summary"] = "競技惜敗，積分 -10（現 %d）" % int(ar["rating"])
 
+	# Kept until the player looks at it: the banner alone is gone in two seconds (playtest: puzzle results
+	# vanished before they were read). Session-only.
+	last_challenge_result = res.duplicate()
 	_start_campaign_battle()
 	save_now()
 	challenge_finished.emit(res)
