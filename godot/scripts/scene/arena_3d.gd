@@ -18,7 +18,7 @@ const S := Styles.Shape
 const BASE_CAM_TARGET := Vector3(0.0, 2.05, 0.0)
 const BASE_CAM_POS := Vector3(0.0, 6.65, 11.3)
 ## Width (world units) of the battlefield that must stay visible.
-const FIT_WIDTH: float = 14.6
+const FIT_WIDTH: float = 16.4 # room for five gods per side with their bars apart
 const HUD_TOP_PX: float = 46.0
 const BACKDROP_DEPTH: float = 34.0
 const BACKDROP_DIM := Color(0.70, 0.71, 0.78, 1.0)
@@ -326,13 +326,15 @@ func _formation_spots(units: Array) -> Dictionary:
 		var db: float = float(b.get("depth", 0)) * 10.0 + float(b.get("lane", 1.0))
 		return int(a["uid"]) < int(b["uid"]) if is_equal_approx(da, db) else da < db)
 	var n: int = line.size()
-	var step: float = 1.7 if n <= 1 else minf(1.7, 4.4 / float(n - 1))
+	# Five gods used to fit in a third of the screen with their bars stacked (playtest). Use the open middle
+	# and a deeper split between the near and far rows.
+	var step: float = 1.7 if n <= 1 else minf(1.7, 5.0 / float(n - 1))
 	for i in range(n):
 		var dir: float = -1.0 if str(line[i]["side"]) == "ally" else 1.0
-		var x: float = (2.0 if n <= 3 else 1.5) + step * float(i)
+		var x: float = (2.0 if n <= 3 else 1.3) + step * float(i)
 		if not spots.is_empty() and dir > 0.0 and units.size() > n:
 			x = 1.3 if i % 2 == 0 else 6.2 # minions flank the boss
-		var z: float = 1.35 if i % 2 == 0 else -1.75
+		var z: float = 1.55 if i % 2 == 0 else -2.05
 		# Perspective pulls the far row towards the middle, right behind the near row: undo that
 		spots[int(line[i]["uid"])] = Vector3(x * (1.0 - z / 14.0) * dir, 0.0, z)
 	return spots
@@ -353,7 +355,7 @@ func _free_spot(pos: Vector3, side: String) -> Vector3:
 			return pos
 		pos += Vector3(0.85 * dir, 0.0, 0.55 if pos.z <= 0.4 else -0.75)
 		pos.x = clampf(pos.x, -6.6, 6.6)
-		pos.z = clampf(pos.z, -2.0, 2.4)
+		pos.z = clampf(pos.z, -2.2, 2.4)
 	return pos
 
 
