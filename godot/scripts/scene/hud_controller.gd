@@ -197,6 +197,9 @@ func _connect_session() -> void:
 	)
 	_al("GameSession").challenge_finished.connect(func(res: Dictionary):
 		_pending_summary = "%s：%s" % [str(res.get("title", "挑戰")), str(res.get("summary", ""))]
+		# Back to 歷練, where the result waits and a 魔潮 印記 choice is made (not ranked online play)
+		if str(res.get("mode", "")) in ["puzzle", "horde", "weekly", "tower", "arena"]:
+			_active_tab = "modes"
 		_panel_dirty = true
 	)
 	_al("GameSession").offline_reward_ready.connect(func(r: Dictionary):
@@ -1397,34 +1400,55 @@ func _build_roster_tab() -> void:
 		info.add_theme_color_override("font_color", COL_MUTED)
 		body.add_child(info)
 
-		var btns := HBoxContainer.new()
-		btns.add_theme_constant_override("separation", 4)
+		# Only the buttons that mean something for this god right now (playtest: seven equal buttons per god
+		# from the first minute, locked ones unexplained). A locked step says what it waits for.
+		var btns := HFlowContainer.new()
+		btns.add_theme_constant_override("h_separation", 4)
+		btns.add_theme_constant_override("v_separation", 4)
 		card.add_child(btns)
 		var cost: int = Formulas.level_cost(lv)
-		var b_team := _make_btn("下陣" if fielded else "上陣", func(): show_toast(str(_al("GameSession").toggle_team_member(hid)["msg"])))
-		var b_lv := _make_btn("升級", func(): show_toast(str(_al("GameSession").level_up_hero(hid, 1)["msg"])))
-		b_lv.tooltip_text = "升 1 級要 %s 靈石，攻擊和生命都會增加" % _fmt_num(float(cost))
-		var b_lv10 := _make_btn("+10級", func(): show_toast(str(_al("GameSession").level_up_hero(hid, 10)["msg"])))
-		var b_rank := _make_btn("突破", func(): show_toast(str(_al("GameSession").rank_up_hero(hid)["msg"])))
-		b_rank.tooltip_text = "等級滿 %d 後，用 %d 仙露把等級上限提高 20" % [cap, Formulas.rank_cost_dew(int(h["rank"]))]
-		var b_star := _make_btn("升星", func(): show_toast(str(_al("GameSession").star_up_hero(hid)["msg"])))
-		b_star.tooltip_text = "祈願抽到重複的神明會變成碎片，碎片夠了就能升星"
-		var b_stance := _make_btn("心法", func():
+		var shown: Array = []
+		shown.append(_make_btn("下陣" if fielded else "上陣", func(): show_toast(str(_al("GameSession").toggle_team_member(hid)["msg"]))))
+		if lv < cap:
+			var b_lv := _make_btn("升級（%s）" % _fmt_num(float(cost)), func(): show_toast(str(_al("GameSession").level_up_hero(hid, 1)["msg"])))
+			b_lv.tooltip_text = "升 1 級要 %s 靈石，攻擊和生命都會增加" % _fmt_num(float(cost))
+			if float(st["gold"]) >= float(cost):
+				_mark_primary(b_lv)
+			else:
+				b_lv.disabled = true
+			shown.append(b_lv)
+			if float(st["gold"]) >= float(cost) * 3.0:
+				shown.append(_make_btn("+10級", func(): show_toast(str(_al("GameSession").level_up_hero(hid, 10)["msg"]))))
+		elif int(h["rank"]) < int(_al("GameData").balance.get("maxRank", 9)):
+			var dew_need: int = Formulas.rank_cost_dew(int(h["rank"]))
+			var b_rank := _make_btn("突破上限（仙露 %d）" % dew_need, func(): show_toast(str(_al("GameSession").rank_up_hero(hid)["msg"])))
+			b_rank.tooltip_text = "用仙露把等級上限提高 20"
+			if float(st["dew"]) >= float(dew_need):
+				_mark_primary(b_rank)
+			else:
+				b_rank.disabled = true
+			shown.append(b_rank)
+		var stars: Array = _al("GameData").balance.get("starShards", [])
+		if int(h["star"]) < stars.size():
+			var need_sh: int = int(stars[int(h["star"])])
+			var b_star := _make_btn("升星（碎片 %d/%d）" % [int(h["shards"]), need_sh], func(): show_toast(str(_al("GameSession").star_up_hero(hid)["msg"])))
+			b_star.tooltip_text = "祈願抽到重複的神明會變成碎片，碎片夠了就能升星"
+			if int(h["shards"]) >= need_sh:
+				_mark_primary(b_star)
+			else:
+				b_star.disabled = true
+			shown.append(b_star)
+		var b_stance := _make_btn("換心法", func():
 			var nxt: int = (int(h.get("stance", 0)) + 1) % 3
 			show_toast(str(_al("GameSession").set_hero_stance(hid, nxt)["msg"]))
 		)
 		b_stance.tooltip_text = "切換流派，改變這位神明的打法（共三種，隨時可換）"
-		var b_reset := _make_btn("歸元", func(): show_toast(str(_al("GameSession").reset_hero(hid)["msg"])))
-		b_reset.tooltip_text = "等級歸 1，投入的靈石和仙露全額退還"
-		# Light up what can be bought right now
-		if lv >= cap and float(st["dew"]) >= float(Formulas.rank_cost_dew(int(h["rank"]))):
-			_mark_primary(b_rank)
-		elif lv < cap and float(st["gold"]) >= float(cost):
-			_mark_primary(b_lv)
-		var stars: Array = _al("GameData").balance.get("starShards", [])
-		if int(h["star"]) < stars.size() and int(h["shards"]) >= int(stars[int(h["star"])]):
-			_mark_primary(b_star)
-		for b in [b_team, b_lv, b_lv10, b_rank, b_star, b_stance, b_reset]:
+		shown.append(b_stance)
+		if lv > 1:
+			var b_reset := _make_btn("歸元", func(): show_toast(str(_al("GameSession").reset_hero(hid)["msg"])))
+			b_reset.tooltip_text = "等級歸 1，投入的靈石和仙露全額退還"
+			shown.append(b_reset)
+		for b in shown:
 			btns.add_child(b)
 
 
@@ -1434,6 +1458,14 @@ func _build_modes_tab() -> void:
 	if busy:
 		var active_s := _add_section("進行中：%s" % str(_al("GameSession").active_challenge["label"]))
 		active_s.add_child(_make_btn("放棄目前挑戰並返回主線", func(): _al("GameSession").abandon_challenge()))
+
+	var last: Dictionary = _al("GameSession").last_challenge_result
+	if not busy and not last.is_empty():
+		var s_last := _add_section("上次挑戰：%s　%s" % [str(last.get("title", "挑戰")), "勝利" if bool(last.get("won", false)) else "未成功"])
+		_add_note(s_last, str(last.get("summary", "")))
+		s_last.add_child(_make_btn("知道了", func():
+			_al("GameSession").last_challenge_result = {}
+			_panel_dirty = true))
 
 	var s_tower := _add_section("試煉之塔（最高第 %d 層）" % int(st["tower"].get("best", 0)))
 	_add_note(s_tower, "一層比一層難。每層給仙露，每 5 層加送 1 張天命符。")
