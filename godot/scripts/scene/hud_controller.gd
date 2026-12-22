@@ -1683,6 +1683,8 @@ func _build_gacha_tab() -> void:
 		var r: Dictionary = _al("GameSession").summon(1)
 		if bool(r["ok"]):
 			_last_gacha_results = r["results"]
+			if not (r.get("placed", []) as Array).is_empty():
+				show_toast("%s 已補進隊伍空位，馬上就會上場" % "、".join(r["placed"]))
 			_gacha_reveal = true
 			_al("AudioManager").play_sfx("gacha")
 			_panel_dirty = true
@@ -1693,6 +1695,8 @@ func _build_gacha_tab() -> void:
 		var r: Dictionary = _al("GameSession").summon(10)
 		if bool(r["ok"]):
 			_last_gacha_results = r["results"]
+			if not (r.get("placed", []) as Array).is_empty():
+				show_toast("%s 已補進隊伍空位，馬上就會上場" % "、".join(r["placed"]))
 			_gacha_reveal = true
 			_al("AudioManager").play_sfx("gacha")
 			_panel_dirty = true
