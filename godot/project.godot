@@ -9,6 +9,7 @@ config/name="諸天小神放置錄 (Divine Idle)"
 config/description="Cross-mythology 5-hero idle tactical RPG powered by Godot 4 native 3D engine"
 config/version="1.2.0"
 run/main_scene="res://scenes/main.tscn"
+config/icon="res://icon.png"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [audio]
@@ -32,7 +33,13 @@ window/size/viewport_height=768
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[gui]
+
+theme/custom_font="res://fonts/NotoSansTC-Subset.ttf"
+
 [rendering]
+
+textures/vram_compression/import_etc2_astc=true
 
 anti_aliasing/quality/msaa_3d=1
 environment/defaults/default_clear_color=Color(0.0392157, 0.0509804, 0.0784314, 1)

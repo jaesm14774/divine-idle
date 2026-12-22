@@ -96,7 +96,8 @@ flowchart TD
 npm run native:sync    # 同步資料表、匯出平衡常數、硬連結資產並產生 asset_packs.json
 npm run native:run     # 啟動 Godot 4 原生桌面版（Windows 亦可直接雙擊 start_native.bat）
 npm run native:test    # 匯出黃金一致性向量，並以 Godot 4 --headless 執行 116 項原生＋一致性測試
-npm run native:playtest # 以 Godot 4 --headless 自動試玩機器人長時間遊玩並檢查異常
+npm run native:playtest # 以 Godot 4 --headless 自動試玩機器人長時間遊玩並檢查異常（CI 每次都跑）
+npm run native:export  # 用 godot/export_presets.cfg 匯出 Windows / Linux 安裝包（加 `-- android --debug` 匯出 Android 測試 APK）
 npm run typecheck      # TypeScript 核心型別檢查
 npm run test:all       # 一次跑完 check:assets + typecheck + Vitest + Godot 4 原生測試
 ```
@@ -130,7 +131,9 @@ npm run test:all       # 一次跑完 check:assets + typecheck + Vitest + Godot 
 3. **視覺演出與介面仍待補齊**：
    - 已有：36 位神明分元素的技能特效、大招立繪橫幅、演出時間軸、新手引導與即時操作提示（見 `GAME_DESIGN.md` §7.2）。
    - 尚未移植：舊版神明專屬的 3D 奇觀（如悟空金箍棒、奧丁世界樹）、祈願十連互動翻牌儀式、裝備重鑄／神獸坐騎獨立管理介面、直式行動版佈局與外部 BGM／正式音效資源。
-4. **跨平台實際匯出與 `.pck` 補丁打包尚未建置**：
-   - 尚未加入 `godot/export_presets.cfg` 與 Windows `.exe` / Android `.apk` / `.pck` 差異補丁檔的自動化打包腳本。
+4. **跨平台匯出（v1.2.1 已建置）與 `.pck` 補丁打包（未建置）**：
+   - 已有 `godot/export_presets.cfg`（Windows x86_64、Linux x86_64、Android arm64）與 `npm run native:export`；`.github/workflows/export.yml` 在版本標籤、手動觸發與改到匯出設定的 PR 時自動打包並上傳成品，Linux 版另以虛擬螢幕實際開啟做冒煙測試。
+   - 內建中文字型 `godot/fonts/NotoSansTC-Subset.ttf`（Noto Sans TC Medium，SIL OFL 1.1，取 Big5 常用字＋遊戲內所有文字，約 2 MB；重新產生見 `scripts/subset-font-chars.py`），缺字時引擎仍會退回系統字型。
+   - 尚缺：Android 正式上架用的 release keystore（需由專案擁有者保管為 repo secrets）、Windows 圖示與程式碼簽章、`.pck` 差異補丁檔。
 5. **雙邊核心長期維護策略待定**：
    - 目前同時保留 `src/core/`（TypeScript 平衡與模擬實驗室）與 `godot/scripts/core/`（GDScript 原生執行期）；後續大改版可評估擴大逐事件重放測試，或整併至單一原生核心（如 Godot C#／GDExtension）以消除雙邊維護成本。
