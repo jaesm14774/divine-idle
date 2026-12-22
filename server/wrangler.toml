@@ -1,0 +1,16 @@
+# Deployment config kept for later. Nothing is deployed and no Cloudflare account is used today:
+# `npm test` runs the Worker offline in Miniflare with a local SQLite D1. Deploying needs wrangler,
+# a real database_id, the verifier key as a secret, and the project owner's go-ahead (docs/SERVER.md).
+name = "divine-idle-api"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "divine-idle"
+database_id = "local-only"
+migrations_dir = "migrations"
+
+[vars]
+# Local placeholder. A real deployment sets this as a secret.
+VERIFIER_KEY = "local-dev-verifier-key"

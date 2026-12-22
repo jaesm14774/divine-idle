@@ -42,3 +42,30 @@ jobs:
 
       - name: Run Godot 4 headless auto-playtest (gameplay bot + UI fuzz)
         run: npm run native:playtest
+
+  server:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.8-stable"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install Godot 4 headless binary
+        run: |
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d /tmp/godot
+          chmod +x "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          echo "GODOT_BIN=/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      # Offline: Worker in Miniflare with a local SQLite D1 + the headless Godot verifier. No Cloudflare account.
+      - name: Server integration test (local only)
+        working-directory: server
+        run: |
+          npm ci
+          npm test

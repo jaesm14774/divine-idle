@@ -39,7 +39,7 @@ flowchart LR
 - **API**：Cloudflare Worker（TypeScript，只處理路由、權杖、資料庫讀寫與排程）。不放任何戰鬥或數值規則。
 - **資料庫**：D1（SQLite）。
 - **驗證器**：同一份 `godot/`，以 `godot --headless --script res://server/verify.gd` 常駐，向 API 領工作、重跑、回報。上線時可放在 Cloudflare Containers 或任何 Linux 主機；開發時就是本機一個 Godot 行程。
-- **本機開發**：`wrangler dev` 會在本機跑 Worker 與本機 SQLite 版 D1，完全不連到 Cloudflare 帳號；驗證器也是本機行程。整套用自動化測試跑，不對外開埠。
+- **本機開發**：`server/` 的測試用 Miniflare（與 Cloudflare 線上相同的 workerd 執行環境）在本機跑 Worker 與 SQLite 版 D1，完全不連到 Cloudflare 帳號；驗證器也是本機行程。整套用自動化測試跑，不對外開埠。
 
 ## 4. 流程
 
@@ -71,6 +71,6 @@ flowchart LR
 
 - [x] 戰鬥重播紀錄與重跑（`BattleEngine.replay_record` / `replay`），測試：`godot/tests/replay_check.gd`
 - [x] `godot/server/verify.gd`：無頭驗證器（批次檔或向 API 輪詢），排行戰另外檢查關卡設定是否符合該模式，並用 `scripts/core/ranked.gd`（遊戲與驗證器共用）算分數與競技場積分
-- [ ] `server/`：Worker 路由、D1 結構（accounts、saves、matches、leaderboards、flags）、本機 `wrangler dev` 整合測試
+- [x] `server/`：Worker 路由、D1 結構（accounts、saves、matches、ratings、leaderboard）、全程離線的整合測試（Miniflare 本機跑 Worker 與 SQLite，加上本機 Godot 驗證器；CI 每次跑）。測過：存檔版本衝突、誠實的塔／競技場成績被驗證並上榜、偽造等級在送出時就被擋、換種子被擋、改結果被驗證器作廢
 - [ ] 用戶端 `NetworkTransport` 接上 API（離線時照常遊玩，連上再同步）
 - [ ] 上線前：Android 實機與伺服器重跑比對、帳號綁定、正式部署（需擁有者同意與付費）
