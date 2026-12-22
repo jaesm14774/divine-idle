@@ -9,6 +9,10 @@ var TEAMS: Dictionary = {
 	"wall": ["h_dizang", "h_athena", "h_yaochi", "h_guanyin", "h_yujian"],
 	"burst": ["h_wukong", "h_zeus", "h_yujian", "h_nezha", "h_susanoo"],
 	"control": ["h_thor", "h_odin", "h_laojun", "h_yanluo", "h_anubis"],
+	# two well-built non-control teams, so a dominant archetype is judged against strong peers, not only
+	# against the deliberately lopsided wall / burst teams
+	"topvalue": ["h_dizang", "h_wukong", "h_athena", "h_mazu", "h_amaterasu"],
+	"mixed": ["h_athena", "h_wukong", "h_laojun", "h_guanyin", "h_zeus"],
 }
 func _initialize() -> void:
 	call_deferred("_run")
