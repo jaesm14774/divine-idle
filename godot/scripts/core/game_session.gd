@@ -249,6 +249,7 @@ func _finish_campaign_battle() -> void:
 			if stg > 1:
 				state["autoPush"] = false
 
+	_note_campaign_result(battle.won, stg)
 	stage_finished.emit(battle.won, stg, summary)
 	_start_campaign_battle()
 	state_changed.emit()
@@ -397,11 +398,36 @@ func toggle_team_member(hero_id: String) -> Dictionary:
 	return {"ok": true, "msg": "陣容已更新"}
 
 
+## Losses in a row on the same campaign stage, and how close the last one got, so the HUD can say why and
+## offer 推薦陣容 instead of pointing at the gacha. Session-only on purpose: a fresh session starts fresh.
+var loss_streak: Dictionary = {"stage": 0, "count": 0, "wave": 0, "waves": 0, "enemy_hp": 0.0, "timeout": false}
+var advised_stage: int = 0
+
+
+func _note_campaign_result(won: bool, stg: int) -> void:
+	if won:
+		if stg >= int(loss_streak["stage"]):
+			loss_streak = {"stage": 0, "count": 0, "wave": 0, "waves": 0, "enemy_hp": 0.0, "timeout": false}
+		return
+	if stg <= int(state["cleared"]):
+		return # a slip on a farming stage says nothing new about the wall ahead
+	var hp: float = 0.0
+	var mhp: float = 0.0
+	for e in battle.enemies:
+		mhp += float(e["max_hp"])
+		if bool(e["alive"]):
+			hp += float(e["hp"])
+	var count: int = int(loss_streak["count"]) + 1 if int(loss_streak["stage"]) == stg else 1
+	loss_streak = {"stage": stg, "count": count, "wave": battle.wave, "waves": battle.total_waves,
+		"enemy_hp": hp / mhp if mhp > 0.0 else 0.0, "timeout": battle.elapsed >= battle.time_limit}
+
+
 ## 推薦陣容: try the owned gods against the next stage to clear and return the best team found.
 func suggest_team() -> Dictionary:
 	var stage: int = int(state.get("cleared", 0)) + 1
 	var r: Dictionary = TeamAdvisor.suggest(state, stage, GameData)
 	r["stage"] = stage
+	advised_stage = stage
 	return r
 
 
