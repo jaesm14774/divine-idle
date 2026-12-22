@@ -386,6 +386,30 @@ func toggle_team_member(hero_id: String) -> Dictionary:
 	return {"ok": true, "msg": "陣容已更新"}
 
 
+## 推薦陣容: try the owned gods against the next stage to clear and return the best team found.
+func suggest_team() -> Dictionary:
+	var stage: int = int(state.get("cleared", 0)) + 1
+	var r: Dictionary = TeamAdvisor.suggest(state, stage, GameData)
+	r["stage"] = stage
+	return r
+
+
+func apply_team(team: Array) -> Dictionary:
+	var t: Array = []
+	for h in team:
+		if state["heroes"].has(str(h)) and not t.has(str(h)):
+			t.append(str(h))
+	if t.is_empty():
+		return {"ok": false, "msg": "隊伍至少需要 1 位神明"}
+	while t.size() < 5:
+		t.append(null)
+	state["team"] = t.slice(0, 5)
+	if active_challenge.is_empty():
+		_start_campaign_battle()
+	state_changed.emit()
+	return {"ok": true, "msg": "已換上推薦陣容"}
+
+
 func bulk_upgrade_team() -> Dictionary:
 	var actions: int = 0
 	# Auto-equip best gear
