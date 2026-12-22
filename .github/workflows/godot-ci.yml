@@ -72,7 +72,8 @@ jobs:
 
   arm-replay:
     # Phones are ARM, the verifier is x86: every replay must reproduce bit for bit on ARM64 too.
-    runs-on: ubuntu-latest
+    # Pinned: qemu-user-static and the arm64 cross libraries are packaged for 24.04.
+    runs-on: ubuntu-24.04
     env:
       GODOT_VERSION: "4.8-stable"
     steps:
@@ -81,7 +82,8 @@ jobs:
       - name: Install ARM user emulation
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user-static libc6-arm64-cross libstdc++6-arm64-cross
+          sudo apt-get install -y -qq libc6-arm64-cross libstdc++6-arm64-cross
+          sudo apt-get install -y -qq qemu-user-static || sudo apt-get install -y -qq qemu-user
 
       - name: Install Godot 4 (x86_64 and arm64)
         run: |
