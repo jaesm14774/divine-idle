@@ -1526,6 +1526,19 @@ func _build_modes_tab() -> void:
 
 	var s_tower := _add_section("試煉之塔（最高第 %d 層）" % int(st["tower"].get("best", 0)))
 	_add_note(s_tower, "一層比一層難。每層給仙露，每 5 層加送 1 張天命符。")
+	# Who waits on the next floor, and their one counter line, before the fight starts
+	var rk_t: Dictionary = Ranked.setup_for("tower", st, 0, _al("GameData"))
+	var gd_t: Node = _al("GameData")
+	var t_ids: Array = [gd_t.boss_of(int(rk_t["stage"]))] if bool(rk_t["setup"].get("is_boss", false)) else gd_t.wave_of(int(rk_t["stage"]), 0)
+	if not t_ids.is_empty():
+		var cnt: Dictionary = {}
+		for eid in t_ids:
+			cnt[str(eid)] = int(cnt.get(str(eid), 0)) + 1
+		var parts: Array = []
+		for eid in cnt.keys():
+			parts.append(str(gd_t.enemy_by_id.get(eid, {}).get("name", eid)) + ("×%d" % int(cnt[eid]) if int(cnt[eid]) > 1 else ""))
+		var tip: String = str(gd_t.enemy_moves_data.get("moves", {}).get(str(cnt.keys()[0]), {}).get("counter", ""))
+		_add_note(s_tower, "下一層：%s（一波，%d 秒）%s" % ["、".join(parts), int(rk_t["setup"].get("time_limit", 45)), ("\n%s：%s" % [str(gd_t.enemy_by_id.get(str(cnt.keys()[0]), {}).get("name", "")), tip]) if not tip.is_empty() else ""])
 	var b_tower := _make_btn("挑戰第 %d 層" % (int(st["tower"].get("best", 0)) + 1), func():
 		show_toast(str(_al("GameSession").start_tower_challenge()["msg"]))
 	)
