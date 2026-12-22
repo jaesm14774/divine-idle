@@ -1163,6 +1163,7 @@ func _build_battle_tab() -> void:
 	s1.add_child(row1)
 	row1.add_child(_make_btn("自動推關: " + ("開" if bool(st.get("autoPush", true)) else "關"), func():
 		st["autoPush"] = not bool(st.get("autoPush", true))
+		st.erase("pushRetry") # the player's own choice: no automatic retry overrides it
 		_al("GameSession").state_changed.emit()
 	))
 	row1.add_child(_make_btn("一鍵養成", func():

@@ -519,10 +519,7 @@ func _autopilot_turn() -> void:
 			t2.append(null)
 		st["team"] = t2
 	_gs.bulk_upgrade_team()
-	if not bool(st.get("autoPush", true)) and int(st["stage"]) <= int(st["cleared"]):
-		st["stage"] = int(st["cleared"]) + 1
-		st["autoPush"] = true
-		_gs._start_campaign_battle()
+	# No manual retry here any more: the game itself re-tries the wall after a loss (GameSession._maybe_retry_frontier).
 
 
 func _scenario_session_fuzz() -> void:

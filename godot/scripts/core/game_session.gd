@@ -158,7 +158,12 @@ func step_once() -> void:
 	state["playMs"] = int(state.get("playMs", 0)) + int(STEP_S * 1000.0)
 	# 天命符 trickle while playing, at the offline rate: being at the screen must never earn fewer summons than
 	# being away, and a player parked at a wall keeps getting new gods to try (playtest: 0 tickets for 6 hours).
-	var tf: float = float(state.get("ticketFrac", 0.0)) + float(GameData.balance.get("offlineTicketPerHour", 0.5)) * STEP_S / 3600.0
+	var t_rate: float = float(GameData.balance.get("offlineTicketPerHour", 0.5))
+	# Stuck on one wall for 30+ minutes of play: summons come three times as fast, so new gods keep arriving to
+	# try against it (playtest round 2: 8-12 of 36 gods owned after 8 hours).
+	if int(state.get("playMs", 0)) - int(state.get("frontierMs", 0)) > 1_800_000:
+		t_rate *= float(GameData.balance.get("stuckTicketMult", 3.0))
+	var tf: float = float(state.get("ticketFrac", 0.0)) + t_rate * STEP_S / 3600.0
 	if tf >= 1.0:
 		state["ticket"] = int(state["ticket"]) + 1
 		tf -= 1.0
@@ -179,6 +184,23 @@ func step_once() -> void:
 			_finish_challenge()
 		else:
 			_finish_campaign_battle()
+
+
+## A loss pauses 自動推關 so the team farms the stage below. It used to stay off until the player came back,
+## so a night away made no progress (playtest round 2). Now the wall is tried again after 10 minutes of play
+## or once team power is up 10%. A pause the player set with the 自動推關 button is left alone.
+const RETRY_MS: int = 600_000
+
+
+func _maybe_retry_frontier() -> void:
+	var pr: Dictionary = state.get("pushRetry", {})
+	if pr.is_empty() or bool(state.get("autoPush", true)):
+		return
+	var waited: bool = int(state.get("playMs", 0)) - int(pr.get("at", 0)) >= RETRY_MS
+	var stronger: bool = float(Formulas.team_power(state)) >= float(pr.get("power", 0)) * 1.10
+	if waited or stronger:
+		state["autoPush"] = true
+		state.erase("pushRetry")
 
 
 func _start_campaign_battle() -> void:
@@ -233,6 +255,9 @@ func _finish_campaign_battle() -> void:
 
 		_track_daily("stage", 1)
 		_sync_unlocks()
+		if stg >= int(state["cleared"]):
+			state["frontierMs"] = int(state.get("playMs", 0))
+		_maybe_retry_frontier()
 		if bool(state.get("autoPush", true)) and stg <= int(state["cleared"]):
 			state["stage"] = stg + 1
 	else:
@@ -255,6 +280,9 @@ func _finish_campaign_battle() -> void:
 				summary = "第 %d 關受阻，留在此關繼續歷練" % stg
 			if stg > 1:
 				state["autoPush"] = false
+				# Paused by a loss, not by the player: it resumes by itself (see _maybe_retry_frontier).
+				if stg > int(state["cleared"]):
+					state["pushRetry"] = {"at": int(state.get("playMs", 0)), "power": Formulas.team_power(state)}
 
 	_note_campaign_result(battle.won, stg)
 	stage_finished.emit(battle.won, stg, summary)
