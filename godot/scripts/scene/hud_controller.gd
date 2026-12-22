@@ -136,6 +136,8 @@ func _on_stage_started(b: BattleEngine) -> void:
 		title = str(ch.get("label", "挑戰"))
 	if str(ch.get("mode", "")) == "puzzle":
 		goal = str(ch.get("goal", goal))
+	elif str(ch.get("mode", "")) == "weekly":
+		goal = str(ch.get("goal", goal))
 	elif str(ch.get("mode", "")) == "horde":
 		goal = "撐過 3 波；受的傷和倒下的神明會帶到下一節"
 	elif b.is_world_boss:
@@ -1396,6 +1398,7 @@ func _build_modes_tab() -> void:
 	b_tower.disabled = busy
 	s_tower.add_child(b_tower)
 
+	_build_weekly_section(busy)
 	_build_horde_section(busy)
 	_build_puzzle_section(busy)
 
@@ -1428,6 +1431,38 @@ func _build_modes_tab() -> void:
 	)
 	b_ar.disabled = busy
 	s_ar.add_child(b_ar)
+
+
+## 周天試煉: this week's rule, best score, tier rewards.
+func _build_weekly_section(busy: bool) -> void:
+	var gs: Node = _al("GameSession")
+	var gd: Node = _al("GameData")
+	var c: Dictionary = Weekly.cfg(gd)
+	var w: Dictionary = gs.state["weekly"]
+	var rule: Dictionary = Weekly.rule_of(int(w.get("week", 0)))
+	var sec := _add_section("周天試煉・%s（本週最佳 %d 分）" % [str(rule["name"]), int(w.get("best", 0))])
+	if int(gs.state["maxCleared"]) < int(c.get("minStage", 60)):
+		_add_note(sec, "通關第 %d 關後開放。每週一換規則，五波，可無限重打，依分數領獎勵。" % int(c.get("minStage", 60)))
+		return
+	_add_note(sec, "本週規則：%s\n%s" % [str(rule["desc"]), str(rule["tip"])])
+	var tiers: Array = c.get("tiers", [])
+	var parts: Array = []
+	for i in range(tiers.size()):
+		var mark: String = "✓" if (w.get("claimed", []) as Array).has(i) else ("●" if int(w.get("best", 0)) >= int(tiers[i]["score"]) else "○")
+		parts.append("%s%d" % [mark, int(tiers[i]["score"])])
+	_add_note(sec, "分數階段：" + "　".join(parts) + "（每階每週領一次）")
+	var b_go := _make_btn("挑戰周天試煉（不限次數）", func():
+		show_toast(str(gs.start_weekly()["msg"]))
+	)
+	b_go.disabled = busy
+	sec.add_child(b_go)
+	var ready: int = Weekly.ready_tiers(gs.state, gd).size()
+	if ready > 0:
+		var b_claim := _make_btn("領取 %d 階獎勵" % ready, func():
+			show_toast(str(gs.claim_weekly_rewards()["msg"]))
+		)
+		_mark_primary(b_claim)
+		sec.add_child(b_claim)
 
 
 ## 魔潮無盡: start a run, pick a perk after each segment, then push deeper or cash out.
@@ -1600,7 +1635,7 @@ func _build_gacha_tab() -> void:
 	var st: Dictionary = _al("GameSession").state
 	var gs: Dictionary = st["gacha"]
 	var s1 := _add_section("祈願抽神明　天命符 %d 張" % int(st["ticket"]))
-	_add_note(s1, "SSR 最強，其次 SR、R。再抽 %d 次以內必出 SSR。抽到重複的會變碎片，拿來升星。\n天命符來源：每 5 關首通、試煉之塔每 5 層、天命符副本。" % maxi(1, 60 - int(gs.get("sinceSSR", 0))))
+	_add_note(s1, "SSR 最強，其次 SR、R。再抽 %d 次以內必出 SSR。抽到重複的會變碎片，拿來升星。\n天命符來源：每 5 關首通、試煉之塔每 5 層、天命符副本、周天試煉、魔潮無盡、神算殘局、靈石坊。" % maxi(1, 60 - int(gs.get("sinceSSR", 0))))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	s1.add_child(row)
@@ -1663,6 +1698,37 @@ func _build_gacha_tab() -> void:
 			s2.add_child(b)
 		elif _last_gacha_results.any(func(x): return bool(x["is_new"])):
 			_add_note(s2, "隊伍滿了。想換人就到「仙班」，先下陣一位再派新神明上陣。")
+	_build_shop_section()
+
+
+## 靈石坊: spend surplus 靈石 on 仙露, 天命符 and 法器. Prices follow your idle income, limits reset daily.
+func _build_shop_section() -> void:
+	var gs: Node = _al("GameSession")
+	var sec := _add_section("靈石坊（每日更新）")
+	if int(gs.state["maxCleared"]) < gs.SHOP_UNLOCK:
+		_add_note(sec, "通關第 %d 關後開放。" % gs.SHOP_UNLOCK)
+		return
+	_add_note(sec, "多的靈石來這裡換。價格跟著掛機收入走，天命符賣完還能加價再買。")
+	for it in gs.shop_items():
+		var iid: String = str(it["id"])
+		var price: int = gs.shop_next_price(it)
+		var left: int = maxi(0, int(it.get("limit", 1)) - gs.shop_bought(iid))
+		var what: String = str(it["desc"])
+		if it.has("dew"):
+			what = "仙露 +%d" % gs.shop_dew(it)
+		var label: String
+		if price < 0:
+			label = "%s　%s\n今日已售完" % [str(it["name"]), what]
+		elif left > 0:
+			label = "%s　%s\n靈石 %s（今日剩 %d）" % [str(it["name"]), what, _fmt_num(float(price)), left]
+		else:
+			label = "加購%s　%s\n靈石 %s" % [str(it["name"]), what, _fmt_num(float(price))]
+		var b := _make_btn(label, func():
+			show_toast(str(gs.buy_shop_item(iid)["msg"]))
+		)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.disabled = price < 0 or float(gs.state["gold"]) < float(price)
+		sec.add_child(b)
 
 
 func _build_archive_tab() -> void:

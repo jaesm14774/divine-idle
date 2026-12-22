@@ -291,6 +291,9 @@ func _spawn_wave(wave_num: int) -> void:
 	if not wave_list.is_empty():
 		var ids: Array = wave_list[clampi(wave_num - 1, 0, wave_list.size() - 1)]
 		var str_w: float = float(_custom_setup.get("strength", 1.0))
+		var per_wave: Array = _custom_setup.get("wave_strength", [])
+		if wave_num - 1 < per_wave.size():
+			str_w = float(per_wave[wave_num - 1])
 		for i in range(ids.size()):
 			var e: Dictionary = _make_enemy(str(ids[i]), str_w, str_w, i, ids.size())
 			enemies.append(e)
@@ -379,6 +382,7 @@ func _make_enemy(enemy_id: String, hp_mult: float, atk_mult: float, idx: int, to
 	var spd_val: float = float(base["spd"])
 	if affix.has("fx") and affix["fx"].has("spd"):
 		spd_val *= (1.0 + float(affix["fx"]["spd"]))
+	spd_val *= 1.0 + float(_custom_setup.get("enemy_spd", 0.0)) # a mode rule that speeds up both sides
 
 	var tr: Dictionary = _gd().trait_of(enemy_id)
 	var tid: String = str(tr.get("id", ""))
@@ -1326,12 +1330,16 @@ func _deal_hit(actor: Dictionary, target: Dictionary, coef: float, is_basic: boo
 	var atk_val: float = _eff_atk(actor)
 	var def_mod: float = _sum_buff(target, "def_pct")
 	var adv: float = Formulas.faction_mult(str(actor["faction"]), str(target["faction"]))
+	if run_bonus.has("adv_scale"): # 相剋週: counters and penalties both stretched
+		adv = 1.0 + (adv - 1.0) * float(run_bonus["adv_scale"])
 	var dmg_pct: float = float(actor.get("dmg_pct", 0.0)) + _sum_buff(actor, "dmg_pct")
 	var crit_rate: float = clampf(float(actor.get("crit", 0.05)) + _sum_buff(actor, "crit"), 0.0, 1.0)
 	var crit_dmg: float = float(actor.get("crit_dmg", 1.5)) + _sum_buff(actor, "crit_dmg")
 	var is_crit: bool = force_crit or (rng.next_float() < crit_rate)
 
 	var dmg: float = float(Formulas.calc_damage(atk_val, coef, float(target["def"]), dmg_pct, adv, is_crit, crit_dmg, def_mod))
+	if float(run_bonus.get("back_taken", 0.0)) > 0.0 and int(target.get("depth", 0)) == 2:
+		dmg *= 1.0 + float(run_bonus["back_taken"])
 	if not run_bonus.is_empty() and str(actor.get("side", "")) == "ally":
 		if float(target["hp"]) < float(target["max_hp"]) * 0.3:
 			dmg *= 1.0 + float(run_bonus.get("execute", 0.0))
