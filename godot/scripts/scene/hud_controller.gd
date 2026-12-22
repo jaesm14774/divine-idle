@@ -143,7 +143,7 @@ func _on_stage_started(b: BattleEngine) -> void:
 	elif b.is_world_boss:
 		goal = "%d 秒內盡量打出最高傷害" % int(b.time_limit)
 	elif b.is_boss:
-		goal = "撐到最後一波，擊敗魔王「%s」" % str(gd.enemy_by_id.get(gd.boss_of(b.stage), {}).get("name", "魔王"))
+		goal = "撐到最後一波，擊敗%s「%s」" % [_boss_word(b.stage), str(gd.enemy_by_id.get(gd.boss_of(b.stage), {}).get("name", "魔王"))]
 	var lines: Array = [goal]
 	if not b.affix.is_empty():
 		lines.append("本關詞條【%s】%s" % [str(b.affix.get("name", "")), str(b.affix.get("desc", ""))])
@@ -159,7 +159,7 @@ func _on_wave_started(w: int, total: int, b: BattleEngine) -> void:
 		if not names.has(str(e["name"])):
 			names.append(str(e["name"]))
 	if not boss_name.is_empty():
-		_banner.announce("魔王現身　%s" % boss_name, ["他蓄力時地面會變紅，用眩暈或沉默打斷"], Color(1.0, 0.52, 0.40), 1.0 / maxf(1.0, _banner.speed), true)
+		_banner.announce("%s現身　%s" % [_boss_word(b.stage), boss_name], ["他蓄力時地面會變紅，用眩暈或沉默打斷"], Color(1.0, 0.52, 0.40), 1.0 / maxf(1.0, _banner.speed), true)
 		_al("AudioManager").play_sfx("domain")
 	else:
 		_banner.announce("第 %d / %d 波" % [w, total], ["、".join(names)], Color(0.95, 0.96, 1.0), 0.45 / maxf(1.0, _banner.speed))
@@ -629,7 +629,7 @@ func _build_help_dialog() -> void:
 	l.custom_minimum_size = Vector2(590, 0) # without a width the wrapped label asks for the whole screen height
 	l.add_theme_font_size_override("font_size", 16)
 	l.text = "\n".join([
-		"目標：帶五位神明一路往上推關。每關 3 波，每 10 關一隻魔王。",
+		"目標：帶五位神明一路往上推關。每關 3 波；每章第 10、20 關有妖王，第 30 關是本章魔王。",
 		"",
 		"戰鬥",
 		"・神明會自己普攻。技能好了卡片會亮金框，按 1～5 施放（自動施法開著時會自己放）。",
@@ -960,6 +960,11 @@ func _refresh_top_bar() -> void:
 	_mute_btn.text = "音效：" + ("關" if _al("AudioManager").muted else "開")
 
 
+## 妖王 guard stages 10 and 20 of a chapter, the chapter's 魔王 waits at 30: say which one is coming.
+func _boss_word(stage: int) -> String:
+	return "妖王" if stage % 30 != 0 else "魔王"
+
+
 func _refresh_battle_overlay() -> void:
 	var gs: Node = _al("GameSession")
 	# While a result is on screen the arena still shows the finished battle: keep the HUD on the same one.
@@ -988,6 +993,10 @@ func _refresh_battle_overlay() -> void:
 		_refresh_coach()
 	if b == gs.battle:
 		_coach_tick(b)
+	if _coach_panel != null and _coach_panel.visible:
+		# Fade the coach out while a banner or skill cut-in is showing (playtest: the two printed over each other)
+		var target_a: float = 0.12 if (_banner != null and _banner.is_showing()) else 1.0
+		_coach_panel.modulate.a = move_toward(_coach_panel.modulate.a, target_a, 0.12)
 	_ult_btn.disabled = not ult_ready or _timing_active
 
 	_refresh_battle_info(b)
@@ -1211,7 +1220,10 @@ func _build_battle_tab() -> void:
 	for fm in _al("GameData").formations_data.get("formations", []):
 		var fmid: String = str(fm["id"])
 		var unlocked: bool = max_clr >= int(fm.get("unlock", 0))
-		var b := _make_btn(("✓" if fmid == cur_form else "") + str(fm["name"]), func():
+		var label: String = ("✓" if fmid == cur_form else "") + str(fm["name"])
+		if not unlocked:
+			label += "（%d 關）" % int(fm.get("unlock", 0)) # say when it opens, not just grey it out
+		var b := _make_btn(label, func():
 			show_toast(str(_al("GameSession").set_formation(fmid)["msg"]))
 		)
 		b.disabled = not unlocked
@@ -1281,7 +1293,7 @@ func _build_next_step(st: Dictionary) -> void:
 	var gs: Node = _al("GameSession")
 	var stg: int = int(st.get("stage", 1))
 	var boss_stg: int = int(ceil(float(stg) / 10.0)) * 10
-	var box := _add_section("目標：第 %d 關魔王「%s」" % [boss_stg, str(gd.enemy_by_id.get(gd.boss_of(boss_stg), {}).get("name", ""))])
+	var box := _add_section("目標：第 %d 關%s「%s」" % [boss_stg, _boss_word(boss_stg), str(gd.enemy_by_id.get(gd.boss_of(boss_stg), {}).get("name", ""))])
 	var bar := ProgressBar.new()
 	bar.max_value = 10.0
 	bar.value = float((stg - 1) % 10)

@@ -96,7 +96,8 @@ static func prompt(b: BattleEngine, auto_cast: bool) -> Dictionary:
 		if exposed.is_empty() and b._is_exposed(e):
 			exposed = e
 	if not charging.is_empty():
-		var head: String = "⚠ %s要放「%s」（%.1f 秒）" % [str(charging["name"]), str((charging["charge_skill"] as Dictionary).get("name", "大招")), float(charging["charge_left"])]
+		var left_c: float = float(charging["charge_left"])
+		var head: String = "⚠ %s要放「%s」（%s）" % [str(charging["name"]), str((charging["charge_skill"] as Dictionary).get("name", "大招")), ("%.1f 秒" % left_c) if left_c >= 0.1 else "就是現在"]
 		for i in range(b.allies.size()):
 			if _castable(b.allies[i]) and Styles.can_interrupt(_skill_now(b.allies[i]).get("effects", [])):
 				return {"text": "%s　按 %d 打斷！" % [head, i + 1], "level": 2, "card": i, "divine": false}
