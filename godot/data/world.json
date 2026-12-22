@@ -237,6 +237,134 @@
    "faction": "you",
    "arch": "boss",
    "art": "chibi primordial chaos demon ancestor Rahu surrounded by dark-gold black hole vortex"
+  },
+  {
+   "id": "mb_shanxiao",
+   "name": "山魈大王",
+   "faction": "yao",
+   "arch": "boss",
+   "artOf": "e_shanxiao",
+   "art": "(uses e_shanxiao art, shown larger)"
+  },
+  {
+   "id": "mb_huyao",
+   "name": "九尾天狐",
+   "faction": "yao",
+   "arch": "boss",
+   "artOf": "e_huyao",
+   "art": "(uses e_huyao art, shown larger)"
+  },
+  {
+   "id": "mb_kulou",
+   "name": "白骨將軍",
+   "faction": "you",
+   "arch": "boss",
+   "artOf": "e_kulou",
+   "art": "(uses e_kulou art, shown larger)"
+  },
+  {
+   "id": "mb_shuigui",
+   "name": "溺魂水君",
+   "faction": "you",
+   "arch": "boss",
+   "artOf": "e_shuigui",
+   "art": "(uses e_shuigui art, shown larger)"
+  },
+  {
+   "id": "mb_feitou",
+   "name": "飛頭魔王",
+   "faction": "you",
+   "arch": "boss",
+   "artOf": "e_feitou",
+   "art": "(uses e_feitou art, shown larger)"
+  },
+  {
+   "id": "mb_yexing",
+   "name": "殭屍王",
+   "faction": "you",
+   "arch": "boss",
+   "artOf": "e_yexing",
+   "art": "(uses e_yexing art, shown larger)"
+  },
+  {
+   "id": "mb_shimo",
+   "name": "石魔金剛",
+   "faction": "xuan",
+   "arch": "boss",
+   "artOf": "e_shimo",
+   "art": "(uses e_shimo art, shown larger)"
+  },
+  {
+   "id": "mb_yunwu",
+   "name": "雲霧妖尊",
+   "faction": "fan",
+   "arch": "boss",
+   "artOf": "e_yunwu",
+   "art": "(uses e_yunwu art, shown larger)"
+  },
+  {
+   "id": "mb_shihun",
+   "name": "噬魂魔尊",
+   "faction": "you",
+   "arch": "boss",
+   "artOf": "e_shihun",
+   "art": "(uses e_shihun art, shown larger)"
+  },
+  {
+   "id": "mb_motong",
+   "name": "萬瞳魔主",
+   "faction": "yao",
+   "arch": "boss",
+   "artOf": "e_motong",
+   "art": "(uses e_motong art, shown larger)"
+  },
+  {
+   "id": "mb_zhizhu",
+   "name": "盤絲大仙",
+   "faction": "tian",
+   "arch": "boss",
+   "artOf": "e_zhizhu",
+   "art": "(uses e_zhizhu art, shown larger)"
+  },
+  {
+   "id": "mb_honghaier",
+   "name": "火雲洞主・紅孩兒",
+   "faction": "fan",
+   "arch": "boss",
+   "artOf": "e_honghaier",
+   "art": "(uses e_honghaier art, shown larger)"
+  },
+  {
+   "id": "mb_cerberus",
+   "name": "冥府三首王",
+   "faction": "you",
+   "arch": "boss",
+   "artOf": "e_cerberus",
+   "art": "(uses e_cerberus art, shown larger)"
+  },
+  {
+   "id": "mb_frostgiant",
+   "name": "霜巨人王",
+   "faction": "xuan",
+   "arch": "boss",
+   "artOf": "e_frostgiant",
+   "art": "(uses e_frostgiant art, shown larger)"
+  },
+  {
+   "id": "mb_shuten",
+   "name": "鬼王酒吞",
+   "faction": "yao",
+   "arch": "boss",
+   "artOf": "e_shuten",
+   "art": "(uses e_shuten art, shown larger)"
+  },
+  {
+   "id": "mb_xiangliu",
+   "name": "九首蛇神相柳",
+   "faction": "you",
+   "arch": "boss",
+   "artOf": "e_xiangliu",
+   "art": "(uses e_xiangliu art, shown larger)"
   }
  ],
  "chapters": [
@@ -250,7 +378,11 @@
     "e_huyao"
    ],
    "boss": "b_heishan",
-   "bg": "misty spiritual mountain foothills at dawn, pine trees, stone path, small shrine, pastel anime landscape, wide, no characters"
+   "bg": "misty spiritual mountain foothills at dawn, pine trees, stone path, small shrine, pastel anime landscape, wide, no characters",
+   "midBosses": [
+    "mb_shanxiao",
+    "mb_huyao"
+   ]
   },
   {
    "id": "c2",
@@ -262,7 +394,11 @@
     "e_shuigui"
    ],
    "boss": "b_jiuyou",
-   "bg": "gloomy underworld ancient road with blue ghost fires, red spider lilies, dark river, pastel anime landscape, wide, no characters"
+   "bg": "gloomy underworld ancient road with blue ghost fires, red spider lilies, dark river, pastel anime landscape, wide, no characters",
+   "midBosses": [
+    "mb_kulou",
+    "mb_shuigui"
+   ]
   },
   {
    "id": "c3",
@@ -274,7 +410,11 @@
     "e_yexing"
    ],
    "boss": "b_wangu",
-   "bg": "crimson blood pool hell cavern with bone bridges and floating lanterns, anime landscape, wide, no characters"
+   "bg": "crimson blood pool hell cavern with bone bridges and floating lanterns, anime landscape, wide, no characters",
+   "midBosses": [
+    "mb_feitou",
+    "mb_yexing"
+   ]
   },
   {
    "id": "c4",
@@ -286,7 +426,11 @@
     "e_yunwu"
    ],
    "boss": "b_duotian",
-   "bg": "ruined golden heavenly gate above the clouds at sunset, broken pillars, floating islands, anime landscape, wide, no characters"
+   "bg": "ruined golden heavenly gate above the clouds at sunset, broken pillars, floating islands, anime landscape, wide, no characters",
+   "midBosses": [
+    "mb_shimo",
+    "mb_yunwu"
+   ]
   },
   {
    "id": "c5",
@@ -298,7 +442,11 @@
     "e_motong"
    ],
    "boss": "b_tianmo",
-   "bg": "swirling purple chaos abyss with floating rune stones and cracked sky, anime landscape, wide, no characters"
+   "bg": "swirling purple chaos abyss with floating rune stones and cracked sky, anime landscape, wide, no characters",
+   "midBosses": [
+    "mb_shihun",
+    "mb_motong"
+   ]
   },
   {
    "id": "c6",
@@ -310,7 +458,11 @@
     "e_honghaier"
    ],
    "boss": "b_liuer",
-   "bg": "blazing volcanic Flaming Mountain celestial canyon"
+   "bg": "blazing volcanic Flaming Mountain celestial canyon",
+   "midBosses": [
+    "mb_zhizhu",
+    "mb_honghaier"
+   ]
   },
   {
    "id": "c7",
@@ -323,7 +475,11 @@
     "e_valkyrie_shadow"
    ],
    "boss": "b_fenrir",
-   "bg": "split realm of sunlit Olympus marble temple and aurora Asgard Bifrost"
+   "bg": "split realm of sunlit Olympus marble temple and aurora Asgard Bifrost",
+   "midBosses": [
+    "mb_cerberus",
+    "mb_frostgiant"
+   ]
   },
   {
    "id": "c8",
@@ -336,7 +492,11 @@
    ],
    "boss": "b_yamata",
    "bg": "grand cosmic convergence of golden Egyptian pyramids and floating vermilion Takamagahara torii",
-   "finalBoss": "b_luohou"
+   "finalBoss": "b_luohou",
+   "midBosses": [
+    "mb_shuten",
+    "mb_xiangliu"
+   ]
   }
  ],
  "pets": [

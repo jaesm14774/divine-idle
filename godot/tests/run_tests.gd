@@ -96,7 +96,7 @@ func _load_fixtures() -> Dictionary:
 func _test_data_store() -> void:
 	_assert_eq(game_data.heroes.size(), 36, "DataStore loaded 36 heroes")
 	_assert_eq(game_data.skills.size(), 108, "DataStore loaded 108 skills")
-	_assert_eq(game_data.enemies.size(), 34, "DataStore loaded 34 enemies")
+	_assert_eq(game_data.enemies.size(), 50, "DataStore loaded 50 enemies (34 + 16 妖王)")
 	_assert_eq(game_data.chapters.size(), 8, "DataStore loaded 8 chapters")
 	_assert_eq(game_data.pets.size(), 6, "DataStore loaded 6 pets")
 	_assert_eq(game_data.mounts.size(), 4, "DataStore loaded 4 mounts")

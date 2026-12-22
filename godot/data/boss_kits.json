@@ -200,6 +200,374 @@
           }
         ]
       }
+    },
+    "mb_shanxiao": {
+      "title": "裂山之王",
+      "skill": {
+        "id": "es_mb_shanxiao",
+        "name": "撼天錘",
+        "desc": "重錘砸向一位神明並震碎他的護甲，全體受餘波。讓坦克頂在前面，或眩暈打斷。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_one",
+            "coef": 2.4,
+            "shatter": true
+          },
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.35
+          }
+        ]
+      }
+    },
+    "mb_huyao": {
+      "title": "千年狐仙",
+      "skill": {
+        "id": "es_mb_huyao",
+        "name": "狐火天燎",
+        "desc": "全體灼燒，並替最虛弱的妖物回血。先集火她，淨化能解灼燒。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "dot",
+            "target": "enemy_all",
+            "coef": 0.3,
+            "dur": 5
+          },
+          {
+            "type": "heal",
+            "target": "ally_lowhp",
+            "coef": 1.2
+          }
+        ]
+      }
+    },
+    "mb_kulou": {
+      "title": "骨牆之主",
+      "skill": {
+        "id": "es_mb_kulou",
+        "name": "萬骨壁壘",
+        "desc": "替自己上大盾並嘲諷全隊，同時震傷全體。嘲諷期間用範圍技能清護衛，多段攻擊破盾最快。",
+        "cd": 9,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "self",
+            "coef": 0.35,
+            "dur": 6
+          },
+          {
+            "type": "taunt",
+            "target": "self",
+            "dur": 4
+          },
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.5
+          }
+        ]
+      }
+    },
+    "mb_shuigui": {
+      "title": "幽水之主",
+      "skill": {
+        "id": "es_mb_shuigui",
+        "name": "怨潮",
+        "desc": "全體受傷，治療效果減半 6 秒。靠護盾撐過去，別只靠補血。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.7
+          },
+          {
+            "type": "debuff",
+            "target": "enemy_all",
+            "stat": "heal_pct",
+            "value": -0.5,
+            "dur": 6
+          }
+        ]
+      }
+    },
+    "mb_feitou": {
+      "title": "血池之首",
+      "skill": {
+        "id": "es_mb_feitou",
+        "name": "群頭噬",
+        "desc": "專咬後排並吸血。後排放耐打的神明，或在他咬之前打斷。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_back",
+            "coef": 1.6
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "coef": 0.6
+          }
+        ]
+      }
+    },
+    "mb_yexing": {
+      "title": "屍山之主",
+      "skill": {
+        "id": "es_mb_yexing",
+        "name": "屍毒瘟",
+        "desc": "全體受傷並中毒 5 秒。淨化能解毒，速戰速決最好。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.5
+          },
+          {
+            "type": "dot",
+            "target": "enemy_all",
+            "coef": 0.2,
+            "dur": 5
+          }
+        ]
+      }
+    },
+    "mb_shimo": {
+      "title": "天門護法",
+      "skill": {
+        "id": "es_mb_shimo",
+        "name": "金剛護法",
+        "desc": "替所有妖物上盾，並震傷全體。破盾技能或集火爆發，別讓盾疊起來。",
+        "cd": 9,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "ally_all",
+            "coef": 0.3,
+            "dur": 6
+          },
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.5
+          }
+        ]
+      }
+    },
+    "mb_yunwu": {
+      "title": "遮天之主",
+      "skill": {
+        "id": "es_mb_yunwu",
+        "name": "天幕迷霧",
+        "desc": "妖物得到護盾，全隊攻擊 −20% 5 秒。等霧散了再放大招。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "ally_all",
+            "coef": 0.18,
+            "dur": 5
+          },
+          {
+            "type": "debuff",
+            "target": "enemy_all",
+            "stat": "atk_pct",
+            "value": -0.2,
+            "dur": 5
+          },
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.4
+          }
+        ]
+      }
+    },
+    "mb_shihun": {
+      "title": "魔淵之喉",
+      "skill": {
+        "id": "es_mb_shihun",
+        "name": "吞魂",
+        "desc": "咬住一位神明並回大量血。集中爆發，在他吞下第二口前打掉。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_one",
+            "coef": 2.4
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "coef": 1.4
+          }
+        ]
+      }
+    },
+    "mb_motong": {
+      "title": "混沌之眼",
+      "skill": {
+        "id": "es_mb_motong",
+        "name": "萬瞳凝視",
+        "desc": "全體受傷，後排沉默 3 秒放不了技能。後排的關鍵技能提早放。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.6
+          },
+          {
+            "type": "silence",
+            "target": "enemy_back",
+            "dur": 3
+          }
+        ]
+      }
+    },
+    "mb_zhizhu": {
+      "title": "盤絲洞主",
+      "skill": {
+        "id": "es_mb_zhizhu",
+        "name": "天羅地網",
+        "desc": "全體受傷，後排被絲縛住沉默 3 秒。前排先頂、後排錯開放技能。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.5
+          },
+          {
+            "type": "silence",
+            "target": "enemy_back",
+            "dur": 3
+          }
+        ]
+      }
+    },
+    "mb_honghaier": {
+      "title": "火焰山少主",
+      "skill": {
+        "id": "es_mb_honghaier",
+        "name": "三昧焚天",
+        "desc": "全體受傷並長時間灼燒。淨化或護盾，別讓火燒到最後。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "dot",
+            "target": "enemy_all",
+            "coef": 0.35,
+            "dur": 5
+          },
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.3
+          }
+        ]
+      }
+    },
+    "mb_cerberus": {
+      "title": "冥河看守",
+      "skill": {
+        "id": "es_mb_cerberus",
+        "name": "三首狂噬",
+        "desc": "三口連咬一位神明，全體也受傷。被咬的那位要有盾或夠耐打。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_one",
+            "coef": 0.7,
+            "hits": 3
+          },
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.35
+          }
+        ]
+      }
+    },
+    "mb_frostgiant": {
+      "title": "永冬之主",
+      "skill": {
+        "id": "es_mb_frostgiant",
+        "name": "永冬踐踏",
+        "desc": "全體受傷並減速 4 秒。減速時技能轉得慢，靠普攻和護盾撐。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.8
+          },
+          {
+            "type": "debuff",
+            "target": "enemy_all",
+            "stat": "spd_pct",
+            "value": -0.3,
+            "dur": 4
+          }
+        ]
+      }
+    },
+    "mb_shuten": {
+      "title": "百鬼之首",
+      "skill": {
+        "id": "es_mb_shuten",
+        "name": "百鬼宴",
+        "desc": "妖物攻擊 +35% 6 秒，自己回血。用沉默或眩暈打斷，或先清掉護衛。",
+        "cd": 9,
+        "effects": [
+          {
+            "type": "buff",
+            "target": "ally_all",
+            "stat": "atk_pct",
+            "value": 0.35,
+            "dur": 6
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "coef": 1.0
+          },
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.4
+          }
+        ]
+      }
+    },
+    "mb_xiangliu": {
+      "title": "洪荒毒神",
+      "skill": {
+        "id": "es_mb_xiangliu",
+        "name": "九首毒潮",
+        "desc": "全體受傷並中毒 5 秒。淨化很值錢，治療型神明這關要帶。",
+        "cd": 8,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy_all",
+            "coef": 0.6
+          },
+          {
+            "type": "dot",
+            "target": "enemy_all",
+            "coef": 0.18,
+            "dur": 5
+          }
+        ]
+      }
     }
   },
   "defaultKit": {
