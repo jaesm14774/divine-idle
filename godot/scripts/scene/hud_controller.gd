@@ -1451,6 +1451,13 @@ func _build_roster_tab() -> void:
 			else:
 				b_star.disabled = true
 			shown.append(b_star)
+		var tn: int = int(h.get("temper", 0))
+		var t_cost: int = Formulas.temper_cost(tn)
+		if lv >= 20 or tn > 0:
+			var b_temper := _make_btn("淬體 %d 重（仙露 %d）" % [tn + 1, t_cost], func(): show_toast(str(_al("GameSession").temper_hero(hid)["msg"])))
+			b_temper.tooltip_text = "用仙露淬鍊肉身：每重攻擊、防禦、生命 +2%%（目前 +%d%%）。卡關時仙露的好去處。" % int(round(Formulas.temper_pct(tn) * 100.0))
+			b_temper.disabled = float(st["dew"]) < float(t_cost)
+			shown.append(b_temper)
 		var b_stance := _make_btn("換心法", func():
 			var nxt: int = (int(h.get("stance", 0)) + 1) % 3
 			show_toast(str(_al("GameSession").set_hero_stance(hid, nxt)["msg"]))

@@ -158,6 +158,7 @@ func normalize_state(obj: Dictionary, now_ms: int) -> Dictionary:
 				"stance": stance,
 				"investedGold": maxi(0, inv_gold),
 				"investedDew": maxi(0, int(h.get("investedDew", 0))),
+				"temper": clampi(int(h.get("temper", 0)), 0, 200),
 			}
 
 	if clean_heroes.is_empty():

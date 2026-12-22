@@ -43,6 +43,22 @@ func _run() -> void:
 	gs.state["gold"] = 10.0
 	if bool(gs.buy_shop_item(str(items[0]["id"]))["ok"]):
 		_problems.append("bought without enough gold")
+	# 淬體: 仙露 buys stats, 歸元 refunds it, bulk 養成 spends spare 仙露 on it
+	var hid: String = str(gs.state["team"][0])
+	var atk0: float = float(Formulas.hero_stats(gs.state, hid)["atk"])
+	gs.state["dew"] = 1000.0
+	var c0: int = Formulas.temper_cost(0)
+	if not bool(gs.temper_hero(hid)["ok"]) or absf(float(gs.state["dew"]) - (1000.0 - c0)) > 0.01:
+		_problems.append("淬體 did not charge its 仙露")
+	if float(Formulas.hero_stats(gs.state, hid)["atk"]) <= atk0:
+		_problems.append("淬體 did not raise attack")
+	gs.reset_hero(hid)
+	if int(gs.state["heroes"][hid].get("temper", 0)) != 0 or float(gs.state["dew"]) < 999.99:
+		_problems.append("歸元 did not undo 淬體 and refund its 仙露")
+	gs.state["dew"] = 5000.0
+	gs.bulk_upgrade_team()
+	if int(gs.state["heroes"][hid].get("temper", 0)) <= 0:
+		_problems.append("一鍵養成 left spare 仙露 unspent")
 	print("=== Shop check: %d problem(s) ===" % _problems.size())
 	for p in _problems:
 		print("PROBLEM: " + p)

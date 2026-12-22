@@ -47,6 +47,16 @@ static func level_cost(lv: int) -> int:
 	return int(floor(40.0 * pow(float(_b().get("levelCostGrowth", 1.065)), float(lv - 1))))
 
 
+## 淬體: spend 仙露 on a god for a few % stats. The 仙露 sink for walls: levels cost gold that grows faster than
+## stats, and 仙露 otherwise piled up once ranks waited on the level cap (pacing bot: thousands unspent).
+static func temper_cost(n: int) -> int:
+	return int(floor(float(_b().get("temperBase", 20)) * pow(float(_b().get("temperGrowth", 1.3)), float(n))))
+
+
+static func temper_pct(n: int) -> float:
+	return float(_b().get("temperPct", 0.02)) * float(n)
+
+
 static func rank_cost_dew(rank: int) -> int:
 	return int(floor(12.0 * pow(float(rank + 1), 1.7)))
 
@@ -314,6 +324,11 @@ static func hero_stats(state: Dictionary, hero_id: String, include_blessing: boo
 			if str(mod.get("scope", "")) == "team" or mid == hero_id:
 				var sk: String = str(mod["stat"])
 				b[sk] = float(b.get(sk, 0.0)) + float(mod["value"])
+
+	var tp: float = temper_pct(int(hs.get("temper", 0)))
+	if tp > 0.0:
+		for k in ["hp_pct", "atk_pct", "def_pct"]:
+			b[k] = float(b.get(k, 0.0)) + tp
 
 	# Team synergy (faction resonance + pairs)
 	var tf: Dictionary = team_fx(state.get("team", []))
