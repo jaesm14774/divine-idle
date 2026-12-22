@@ -87,6 +87,13 @@ npm run assets:packs    # 改過美術後重建資源包清單
 npm run test:all        # 一次跑完 check:assets + native:test + native:playtest
 ```
 
+平衡量測工具（手動跑，約 2 分鐘，不進 CI）：
+
+```bash
+godot --headless --path godot --script res://tests/strategy_probe.gd   # 隊伍／陣法／集火的選擇差多少勝率，最佳解會不會每關不同
+godot --headless --path godot --script res://tests/hero_value.gd       # 每位神明放進固定隊伍能多贏多少，找出必選與廢卡
+```
+
 ### AI 與團隊協作守則
 
 1. **新 3D 演出、新場景、原生系統功能**：一律實作在 `godot/` 原生專案中，善用 Godot 4 的 `WorldEnvironment`、`GPUParticles3D`、`.gdshader`、`AudioServer` 與 `MultiplayerAPI`。
