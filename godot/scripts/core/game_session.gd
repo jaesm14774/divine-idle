@@ -595,10 +595,27 @@ func summon(count: int = 1) -> Dictionary:
 			"shards": shards_gained,
 		})
 
+	# New gods walk straight into empty seats (rarest first): a fresh account with two gods and three empty
+	# seats should see its pulls fight at once, not sit on the bench until it finds the roster tab.
+	var placed: Array = []
+	var team: Array = state["team"]
+	var order: Dictionary = {"SSR": 0, "SR": 1, "R": 2}
+	var fresh: Array = results.filter(func(r): return bool(r["is_new"]))
+	fresh.sort_custom(func(a, b): return int(order.get(str(a["rarity"]), 3)) < int(order.get(str(b["rarity"]), 3)))
+	for r in fresh:
+		var seat: int = team.find(null)
+		if seat < 0:
+			break
+		if not team.has(str(r["id"])):
+			team[seat] = str(r["id"])
+			placed.append(str(r["name"]))
+	if not placed.is_empty() and active_challenge.is_empty():
+		_start_campaign_battle()
+
 	_track_daily("summon", count)
 	save_now()
 	state_changed.emit()
-	return {"ok": true, "results": results}
+	return {"ok": true, "results": results, "placed": placed}
 
 
 # ---------------- Rebirth, Talents, Incense & Patrol ----------------
