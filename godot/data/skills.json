@@ -126,12 +126,17 @@
     "hero": "h_leiding",
     "kind": "passive",
     "name": "天雷餘韻",
-    "desc": "自身暴擊率 +10%。",
+    "desc": "自身暴擊率 +10%；雷鼓催陣，全隊速度 +8%。",
     "mods": [
       {
         "stat": "crit",
         "value": 0.1,
         "scope": "self"
+      },
+      {
+        "stat": "spd_pct",
+        "value": 0.08,
+        "scope": "team"
       }
     ],
     "icon": "a small blue-white lightning spark in a circle"
@@ -585,11 +590,16 @@
     "hero": "h_panguan",
     "kind": "passive",
     "name": "賞善罰惡",
-    "desc": "全隊造成傷害 +5%。",
+    "desc": "全隊造成傷害 +8%；判詞一落，全隊暴擊率 +6%。",
     "mods": [
       {
         "stat": "dmg_pct",
-        "value": 0.05,
+        "value": 0.08,
+        "scope": "team"
+      },
+      {
+        "stat": "crit",
+        "value": 0.06,
         "scope": "team"
       }
     ],
@@ -628,11 +638,16 @@
     "hero": "h_yinhun",
     "kind": "passive",
     "name": "渡魂",
-    "desc": "全隊生命 +5%。",
+    "desc": "全隊生命 +5%；引魂燈照路，全隊速度 +6%。",
     "mods": [
       {
         "stat": "hp_pct",
         "value": 0.05,
+        "scope": "team"
+      },
+      {
+        "stat": "spd_pct",
+        "value": 0.06,
         "scope": "team"
       }
     ],
@@ -2702,7 +2717,7 @@
     "hero": "h_daji",
     "kind": "passive",
     "name": "傾國妖媚",
-    "desc": "全隊造成傷害 +8%、暴擊率 +6%。",
+    "desc": "全隊造成傷害 +8%、暴擊率 +6%、攻擊 +6%。",
     "mods": [
       {
         "stat": "dmg_pct",
@@ -2711,6 +2726,11 @@
       },
       {
         "stat": "crit",
+        "value": 0.06,
+        "scope": "team"
+      },
+      {
+        "stat": "atk_pct",
         "value": 0.06,
         "scope": "team"
       }

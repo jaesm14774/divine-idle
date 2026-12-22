@@ -110,12 +110,14 @@ static func faction_mult(attacker_faction: String, defender_faction: String) -> 
 	return 1.0
 
 
-static func base_stat(role: String, rarity: String, level: int, star: int) -> Dictionary:
+## `tune` is a per-god balance knob (heroes.json "statMult", default 1) for gods whose kit alone leaves
+## them far behind their rarity peers in tests/hero_value.gd.
+static func base_stat(role: String, rarity: String, level: int, star: int, tune: float = 1.0) -> Dictionary:
 	var rb: Dictionary = _b().get("roleBase", {}).get(role, {"hp": 1000, "atk": 90, "def": 55, "spd": 100})
 	var rmult: float = float(_b().get("rarityMult", {}).get(rarity, 1.0))
 	var per_lv: float = float(_b().get("perLevel", 0.08))
 	var star_m: float = float(_b().get("starMult", 0.15))
-	var k: float = rmult * (1.0 + per_lv * float(level - 1)) * (1.0 + star_m * float(star))
+	var k: float = rmult * tune * (1.0 + per_lv * float(level - 1)) * (1.0 + star_m * float(star))
 	return {
 		"hp": float(rb["hp"]) * k,
 		"atk": float(rb["atk"]) * k,
@@ -297,7 +299,7 @@ static func hero_stats(state: Dictionary, hero_id: String, include_blessing: boo
 		return {"hp": 100, "atk": 10, "def": 10, "spd": 100, "crit": 0.05, "critDmg": 1.5, "dmgPct": 0.0, "healPct": 0.0, "lifesteal": 0.0, "reflect": 0.0}
 
 	var base: Dictionary = base_stat(
-		str(def["role"]), str(def["rarity"]), int(hs.get("level", 1)), int(hs.get("star", 0))
+		str(def["role"]), str(def["rarity"]), int(hs.get("level", 1)), int(hs.get("star", 0)), float(def.get("statMult", 1.0))
 	)
 	var b: Dictionary = {}
 
