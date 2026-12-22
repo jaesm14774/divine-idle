@@ -40,6 +40,14 @@ var pet_cd: float = 4.0
 var pet_atk: float = 0.0
 var pet_mult: float = 1.0
 
+## Replay record (server verification): the battle is a pure function of its start snapshot, the RNG
+## state it started from, and the player's inputs, each stamped with the step (tick) it came before.
+const REPLAY_VERSION: int = 1
+const STEP_S: float = 0.1
+var tick: int = 0
+var input_log: Array = [] # [{t, op, a}]
+var _start: Dictionary = {} # {stage, setup, rng, state}
+
 var _boss_uid: int = -1
 var _next_uid: int = 1
 var _state_ref: Dictionary = {}
@@ -52,6 +60,7 @@ static func _gd() -> Node:
 
 
 func _init(state: Dictionary, p_stage: int, p_rng: DeterministicRng, custom_setup: Dictionary = {}) -> void:
+	_start = {"stage": p_stage, "setup": custom_setup.duplicate(true), "rng": p_rng.state, "state": state.duplicate(true)}
 	_state_ref = state
 	stage = maxi(1, p_stage)
 	rng = p_rng
@@ -456,6 +465,7 @@ func _emit(ev: Dictionary) -> void:
 func step(dt: float = 0.1) -> void:
 	if done:
 		return
+	tick += 1
 	elapsed += dt
 
 	# Active Divine Domain countdown
@@ -785,6 +795,76 @@ func _basic_attack(u: Dictionary) -> void:
 				_deal_hit(u, behind, 0.6, true, true)
 		if str(u.get("trait", "")) == "poison" and bool(target["alive"]):
 			_add_dot(u, target, _eff_atk(u) * 0.12, 3.0)
+
+
+## Every player action on a running battle goes through here so it can be recorded and replayed.
+func input(op: String, a = null) -> bool:
+	if done:
+		return false
+	var ok: bool = false
+	match op:
+		"cast":
+			ok = manual_cast_hero(str(a))
+		"ult":
+			ok = fire_divine_ult(str(a))
+		"focus":
+			focus_policy = str(a)
+			ok = true
+		"target":
+			manual_target_uid = int(a)
+			ok = true
+		"auto_cast":
+			auto_cast = bool(a)
+			ok = true
+		"auto_ult":
+			auto_ult = bool(a)
+			ok = true
+	if ok:
+		input_log.append({"t": tick, "op": op, "a": a})
+	return ok
+
+
+## Everything a verifier needs to re-run this battle, plus the result the client saw. JSON-safe.
+func replay_record() -> Dictionary:
+	return {
+		"v": REPLAY_VERSION,
+		"stage": int(_start["stage"]),
+		"setup": _start["setup"],
+		"rng": int(_start["rng"]),
+		"state": _start["state"],
+		"inputs": input_log.duplicate(true),
+		"result": outcome(),
+	}
+
+
+## Compact, comparable outcome: who won, when, and a digest of the final board.
+func outcome() -> Dictionary:
+	var board: Array = []
+	for u in allies + enemies:
+		board.append([str(u.get("id", "")), int(round(float(u.get("hp", 0.0)))), bool(u.get("alive", false))])
+	return {
+		"won": won,
+		"done": done,
+		"ticks": tick,
+		"damage": int(round(total_damage_dealt)),
+		"digest": JSON.stringify([won, tick, events.size(), int(round(total_damage_dealt)), board]).sha256_text(),
+	}
+
+
+## Re-runs a recorded battle from scratch. The caller compares outcome() with the record's result.
+static func replay(record: Dictionary, max_ticks: int = 20000) -> BattleEngine:
+	var r := DeterministicRng.new(0)
+	r.state = int(record["rng"]) & 0xFFFFFFFF
+	var st: Dictionary = (record["state"] as Dictionary).duplicate(true)
+	var b := BattleEngine.new(st, int(record["stage"]), r, (record.get("setup", {}) as Dictionary).duplicate(true))
+	var inputs: Array = record.get("inputs", [])
+	var i: int = 0
+	while not b.done and b.tick < max_ticks:
+		while i < inputs.size() and int(inputs[i]["t"]) <= b.tick:
+			b.input(str(inputs[i]["op"]), inputs[i].get("a"))
+			i += 1
+		b.step(STEP_S)
+	return b
 
 
 func manual_cast_hero(hero_id: String) -> bool:

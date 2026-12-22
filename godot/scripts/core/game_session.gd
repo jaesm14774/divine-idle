@@ -145,8 +145,10 @@ func advance_simulation(real_dt: float) -> void:
 func step_once() -> void:
 	if battle == null:
 		return
-	battle.auto_cast = auto_cast
-	battle.auto_ult = auto_ult
+	if battle.auto_cast != auto_cast:
+		battle.input("auto_cast", auto_cast)
+	if battle.auto_ult != auto_ult:
+		battle.input("auto_ult", auto_ult)
 	battle.step(STEP_S)
 	state["playMs"] = int(state.get("playMs", 0)) + int(STEP_S * 1000.0)
 
@@ -169,8 +171,8 @@ func step_once() -> void:
 
 func _start_campaign_battle() -> void:
 	battle = BattleEngine.new(state, int(state.get("stage", 1)), rng)
-	battle.auto_cast = auto_cast
-	battle.auto_ult = auto_ult
+	battle.input("auto_cast", auto_cast)
+	battle.input("auto_ult", auto_ult)
 	_seen_events = 0
 	battle_restarted.emit(battle)
 
