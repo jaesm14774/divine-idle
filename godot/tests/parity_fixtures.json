@@ -1,0 +1,570 @@
+{
+  "generatedAt": 1766200000000,
+  "rngVectors": [
+    {
+      "seed": 20261114,
+      "floats": [
+        0.12950722174718976,
+        0.38213343149982393,
+        0.757204532623291,
+        0.19665818405337632,
+        0.23901733267121017,
+        0.2118300348520279,
+        0.7373001354280859,
+        0.41315296944230795,
+        0.7499749679118395,
+        0.1532757212407887,
+        0.015998618211597204,
+        0.09209666168317199,
+        0.054604094475507736,
+        0.4619823794346303,
+        0.5818301031831652,
+        0.8300271406769753,
+        0.6155475790146738,
+        0.7663015052676201,
+        0.21850894740782678,
+        0.2280420463066548,
+        0.7186783128418028,
+        0.5250237504951656,
+        0.6263488719705492,
+        0.5069884390104562,
+        0.3290778216905892,
+        0.4540092437528074,
+        0.13140134001150727,
+        0.18529540509916842,
+        0.8195068233180791,
+        0.3274639828596264,
+        0.19084342964924872,
+        0.8021101504564285,
+        0.8495782751124352,
+        0.07901180838234723,
+        0.2737087048590183,
+        0.8815365950576961,
+        0.9611760876141489,
+        0.8784197508357465,
+        0.8221190099138767,
+        0.01158689777366817,
+        0.2644656978081912,
+        0.008830183418467641,
+        0.10350142978131771,
+        0.7022093071136624,
+        0.5216302818153054,
+        0.2012329229619354,
+        0.6190556536894292,
+        0.31708644866012037,
+        0.9057513519655913,
+        0.6042975024320185
+      ],
+      "ranges": [
+        39,
+        95,
+        27,
+        73,
+        9,
+        86,
+        46,
+        52,
+        13,
+        65,
+        46,
+        15,
+        44,
+        83,
+        65,
+        43,
+        69,
+        1,
+        57,
+        10
+      ],
+      "u32s": [
+        2358415845,
+        3922669337,
+        3431326931,
+        4137555820,
+        119591023,
+        2459159267,
+        1513068951,
+        1068588033,
+        2539251570,
+        1731961921,
+        671482759,
+        1273413977,
+        2366995006,
+        2337315178,
+        3719484935,
+        160414461,
+        3765033298,
+        667541961,
+        3760942729,
+        2917003080
+      ],
+      "finalState": 1652427036
+    },
+    {
+      "seed": 1,
+      "floats": [
+        0.6270739405881613,
+        0.002735721180215478,
+        0.5274470399599522,
+        0.9810509674716741,
+        0.9683778982143849,
+        0.281103502959013,
+        0.6128388606011868,
+        0.7207431411370635,
+        0.425796952098608,
+        0.9948229456786066,
+        0.45527112716808915,
+        0.48878831742331386,
+        0.13893358339555562,
+        0.40374476509168744,
+        0.24752389639616013,
+        0.15449313493445516,
+        0.48914389545097947,
+        0.0673698834143579,
+        0.3946193160954863,
+        0.7671080259606242,
+        0.28586167353205383,
+        0.19087357842363417,
+        0.042729709995910525,
+        0.42738195578567684,
+        0.590382493333891,
+        0.7986842156387866,
+        0.29486987087875605,
+        0.2054697866551578,
+        0.6581296445801854,
+        0.5460823616012931,
+        0.758442840538919,
+        0.19281403115019202,
+        0.7209477317519486,
+        0.4541360163129866,
+        0.770413824589923,
+        0.9945340014528483,
+        0.23933332320302725,
+        0.7570012940559536,
+        0.15327094192616642,
+        0.3233316196128726,
+        0.41319697513245046,
+        0.2492126589640975,
+        0.15208827191963792,
+        0.7261048289947212,
+        0.5763414488174021,
+        0.1272108720149845,
+        0.2646576233673841,
+        0.04872346459887922,
+        0.6222200409974903,
+        0.8657720659393817
+      ],
+      "ranges": [
+        24,
+        99,
+        72,
+        41,
+        31,
+        68,
+        96,
+        93,
+        70,
+        92,
+        84,
+        94,
+        12,
+        4,
+        87,
+        30,
+        89,
+        52,
+        94,
+        71
+      ],
+      "u32s": [
+        714069136,
+        2906872542,
+        4075413786,
+        566594587,
+        4199973686,
+        700134710,
+        1667974251,
+        505077961,
+        1723323764,
+        1392964936,
+        2824162054,
+        2186415398,
+        2282964168,
+        326900522,
+        3470293895,
+        3668927264,
+        1171609287,
+        705529854,
+        1302476774,
+        3839589784
+      ],
+      "finalState": 1632165923
+    },
+    {
+      "seed": 3735928559,
+      "floats": [
+        0.9413696140982211,
+        0.26719574979506433,
+        0.772033357527107,
+        0.35816076025366783,
+        0.47554167779162526,
+        0.8382313968613744,
+        0.11277393717318773,
+        0.3172087538987398,
+        0.08845077874138951,
+        0.24492621840909123,
+        0.7873688235413283,
+        0.40511881466954947,
+        0.7268933977466077,
+        0.5175707566086203,
+        0.7402100972831249,
+        0.8659233353100717,
+        0.9894252337981015,
+        0.4344276809133589,
+        0.3318774059880525,
+        0.7117270503658801,
+        0.1495674450416118,
+        0.5275941232685,
+        0.855028449324891,
+        0.6194721022620797,
+        0.7896581676322967,
+        0.48453603382222354,
+        0.059406634187325835,
+        0.1211249886546284,
+        0.45243167341686785,
+        0.4344627261161804,
+        0.9558595949783921,
+        0.5339723359793425,
+        0.15881739952601492,
+        0.6146279720123857,
+        0.7361952362116426,
+        0.23219503997825086,
+        0.6296615158207715,
+        0.3486628639511764,
+        0.17368358536623418,
+        0.5739760515280068,
+        0.1348365934100002,
+        0.44105786574073136,
+        0.895869635976851,
+        0.6020406926982105,
+        0.28550242562778294,
+        0.09934107679873705,
+        0.05132023198530078,
+        0.057323746383190155,
+        0.9385934269521385,
+        0.175092852441594
+      ],
+      "ranges": [
+        58,
+        80,
+        23,
+        94,
+        55,
+        81,
+        88,
+        16,
+        42,
+        89,
+        11,
+        46,
+        74,
+        43,
+        4,
+        48,
+        96,
+        48,
+        98,
+        47
+      ],
+      "u32s": [
+        501469868,
+        51286801,
+        3082232719,
+        1524928289,
+        947994318,
+        1875445988,
+        2758534872,
+        2820882682,
+        2756623722,
+        3876655025,
+        292478098,
+        3921472473,
+        1368179864,
+        2564568206,
+        3202570648,
+        2141688233,
+        2833962334,
+        3051289650,
+        1897329470,
+        3614977067
+      ],
+      "finalState": 1073127185
+    }
+  ],
+  "formulaVectors": {
+    "stageScales": [
+      {
+        "stage": 1,
+        "value": 1
+      },
+      {
+        "stage": 10,
+        "value": 2.2600000000000002
+      },
+      {
+        "stage": 30,
+        "value": 6.22
+      },
+      {
+        "stage": 60,
+        "value": 15.16
+      },
+      {
+        "stage": 120,
+        "value": 43.839999999999996
+      },
+      {
+        "stage": 240,
+        "value": 144.4
+      },
+      {
+        "stage": 300,
+        "value": 216.27999999999997
+      }
+    ],
+    "levelCosts": [
+      {
+        "lv": 1,
+        "value": 40
+      },
+      {
+        "lv": 10,
+        "value": 70
+      },
+      {
+        "lv": 50,
+        "value": 875
+      },
+      {
+        "lv": 100,
+        "value": 20401
+      },
+      {
+        "lv": 199,
+        "value": 10405964
+      }
+    ],
+    "incenseCosts": [
+      {
+        "lv": 0,
+        "value": 100000000
+      },
+      {
+        "lv": 1,
+        "value": 107000000
+      },
+      {
+        "lv": 5,
+        "value": 140255173
+      },
+      {
+        "lv": 20,
+        "value": 386968446
+      }
+    ],
+    "daoCurves": [
+      {
+        "dao": 0,
+        "value": 0
+      },
+      {
+        "dao": 50,
+        "value": 0.5
+      },
+      {
+        "dao": 100,
+        "value": 1
+      },
+      {
+        "dao": 400,
+        "value": 2
+      },
+      {
+        "dao": 10000,
+        "value": 10
+      }
+    ],
+    "reductions": [
+      {
+        "def": 0,
+        "atk": 100,
+        "value": 0
+      },
+      {
+        "def": 150,
+        "atk": 100,
+        "value": 0.5
+      },
+      {
+        "def": 9000,
+        "atk": 100,
+        "value": 0.75
+      }
+    ],
+    "damages": [
+      {
+        "atk": 500,
+        "coef": 1.8,
+        "def": 200,
+        "dmgPct": 0.25,
+        "advMult": 1.2,
+        "crit": false,
+        "critDmg": 1.5,
+        "defMod": 0,
+        "value": 1065
+      },
+      {
+        "atk": 1200,
+        "coef": 2.4,
+        "def": 450,
+        "dmgPct": 0.35,
+        "advMult": 0.85,
+        "crit": true,
+        "critDmg": 1.85,
+        "defMod": -0.2,
+        "value": 5094
+      }
+    ],
+    "enemies": [
+      {
+        "arch": "swarm",
+        "stage": 1,
+        "stats": {
+          "hp": 280,
+          "atk": 40,
+          "def": 24,
+          "spd": 114,
+          "crit": 0.05,
+          "critDmg": 1.5,
+          "dmgPct": 0,
+          "healPct": 0,
+          "lifesteal": 0,
+          "reflect": 0
+        }
+      },
+      {
+        "arch": "brute",
+        "stage": 45,
+        "stats": {
+          "hp": 6553,
+          "atk": 460,
+          "def": 399,
+          "spd": 85,
+          "crit": 0.05,
+          "critDmg": 1.5,
+          "dmgPct": 0,
+          "healPct": 0,
+          "lifesteal": 0,
+          "reflect": 0
+        }
+      },
+      {
+        "arch": "boss",
+        "stage": 240,
+        "stats": {
+          "hp": 346560,
+          "atk": 10108,
+          "def": 6064,
+          "spd": 100,
+          "crit": 0.05,
+          "critDmg": 1.5,
+          "dmgPct": 0,
+          "healPct": 0,
+          "lifesteal": 0,
+          "reflect": 0
+        }
+      }
+    ],
+    "starterPower": 1348,
+    "starterHeroStats": {
+      "h_yunjie": {
+        "hp": 1609,
+        "atk": 70,
+        "def": 80,
+        "spd": 90,
+        "crit": 0.05,
+        "critDmg": 1.5,
+        "dmgPct": 0,
+        "healPct": 0,
+        "lifesteal": 0,
+        "reflect": 0
+      },
+      "h_puti": {
+        "hp": 900,
+        "atk": 132,
+        "def": 45,
+        "spd": 105,
+        "crit": 0.05,
+        "critDmg": 1.5,
+        "dmgPct": 0,
+        "healPct": 0,
+        "lifesteal": 0,
+        "reflect": 0
+      },
+      "h_yecha": {
+        "hp": 900,
+        "atk": 132,
+        "def": 45,
+        "spd": 110,
+        "crit": 0.05,
+        "critDmg": 1.5,
+        "dmgPct": 0,
+        "healPct": 0,
+        "lifesteal": 0,
+        "reflect": 0
+      }
+    },
+    "midgamePower": 44886,
+    "midgameHeroStats": {
+      "h_wukong": {
+        "hp": 31802,
+        "atk": 4681,
+        "def": 749,
+        "spd": 115,
+        "crit": 0.33999999999999997,
+        "critDmg": 2.05,
+        "dmgPct": 0.2604,
+        "healPct": 0,
+        "lifesteal": 0.08,
+        "reflect": 0
+      },
+      "h_guanyin": {
+        "hp": 25990,
+        "atk": 2301,
+        "def": 580,
+        "spd": 110,
+        "crit": 0.15000000000000002,
+        "critDmg": 1.7,
+        "dmgPct": 0,
+        "healPct": 0.25,
+        "lifesteal": 0,
+        "reflect": 0
+      },
+      "h_zeus": {
+        "hp": 19136,
+        "atk": 2823,
+        "def": 427,
+        "spd": 115,
+        "crit": 0.15000000000000002,
+        "critDmg": 1.7,
+        "dmgPct": 0.14,
+        "healPct": 0,
+        "lifesteal": 0,
+        "reflect": 0
+      }
+    }
+  },
+  "starterSaveJson": "{\"version\":11,\"savedAt\":1766200000000,\"playMs\":0,\"rngState\":20261114,\"stage\":1,\"cleared\":0,\"maxCleared\":0,\"autoPush\":true,\"gold\":100,\"dew\":0,\"ticket\":10,\"dao\":0,\"heroes\":{\"h_yunjie\":{\"level\":1,\"star\":0,\"rank\":0,\"shards\":0,\"stance\":0,\"investedGold\":0,\"investedDew\":0},\"h_puti\":{\"level\":1,\"star\":0,\"rank\":0,\"shards\":0,\"stance\":0,\"investedGold\":0,\"investedDew\":0},\"h_yecha\":{\"level\":1,\"star\":0,\"rank\":0,\"shards\":0,\"stance\":0,\"investedGold\":0,\"investedDew\":0}},\"team\":[\"h_yunjie\",\"h_puti\",\"h_yecha\",null,null],\"formation\":\"free\",\"tactic\":{\"focus\":\"front\",\"holdStun\":false},\"codex\":{\"claimed\":[]},\"bestiary\":{},\"gear\":[],\"equipped\":{},\"nextGearUid\":1,\"pets\":{},\"activePet\":null,\"mounts\":{},\"gacha\":{\"sinceSSR\":0,\"sinceSR\":0,\"total\":0},\"prestige\":{\"count\":0,\"talents\":{},\"daoSpent\":0,\"best\":0,\"incense\":0},\"quick\":{\"day\":20442,\"used\":0,\"lastAt\":-1000000000000000},\"stats\":{\"kills\":0,\"bossKills\":0},\"tower\":{\"best\":0},\"shop\":{\"day\":20442,\"bought\":{}},\"worldBoss\":{\"day\":20442,\"used\":0,\"best\":0,\"claimed\":[],\"top\":0,\"eq\":0,\"carry\":0},\"weekly\":{\"week\":2920,\"eq\":0,\"best\":0,\"tries\":0,\"claimed\":[],\"top\":0,\"history\":[]},\"dungeon\":{\"day\":20442,\"used\":{},\"cleared\":{}},\"arena\":{\"rating\":1000,\"best\":1000,\"day\":20442,\"used\":0,\"refresh\":0,\"wins\":0,\"losses\":0,\"rewardDay\":-1,\"carry\":0},\"daily\":{\"day\":20442,\"progress\":{},\"done\":[],\"milestones\":[],\"signin\":{\"streak\":0,\"lastDay\":-1}},\"rift\":{\"day\":20442,\"used\":0,\"extra\":0,\"best\":0,\"wins\":0,\"run\":null},\"premium\":{\"jade\":0,\"paid\":0,\"firstDouble\":[],\"firstGift\":0,\"monthUntil\":-1,\"monthClaimDay\":-1,\"lifetime\":false,\"lifeClaimDay\":-1,\"vipClaimed\":[],\"receipts\":[],\"nextReceipt\":1,\"offers\":[],\"offerSeen\":[],\"loseStreak\":0,\"pass\":{\"season\":1460,\"xp\":0,\"paid\":false,\"free\":[],\"prem\":[]},\"banner\":{\"focus\":null,\"pity\":0,\"total\":0},\"buys\":{\"day\":20442,\"rift\":0,\"wb\":0,\"quick\":0},\"fund\":{\"bought\":false,\"claimed\":[]},\"deals\":{\"day\":20442,\"bought\":[],\"free\":false},\"spendClaimed\":[],\"domainUntil\":-1,\"warPassSeason\":0,\"warBanner\":\"gold\",\"warBanners\":[\"gold\"]},\"domain\":{\"lv\":1,\"exp\":0,\"rng\":1356337137,\"at\":0,\"plots\":[{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0}],\"nbrs\":[{\"mood\":0,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]},{\"mood\":0,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]},{\"mood\":-10,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]},{\"mood\":0,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]},{\"mood\":30,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]}],\"inc\":[],\"nextInc\":1,\"shock\":{},\"ward\":0,\"day\":20442,\"raids\":0,\"gifts\":0,\"wards\":0,\"frag\":{\"ticket\":0,\"jade\":0},\"report\":{\"gold\":0,\"dew\":0,\"ticket\":0,\"jade\":0,\"lost\":0,\"held\":0,\"since\":1766200000000},\"log\":[]},\"duel\":{\"day\":20442,\"used\":0,\"rating\":1000,\"best\":1000,\"wins\":0,\"losses\":0,\"streak\":0,\"run\":null},\"war\":{\"season\":0,\"squads\":[[],[],[]],\"body\":null},\"peak\":{\"day\":20442,\"used\":0,\"rating\":1000,\"best\":1000,\"wins\":0,\"losses\":0,\"scouted\":0,\"refresh\":0,\"run\":null},\"adventure\":{\"pending\":null,\"nextStage\":3,\"nextAt\":0,\"flags\":[],\"seen\":[],\"buff\":null,\"made\":0},\"events\":{\"newcomerClaimed\":[],\"newcomerSsrClaimed\":false,\"stats\":{\"stanceSwaps\":0,\"ultsCast\":0,\"interrupts\":0,\"puzzlesCleared\":0,\"hordeWaves\":0},\"cycle\":2920,\"tokens\":0,\"keys\":3,\"keyDay\":20442,\"vaultFloor\":1,\"vaultSeed\":1577218341,\"vaultOpened\":[],\"vaultDouble\":false,\"vaultFoundPortal\":false,\"bingoClaimed\":[],\"bingoLines\":[],\"bingoGrand\":false,\"shopBought\":{}},\"horde\":{\"day\":20442,\"used\":0,\"bestWaves\":0,\"totalRuns\":0,\"run\":null},\"puzzles\":{\"cleared\":[]}}",
+  "midgameSaveJson": "{\"version\":11,\"savedAt\":1766200000000,\"playMs\":0,\"rngState\":998877,\"stage\":85,\"cleared\":84,\"maxCleared\":84,\"autoPush\":true,\"gold\":250000,\"dew\":3500,\"ticket\":25,\"dao\":60,\"heroes\":{\"h_yunjie\":{\"level\":45,\"star\":2,\"rank\":2,\"shards\":15,\"stance\":1,\"investedGold\":50000,\"investedDew\":200},\"h_puti\":{\"level\":1,\"star\":0,\"rank\":0,\"shards\":0,\"stance\":0,\"investedGold\":0,\"investedDew\":0},\"h_yecha\":{\"level\":1,\"star\":0,\"rank\":0,\"shards\":0,\"stance\":0,\"investedGold\":0,\"investedDew\":0},\"h_wukong\":{\"level\":60,\"star\":3,\"rank\":3,\"shards\":4,\"stance\":2,\"investedGold\":120000,\"investedDew\":600},\"h_guanyin\":{\"level\":55,\"star\":2,\"rank\":2,\"shards\":8,\"stance\":1,\"investedGold\":90000,\"investedDew\":300},\"h_zeus\":{\"level\":50,\"star\":1,\"rank\":2,\"shards\":12,\"stance\":0,\"investedGold\":70000,\"investedDew\":250},\"h_laojun\":{\"level\":52,\"star\":2,\"rank\":2,\"shards\":0,\"stance\":1,\"investedGold\":80000,\"investedDew\":280}},\"team\":[\"h_yunjie\",\"h_wukong\",\"h_guanyin\",\"h_zeus\",\"h_laojun\"],\"formation\":\"free\",\"tactic\":{\"focus\":\"front\",\"holdStun\":false},\"codex\":{\"claimed\":[\"cx_all_6\",\"cx_ssr_3\"]},\"bestiary\":{},\"gear\":[{\"uid\":1,\"set\":\"tiangang\",\"slot\":\"weapon\",\"tier\":2,\"level\":8},{\"uid\":2,\"set\":\"tiangang\",\"slot\":\"charm\",\"tier\":2,\"level\":6},{\"uid\":3,\"set\":\"tiangang\",\"slot\":\"armor\",\"tier\":2,\"level\":6},{\"uid\":4,\"set\":\"tiangang\",\"slot\":\"ring\",\"tier\":2,\"level\":8}],\"equipped\":{\"h_wukong\":{\"weapon\":1,\"charm\":2,\"armor\":3,\"ring\":4}},\"nextGearUid\":5,\"pets\":{\"p_qilin\":{\"level\":25}},\"activePet\":\"p_qilin\",\"mounts\":{\"m_cloud\":{\"level\":15},\"m_lotus\":{\"level\":10}},\"gacha\":{\"sinceSSR\":0,\"sinceSR\":0,\"total\":0},\"prestige\":{\"count\":0,\"talents\":{\"t_atk\":5,\"t_hp\":4,\"t_gold\":3},\"daoSpent\":45,\"best\":0,\"incense\":3},\"quick\":{\"day\":20442,\"used\":0,\"lastAt\":-1000000000000000},\"stats\":{\"kills\":0,\"bossKills\":0},\"tower\":{\"best\":0},\"shop\":{\"day\":20442,\"bought\":{}},\"worldBoss\":{\"day\":20442,\"used\":0,\"best\":0,\"claimed\":[],\"top\":0,\"eq\":0,\"carry\":0},\"weekly\":{\"week\":2920,\"eq\":0,\"best\":0,\"tries\":0,\"claimed\":[],\"top\":0,\"history\":[]},\"dungeon\":{\"day\":20442,\"used\":{},\"cleared\":{}},\"arena\":{\"rating\":1000,\"best\":1000,\"day\":20442,\"used\":0,\"refresh\":0,\"wins\":0,\"losses\":0,\"rewardDay\":-1,\"carry\":0},\"daily\":{\"day\":20442,\"progress\":{},\"done\":[],\"milestones\":[],\"signin\":{\"streak\":0,\"lastDay\":-1}},\"rift\":{\"day\":20442,\"used\":0,\"extra\":0,\"best\":0,\"wins\":0,\"run\":null},\"premium\":{\"jade\":0,\"paid\":0,\"firstDouble\":[],\"firstGift\":0,\"monthUntil\":-1,\"monthClaimDay\":-1,\"lifetime\":false,\"lifeClaimDay\":-1,\"vipClaimed\":[],\"receipts\":[],\"nextReceipt\":1,\"offers\":[],\"offerSeen\":[],\"loseStreak\":0,\"pass\":{\"season\":1460,\"xp\":0,\"paid\":false,\"free\":[],\"prem\":[]},\"banner\":{\"focus\":null,\"pity\":0,\"total\":0},\"buys\":{\"day\":20442,\"rift\":0,\"wb\":0,\"quick\":0},\"fund\":{\"bought\":false,\"claimed\":[]},\"deals\":{\"day\":20442,\"bought\":[],\"free\":false},\"spendClaimed\":[],\"domainUntil\":-1,\"warPassSeason\":0,\"warBanner\":\"gold\",\"warBanners\":[\"gold\"]},\"domain\":{\"lv\":1,\"exp\":0,\"rng\":1373772502,\"at\":0,\"plots\":[{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0},{\"vein\":null,\"respawnAt\":0,\"units\":[],\"foe\":null,\"safeUntil\":0}],\"nbrs\":[{\"mood\":0,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]},{\"mood\":0,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]},{\"mood\":-10,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]},{\"mood\":0,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]},{\"mood\":30,\"nextAct\":0,\"giftDay\":-1,\"veins\":[{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0},{\"kind\":\"ore\",\"grade\":1,\"total\":1,\"left\":0,\"guard\":0,\"est\":[0,0],\"units\":[],\"respawnAt\":0}]}],\"inc\":[],\"nextInc\":1,\"shock\":{},\"ward\":0,\"day\":20442,\"raids\":0,\"gifts\":0,\"wards\":0,\"frag\":{\"ticket\":0,\"jade\":0},\"report\":{\"gold\":0,\"dew\":0,\"ticket\":0,\"jade\":0,\"lost\":0,\"held\":0,\"since\":1766200000000},\"log\":[]},\"duel\":{\"day\":20442,\"used\":0,\"rating\":1000,\"best\":1000,\"wins\":0,\"losses\":0,\"streak\":0,\"run\":null},\"war\":{\"season\":0,\"squads\":[[],[],[]],\"body\":null},\"peak\":{\"day\":20442,\"used\":0,\"rating\":1000,\"best\":1000,\"wins\":0,\"losses\":0,\"scouted\":0,\"refresh\":0,\"run\":null},\"adventure\":{\"pending\":null,\"nextStage\":3,\"nextAt\":0,\"flags\":[],\"seen\":[],\"buff\":null,\"made\":0},\"events\":{\"newcomerClaimed\":[],\"newcomerSsrClaimed\":false,\"stats\":{\"stanceSwaps\":0,\"ultsCast\":0,\"interrupts\":0,\"puzzlesCleared\":0,\"hordeWaves\":0},\"cycle\":2920,\"tokens\":0,\"keys\":3,\"keyDay\":20442,\"vaultFloor\":1,\"vaultSeed\":1597531138,\"vaultOpened\":[],\"vaultDouble\":false,\"vaultFoundPortal\":false,\"bingoClaimed\":[],\"bingoLines\":[],\"bingoGrand\":false,\"shopBought\":{}},\"horde\":{\"day\":20442,\"used\":0,\"bestWaves\":0,\"totalRuns\":0,\"run\":null},\"puzzles\":{\"cleared\":[]}}"
+}

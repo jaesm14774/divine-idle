@@ -1,6 +1,6 @@
 class_name Formulas
 extends RefCounted
-## Pure stat, damage, economy, synergy, and formation formulas matching src/core/formulas.ts.
+## Pure stat, damage, economy, synergy, and formation formulas (the single rules core; golden values live in tests/parity_fixtures.json).
 
 const STAT_KEYS: Array = [
 	"atk_pct", "def_pct", "hp_pct", "spd_pct", "crit", "crit_dmg",

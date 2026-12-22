@@ -4,6 +4,8 @@
 
 > **v1.1 更新**：網頁（HTML／Vite／Three.js）版本已整體移除，專案僅保留 Godot 4 原生客戶端。`src/data/` 與 `src/core/` 不再有任何 UI，只作為「資料表單一真相來源＋確定性規則參考實作＋跨引擎黃金向量產生器」，供 `npm run native:sync` 與 `npm run native:test` 使用。
 
+> **v1.3 更新（單一核心）**：TypeScript 核心（`src/core`、`src/data`、Vitest 平衡模擬）已退役，封存在 `archive/ts-core-v1.2` 分支。遊戲規則只剩 `godot/scripts/core/` 一套 GDScript；資料表與素材直接放在 `godot/data/`、`godot/assets/`，不再同步。未來伺服器防作弊也用同一套 GDScript（Godot 無頭版）重跑驗證，見 §6。
+
 ---
 
 ## 1. 為什麼將地基從網頁轉向遊戲引擎
@@ -16,9 +18,8 @@
 | **資產串流成本** | 每次進入或快取被清除需重從 CDN 串流數百 MB～GB 資產，流量費隨玩家數線性暴增 | **一次安裝、本地載入、差異熱更（`local-pck-delta`）**：資產切分為 7 個邏輯資源包（`godot/data/asset_packs.json`），以 SHA-256 計算差異，只更新改動檔案（單檔異動節省 >95% 頻寬），並支援 `ProjectSettings.load_resource_pack()` |
 | **引擎內建能力** | 存檔、多人連線、物理／空間碰撞、後處理特效、音效匯流排都必須在瀏覽器中繞路重造 | 全部使用引擎一級原生能力：本地檔案系統原子存檔（`user://saves/`＋`.bak`＋壞檔隔離）、原生 `Area3D` 點選／空間系統、原生 `GLTFDocument` 載入 `.glb` 神器模型、原生 4 匯流排 `AudioServer`、原生 `MultiplayerAPI` / `ENetMultiplayerPeer` 傳輸層 |
 
-因此，專案確立明確的雙層定位：
-- **主體產品（Primary Foundation）**：`godot/` —— Godot 4.8 原生跨平台遊戲專案（支援 Windows / macOS / Linux / Android / iOS 匯出）。所有長期營運、3D 場景擴充、原生特效、本地資源包與連線架構均以此為地基。
-- **規則參考與資料來源（Headless Reference）**：`src/data/` + `src/core/` —— 無 DOM、無 UI 的 TypeScript 確定性核心，用於資料表同步、數值模擬與跨引擎對照測試（Vitest）。
+因此，專案只有一個地基：
+- **唯一產品與唯一規則核心**：`godot/` —— Godot 4.8 原生跨平台遊戲專案（支援 Windows / macOS / Linux / Android / iOS 匯出）。所有長期營運、3D 場景擴充、原生特效、本地資源包與連線架構均以此為地基。
 
 ---
 
@@ -26,46 +27,30 @@
 
 ```mermaid
 flowchart TD
-    subgraph SSOT["單一真相來源 (Single Source of Truth)"]
-        DATA["src/data/*.json\n36神明 / 108技能 / 34敵人 / 8章節 / 羈絆"]
-        ASSETS["public/assets/**\n280 PNG 立繪與背景 + 5 件 .glb 3D 神器"]
-        TS_CORE["src/core/*.ts\n確定性平衡規格 + 677 項 Vitest 驗證"]
-    end
+    DATA["godot/data/*.json\n神明 / 技能 / 世界 / 平衡常數 / 心法 / 陣法 / 魔王招式"]
+    ASSETS["godot/assets/**\n立繪、背景、圖示 + 5 件 .glb 3D 神器 + manifest.json"]
+    PACKS["godot/data/asset_packs.json\n(npm run assets:packs)"]
+    CORE["godot/scripts/core/\nDeterministicRng / Formulas / BattleEngine / SaveManager(v11) / GameSession"]
+    PLAT["godot/scripts/platform/\nAssetPackManager / AudioManager / NetworkTransport / PerfMonitor"]
+    SCENE["godot/scripts/scene/ + shaders/\nArena3D / HUD / VFX"]
+    TEST["godot/tests/\nrun_tests.gd + 黃金回歸向量 + 自動試玩"]
+    SERVER["未來伺服器驗證\n同一份 GDScript 以 Godot 無頭版重跑（§6）"]
 
-    SYNC["scripts/sync-godot-assets.mjs\n(npm run native:sync)"]
-    PARITY["scripts/export-parity-fixtures.mjs\n黃金一致性向量 (RNG / 公式 / v11 存檔)"]
-
-    DATA --> SYNC
-    ASSETS --> SYNC
-    TS_CORE --> SYNC
-    TS_CORE --> PARITY
-
-    subgraph NATIVE["★ 主體：Godot 4 原生引擎 (godot/)"]
-        G_DATA["godot/data/*.json\n同步資料表 + balance/traits/formations/stances/divine + asset_packs.json"]
-        G_CORE["godot/scripts/core/\nDeterministicRng / Formulas / BattleEngine / SaveManager(v11) / GameSession"]
-        G_PLAT["godot/scripts/platform/\nAssetPackManager / AudioManager / NetworkTransport / PerfMonitor"]
-        G_3D["godot/scripts/scene/ + shaders/\nForward+ Arena3D / live_unit.gdshader / ArtifactDescent3D(.glb) / GPUParticles3D / HUD"]
-        G_TEST["godot/tests/run_tests.gd\nGodot --headless 116 項原生＋跨引擎一致性測試"]
-    end
-
-    SYNC --> G_DATA
-    SYNC -. "零空間硬連結 (gitignore)" .-> G_3D
-    G_DATA --> G_CORE
-    G_DATA --> G_PLAT
-    G_CORE --> G_3D
-    G_PLAT --> G_3D
-    PARITY --> G_TEST
-    G_CORE --> G_TEST
-    G_3D --> G_TEST
+    ASSETS --> PACKS
+    DATA --> CORE
+    PACKS --> PLAT
+    CORE --> SCENE
+    PLAT --> SCENE
+    CORE --> TEST
+    SCENE --> TEST
+    CORE --> SERVER
 ```
 
 ### 關鍵設計原則
 
-1. **資料與數值零手抄**：`src/data/*.json` 與 `src/core/{balance,traits,formation,talents,divine,lanes}.ts` 是唯一規範來源；執行 `npm run native:sync` 會自動匯出至 `godot/data/*.json`，並由 `tests/godot-architecture.test.ts` 防止兩邊不同步。
-2. **資產零重複入庫**：41 MB 原始美術與 `.glb` 3D 模型只保存在 Git 的 `public/assets/`；`npm run native:sync` 以檔案系統硬連結（hardlink，跨磁碟時自動退回複製）同步至 `godot/assets/`（已列於 `.gitignore`），本機零額外磁碟佔用、Git 零重複歷史膨脹。
-3. **跨引擎位元級一致（Cross-Engine Parity）**：
-   - `godot/scripts/core/rng.gd` 實作無 64-bit 溢位風險的 32-bit `mulberry32`，與 `src/core/rng.ts` 在 3 組種子 × 90 次抽取下逐位元相等。
-   - `godot/scripts/core/formulas.gd` 與 `src/core/formulas.ts` 在 `stageScale`、`levelCost`、`incenseCost`、`daoCurve`、`reduction`、`calcDamage`、`enemyStats`、`heroStats`、`teamPower` 上逐整數一致。
+1. **資料表直接編輯**：數值、神明、技能、章節都改 `godot/data/*.json`；不再有任何同步或程式產生步驟。
+2. **素材只存一份**：美術與 `.glb` 只放在 `godot/assets/`（連同 Godot 的 `.import` 檔一起入庫）；改了素材就跑 `npm run assets:packs` 更新資源包清單，`npm run check:assets` 會擋下過期的清單。
+3. **黃金回歸向量**：`godot/tests/parity_fixtures.json` 是從退役 TS 核心最後一版凍結下來的 RNG 抽取、傷害公式、戰力與 `v11` 存檔數值。`run_tests.gd` 每次比對，任何一個數字變動都代表平衡被改了，必須是刻意的（改完要一併更新這個檔）。
 4. **雙向互通 `SAVE_VERSION = 11` 存檔**：
    - 原生版以原子寫入（`.tmp` → rename）保存於 `user://saves/divine_idle_save.json`，自動輪替 `.bak` 並隔離壞檔（`quarantine_<ts>.json`）。
    - 支援在典藏面板直接匯入／匯出 `SAVE_VERSION = 11` JSON（舊網頁版存檔仍可匯入）。
@@ -93,19 +78,19 @@ flowchart TD
 ## 4. 開發與驗證指令
 
 ```bash
-npm run native:sync    # 同步資料表、匯出平衡常數、硬連結資產並產生 asset_packs.json
-npm run native:run     # 啟動 Godot 4 原生桌面版（Windows 亦可直接雙擊 start_native.bat）
-npm run native:test    # 匯出黃金一致性向量，並以 Godot 4 --headless 執行 116 項原生＋一致性測試
-npm run native:playtest # 以 Godot 4 --headless 自動試玩機器人長時間遊玩並檢查異常（CI 每次都跑）
-npm run native:export  # 用 godot/export_presets.cfg 匯出 Windows / Linux 安裝包（加 `-- android --debug` 匯出 Android 測試 APK）
-npm run typecheck      # TypeScript 核心型別檢查
-npm run test:all       # 一次跑完 check:assets + typecheck + Vitest + Godot 4 原生測試
+npm run native:run      # 啟動 Godot 4 原生桌面版（Windows 亦可直接雙擊 start_native.bat）
+npm run native:test     # Godot 4 --headless 原生測試（含黃金回歸向量）
+npm run native:playtest # 自動試玩機器人＋HUD 壓力測試（CI 每次都跑）
+npm run native:export   # 用 godot/export_presets.cfg 匯出 Windows / Linux 安裝包（加 `-- android --debug` 匯出 Android 測試 APK）
+npm run check:assets    # 素材完整性、SHA-256、命名規範與 asset_packs.json 是否最新
+npm run assets:packs    # 改過美術後重建資源包清單
+npm run test:all        # 一次跑完 check:assets + native:test + native:playtest
 ```
 
 ### AI 與團隊協作守則
 
 1. **新 3D 演出、新場景、原生系統功能**：一律實作在 `godot/` 原生專案中，善用 Godot 4 的 `WorldEnvironment`、`GPUParticles3D`、`.gdshader`、`AudioServer` 與 `MultiplayerAPI`。
-2. **調整數值、新增神明／技能／章節**：修改 `src/data/*.json` 或 `src/core/`，接著執行 `npm run native:sync` 與 `npm run test:all`，確保 TypeScript 平衡模擬與 Godot 4 原生核心同步通過驗證。
+2. **調整數值、新增神明／技能／章節**：直接修改 `godot/data/*.json` 或 `godot/scripts/core/`，再跑 `npm run test:all`（素材檢查＋原生測試＋自動試玩）。
 3. **無網頁版**：不再維護任何瀏覽器／HTML 介面；所有玩家端 UI 一律實作於 Godot。
 
 ---
@@ -117,17 +102,17 @@ npm run test:all       # 一次跑完 check:assets + typecheck + Vitest + Godot 
 ### 5.1 已交付並通過自動化驗證
 
 - **Godot 4.8 原生 3D 專案骨幹（`godot/`）**：Forward+ 3D 戰場、`WorldEnvironment` ACES Filmic＋HDR Glow、`GPUParticles3D`、`live_unit.gdshader` / `shockwave.gdshader` / `arena_floor.gdshader`、原生 `GLTFDocument` 載入 5 件 `.glb` 陣營神器模型、4 匯流排 `AudioServer`（含內建 PCM 合成音效）、`PerfMonitor` 原生遙測與 `NetworkTransport`（`ENetMultiplayerPeer` 介面）。
-- **單一真相來源與差異資源包管線**：`npm run native:sync` 同步 `src/data/*.json` 與 `src/core/` 常數至 `godot/data/`，硬連結同步 280 份美術與 `.glb` 資產，產出 7 組邏輯資源包與 SHA-256 `asset_packs.json`；`AssetPackManager` 支援本地校驗、`compute_delta()` 差異計算與 `load_resource_pack()`。
+- **單一真相來源與差異資源包管線**：資料表與素材直接放在 `godot/data/`、`godot/assets/`；`npm run assets:packs` 產生 7 組含 SHA-256 的邏輯資源包清單。
 - **原生核心循環與跨引擎一致性驗證**：`DeterministicRng`（3 組種子 × 90 次逐位元一致）、`Formulas`（靜態白值、裝備／神獸／坐騎／天命／香火／圖鑑／每日祝福與戰力逐整數一致）、`BattleEngine`（5v5 固定步長戰鬥、14 效果原子、15 特性、12 心法、8 神域、5 陣營神通與時機環）、`SaveManager`（`user://saves/` 原子寫入＋`.bak` 還原＋壞檔隔離＋Web `SAVE_VERSION = 11` 雙向匯入匯出）、`GameSession`（主線、養成、返本歸元、十連保底、輪迴天命樹、香火、試煉之塔、四大資源本、世界王、競技場）與墨玉鎏金初版 HUD。
-- **自動化 CI**：`.github/workflows/godot-ci.yml` 於 Linux CI 自動執行素材檢查、型別檢查、Vitest 核心測試與 Godot 4 `--headless` 原生測試。
+- **自動化 CI**：`.github/workflows/godot-ci.yml` 於 Linux CI 自動執行素材檢查、Godot 4 `--headless` 原生測試與自動試玩；`export.yml` 打包安裝檔。
 
 ### 5.2 初版已知缺口與後續階段工作
 
 1. **進階玩法模式尚未全數移植至 Godot 原生介面**：
    - 原生版目前涵蓋主線、試煉之塔、四大資源本、世界王與競技場；其餘 10+ 項進階系統（秘境探索 `rift`、魔潮無盡 `horde`、神算殘局 `puzzle`、周天試煉 `weekly`、洞天福地 `domain`、論道 `duel`、三界爭鋒 `war`、巔峰論劍 `peak`、奇遇抉擇 `adventure`、諸天盛典 `events`、靈石坊 `shop`、天降祥瑞 `omen`、卡關診斷 `advisor`、模擬找打法 `autoteam`）目前仍僅在 TypeScript／網頁版完整運作。
    - 原生版 `SaveManager` 在匯入／匯出 `SAVE_VERSION = 11` 存檔時會原樣保留上述未移植欄位，不會覆蓋遺失。
-2. **戰鬥引擎逐事件重放尚未完全對齊**：
-   - 目前跨引擎測試驗證了 RNG、屬性／傷害公式、戰力與 `v11` 存檔；但 Godot `BattleEngine` 尚未匯入 `encounters.ts` 的手排謎題波次與 `enemy-moves.ts` 的 25 種常規妖物專屬招式，因此整場戰鬥尚未達到與 `src/core/battle.ts` 逐 tick 事件 100% 相同。
+2. **戰鬥結果的伺服器驗證尚未建置**：
+   - TS 核心已退役，不再追求跨引擎逐事件對齊；伺服器將以同一份 GDScript（Godot 無頭版）以相同種子重跑戰鬥來驗證戰果，設計見 §6（v1.3 起撰寫，先在本機模擬，不部署）。
 3. **視覺演出與介面仍待補齊**：
    - 已有：36 位神明分元素的技能特效、大招立繪橫幅、演出時間軸、新手引導與即時操作提示（見 `GAME_DESIGN.md` §7.2）。
    - 尚未移植：舊版神明專屬的 3D 奇觀（如悟空金箍棒、奧丁世界樹）、祈願十連互動翻牌儀式、裝備重鑄／神獸坐騎獨立管理介面、直式行動版佈局與外部 BGM／正式音效資源。
@@ -135,5 +120,4 @@ npm run test:all       # 一次跑完 check:assets + typecheck + Vitest + Godot 
    - 已有 `godot/export_presets.cfg`（Windows x86_64、Linux x86_64、Android arm64）與 `npm run native:export`；`.github/workflows/export.yml` 在版本標籤、手動觸發與改到匯出設定的 PR 時自動打包並上傳成品，Linux 版另以虛擬螢幕實際開啟做冒煙測試。
    - 內建中文字型 `godot/fonts/NotoSansTC-Subset.ttf`（Noto Sans TC Medium，SIL OFL 1.1，取 Big5 常用字＋遊戲內所有文字，約 2 MB；重新產生見 `scripts/subset-font-chars.py`），缺字時引擎仍會退回系統字型。
    - 尚缺：Android 正式上架用的 release keystore（需由專案擁有者保管為 repo secrets）、Windows 圖示與程式碼簽章、`.pck` 差異補丁檔。
-5. **雙邊核心長期維護策略待定**：
-   - 目前同時保留 `src/core/`（TypeScript 平衡與模擬實驗室）與 `godot/scripts/core/`（GDScript 原生執行期）；後續大改版可評估擴大逐事件重放測試，或整併至單一原生核心（如 Godot C#／GDExtension）以消除雙邊維護成本。
+5. **核心維護策略（v1.3 已定案）**：只保留 GDScript 一套核心；TS 平衡模擬腳本封存在 `archive/ts-core-v1.2` 分支，需要時可參考其中尚未移植模式的規則。

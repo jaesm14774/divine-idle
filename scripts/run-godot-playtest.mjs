@@ -5,13 +5,11 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { requireGodotBinary } from "./godot-cli.mjs";
-import { syncGodotProject } from "./sync-godot-assets.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const godotDir = join(root, "godot");
 const hours = process.argv.find((a) => a.startsWith("--hours="))?.slice(8) ?? "3";
 
-await syncGodotProject({ silent: true });
 const godotBin = requireGodotBinary({ console: true });
 
 let failed = false;

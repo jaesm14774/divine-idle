@@ -1,17 +1,13 @@
-// Runs Godot 4 headless verification suite (parity + core + save v11 + asset packs + 3D scenes).
+// Runs the Godot 4 headless verification suite (core + golden regression vectors + save v11 + asset packs + 3D scenes).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { requireGodotBinary } from "./godot-cli.mjs";
-import { syncGodotProject } from "./sync-godot-assets.mjs";
-import { exportParityFixtures } from "./export-parity-fixtures.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const godotDir = join(root, "godot");
 
-await syncGodotProject({ silent: false });
-await exportParityFixtures({ silent: false });
 
 const godotBin = requireGodotBinary({ console: true });
 console.log(`godot-test: using ${godotBin}`);

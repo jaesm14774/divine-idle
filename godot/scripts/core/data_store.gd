@@ -1,6 +1,6 @@
 extends Node
 ## Canonical read-only content & balance database loaded from res://data/*.json.
-## Generated from src/data/*.json + src/core/*.ts by `npm run sync:godot` (Single Source of Truth).
+## godot/data/*.json is the single source of truth: edit it directly (the TypeScript core was retired in v1.3).
 
 const STAGES_PER_CHAPTER: int = 30
 
@@ -131,7 +131,7 @@ func is_boss_stage(stage: int) -> bool:
 	return stage % 10 == 0
 
 
-## Monster ids of one wave (0-based) from the hand-built stage puzzles (src/core/encounters.ts). Deterministic.
+## Monster ids of one wave (0-based) from the hand-built stage puzzles (godot/data/encounters.json). Deterministic.
 func wave_of(stage: int, wave: int) -> Array:
 	var s: int = maxi(1, stage)
 	var tmax: int = int(encounters_data.get("tableMax", 0))

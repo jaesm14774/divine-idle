@@ -1,6 +1,6 @@
 # 諸天小神放置錄（Divine Idle）
 
-跨神話題材的 5 人隊伍自動戰鬥放置 RPG，採**引擎優先（Engine-First）架構**：以 **Godot 4 原生 3D 引擎（Forward+ / Vulkan）** 作為唯一的玩家端。原先的 TypeScript + Vite 網頁版（HTML）已全數移除，`src/data/` 與 `src/core/` 只保留為無 UI 的「資料表單一真相來源＋規則參考實作」，透過 `SAVE_VERSION = 11` 存檔格式與跨引擎一致性測試與 Godot 原生核心對齊。
+跨神話題材的 5 人隊伍自動戰鬥放置 RPG，採**引擎優先（Engine-First）架構**：以 **Godot 4 原生 3D 引擎（Forward+ / Vulkan）** 作為唯一的玩家端。網頁版已於 v1.1 移除；v1.3 起 TypeScript 核心也已退役，**遊戲規則只有 `godot/scripts/core/` 這一套 GDScript**，資料表與素材都直接放在 `godot/data/`、`godot/assets/`（舊 TS 核心封存在 `archive/ts-core-v1.2` 分支）。
 
 完整數值公式、神明名冊與美術規範見 [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)；引擎優先技術架構、資源包熱更設計與 `v1.0.0` 初版已知缺口見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
@@ -47,9 +47,7 @@
 環境需求為 Node.js 20.19+（或 22.12+）與 Godot 4（Windows 可執行 `winget install GodotEngine.GodotEngine` 安裝）：
 
 ```bash
-npm install
-npm run native:sync    # 同步單一真相來源資料表、資產硬連結與本地資源包清單
-npm run native:run     # 啟動 Godot 4 原生 3D 客戶端
+npm run native:run     # 啟動 Godot 4 原生 3D 客戶端（也可直接用 Godot 編輯器開 godot/project.godot）
 ```
 
 Windows 使用者也可直接雙擊 `start_native.bat` 啟動原生引擎版。本專案已不再提供網頁（HTML）版本。
@@ -57,41 +55,36 @@ Windows 使用者也可直接雙擊 `start_native.bat` 啟動原生引擎版。�
 ## 常用指令與工具
 
 ```bash
-npm run native:sync      # 同步 src/data + src/core 常數與 public/assets 至 godot/ 並產生 asset_packs.json
 npm run native:run       # 啟動 Godot 4 原生桌面版
-npm run native:test      # 匯出跨引擎黃金向量並執行 Godot 4 --headless 原生＋一致性測試
+npm run native:test      # Godot 4 --headless 原生測試（含黃金 RNG／公式／存檔回歸向量）
 npm run native:playtest  # 自動試玩機器人：全神明／全技能／全心法／全魔王／各玩法模式＋數小時隨機操作＋HUD 按鈕壓力測試
-npm run typecheck        # TypeScript 核心型別檢查
-npm test                 # 執行 Vitest 核心邏輯、反制、活動模式、進度節奏與架構同步測試
-npm run check:assets     # 驗證遊戲素材完整性、SHA-256 雜湊與命名規範
-npm run test:all         # 素材檢查 + 型別檢查 + Vitest + Godot 4 原生與一致性測試
+npm run native:export    # 匯出 Windows / Linux 安裝包（`-- android --debug` 匯出 Android 測試 APK）
+npm run check:assets     # 驗證素材完整性、SHA-256、命名規範與 asset_packs.json 是否最新
+npm run assets:packs     # 改過美術後重建 godot/data/asset_packs.json
+npm run test:all         # 素材檢查 + 原生測試 + 自動試玩
 ```
 
-- **自動試玩**：`godot/tests/playtest_bot.gd` 逐一施放 108 個技能並驗證效果落地、跑完 12 種心法與所有章節魔王／妖物、模擬 8 小時自動推關並與 TypeScript 進度節奏對照；`godot/tests/playtest_ui.gd` 在戰鬥進行時隨機點擊所有 HUD 按鈕與神通時機環。試玩只寫入暫存存檔，不會動到玩家的真實存檔。`godot/tests/playtest_capture.gd` 可開啟視窗、模擬按鍵並輸出截圖或錄影供肉眼檢查；`godot/tests/skill_gallery.gd` 會把每一招放出來拍成對照圖，並檢查是否有可見特效。
-- **數值平衡模擬**：`tests/balance_sim.ts`、`tests/modes_sim.ts` 等腳本可模擬自動推關曲線與各挑戰模式進度（以 esbuild 打包後以 node 執行）。
-- **CI**：`.github/workflows/godot-ci.yml` 於每次推播／PR 驗證素材、型別、Vitest 核心與 Godot 4 headless 原生測試。
+- **自動試玩**：`godot/tests/playtest_bot.gd` 逐一施放 108 個技能並驗證效果落地、跑完 12 種心法與所有章節魔王／妖物、模擬數小時自動推關；`godot/tests/playtest_ui.gd` 在戰鬥進行時隨機點擊所有 HUD 按鈕與神通時機環。試玩只寫入暫存存檔，不會動到玩家的真實存檔。`godot/tests/playtest_capture.gd` 可開啟視窗、模擬按鍵並輸出截圖或錄影供肉眼檢查；`godot/tests/skill_gallery.gd` 會把每一招放出來拍成對照圖，並檢查是否有可見特效。
+- **CI**：`.github/workflows/godot-ci.yml` 每次推播／PR 驗證素材、跑 Godot 4 headless 原生測試與自動試玩；`.github/workflows/export.yml` 在版本標籤或手動觸發時打包 Windows／Linux／Android。
 
 ## 專案結構
 
 ```text
 divine-idle/
-├── .github/workflows/godot-ci.yml  # Godot 4 原生 headless 測試＋跨引擎一致性＋核心 CI
-├── godot/                     # ★ 唯一玩家端：Godot 4 原生 3D 遊戲引擎專案
-│   ├── project.godot          # Forward+ 3D 設定與原生 Autoload 服務
-│   ├── data/                  # 由 npm run native:sync 同步的資料表、常數與 asset_packs.json
-│   ├── scenes/                # main.tscn / arena_3d.tscn 原生 3D 戰場與介面場景
-│   ├── shaders/               # live_unit / shockwave / arena_floor 原生著色器
-│   ├── scripts/core/          # 原生 GDScript 確定性核心（mulberry32 / 公式 / 戰鬥 / v11 原子存檔 / 模式）
+├── .github/workflows/         # godot-ci.yml（測試＋自動試玩）、export.yml（安裝包打包）
+├── godot/                     # ★ 唯一的遊戲：Godot 4 原生 3D 專案
+│   ├── project.godot          # Forward+ 3D 設定、原生 Autoload 服務、圖示與預設字型
+│   ├── export_presets.cfg     # Windows / Linux / Android 匯出設定
+│   ├── data/                  # 單一真相來源資料表（神明／技能／世界／平衡常數／心法／陣法…）與 asset_packs.json
+│   ├── assets/                # 美術素材、3D 神器 .glb 與 SHA-256 manifest.json
+│   ├── fonts/                 # 內建 Noto Sans TC 子集字型（SIL OFL）
+│   ├── scenes/ shaders/       # 原生 3D 戰場、介面場景與著色器
+│   ├── scripts/core/          # 唯一的遊戲規則核心（mulberry32 / 公式 / 戰鬥 / v11 原子存檔 / 模式）
 │   ├── scripts/platform/      # AssetPackManager / AudioManager / NetworkTransport / PerfMonitor
 │   ├── scripts/scene/         # Arena3D / Unit3D / ArtifactDescent3D(.glb) / VfxManager3D / HudController
-│   └── tests/                 # run_tests.gd（原生＋一致性）、playtest_bot.gd、playtest_ui.gd、playtest_capture.gd
+│   └── tests/                 # run_tests.gd、parity_fixtures.json（黃金回歸向量）、playtest_*.gd
 ├── start_native.bat           # Windows 原生 Godot 4 一鍵啟動腳本
-├── public/assets/             # 單一真相來源美術素材、3D 神器 .glb 模型與 SHA-256 manifest.json
-├── src/
-│   ├── data/                  # 單一真相來源靜態遊戲資料（heroes / skills / synergy / world / poses）
-│   └── core/                  # 無 DOM／無 UI 的確定性 TypeScript 規則參考實作與平衡模擬核心
-├── scripts/                   # godot-cli / sync-godot-assets / export-parity-fixtures / run-godot-tests / run-godot-playtest / launch-godot / check-assets / blender
-├── tests/                     # Vitest 單元／回歸／反制／架構同步測試與平衡模擬腳本
+├── scripts/                   # Node 小工具：godot-cli / launch / 測試 / 試玩 / 匯出 / 素材檢查 / 資源包清單 / 美術處理
 └── docs/
     ├── ARCHITECTURE.md        # 引擎優先（Godot 4 原生）技術架構規格
     └── GAME_DESIGN.md         # 完整遊戲設計、數值公式與神明名冊

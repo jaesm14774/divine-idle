@@ -1,6 +1,6 @@
 """
 Chroma-key matting + color despill + framing tool for 2.5D chibi sprites and backgrounds.
-Also updates public/assets/manifest.json SHA-256 hashes so `npm run check:assets` stays green.
+Also updates godot/assets/manifest.json SHA-256 hashes so `npm run check:assets` stays green.
 """
 import argparse
 import hashlib
@@ -171,7 +171,7 @@ def process_bg(src: Path, dst: Path, width: int = 1280, height: int = 720) -> No
 
 
 def update_manifest(project_root: Path) -> int:
-    manifest_path = project_root / "public" / "assets" / "manifest.json"
+    manifest_path = project_root / "godot" / "assets" / "manifest.json"
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     assets = data.get("assets", {})
     updated = 0
@@ -228,7 +228,7 @@ def split_poses(src: Path, out_dir: Path, hero_id: str, key: str, clean_red_glow
         print(f"pose saved: {dst} ({canvas_size}x{canvas_size}, content {nw}x{nh})")
         saved.append(dst)
 
-    # Auto-register hero into src/data/poses.json so multi-pose rendering activates with zero code changes
+    # Auto-register hero into godot/data/poses.json so multi-pose rendering activates with zero code changes
     poses_json = out_dir.parent.parent.parent.parent / "src" / "data" / "poses.json"
     if poses_json.exists() and hero_id:
         pdata = json.loads(poses_json.read_text(encoding="utf-8"))
