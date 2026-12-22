@@ -16,9 +16,12 @@ const TEAMS: Dictionary = {
 const FORMATIONS: Array = ["free", "arrow", "crane", "turtle", "bagua"]
 const FOCUS: Array = ["front", "back", "weak", "threat"]
 ## Stages where hero level alone can reach par (later stages also need stars, gear and talents).
-const STAGES: Array = [25, 30, 40, 48, 60, 70, 75, 90, 100, 110, 120, 130, 140, 150]
+## Regular stages by default (9 in 10 fights); --bosses probes the every-10th boss stages instead.
+const STAGES: Array = [25, 33, 41, 48, 57, 64, 72, 79, 86, 93, 101, 117, 124, 138]
+const BOSS_STAGES: Array = [30, 40, 60, 70, 90, 100, 110, 120, 130, 140, 150]
 
 var _seeds: int = 6
+var _stages: Array = STAGES
 var _sm: Node
 var _win_s: Dictionary = {} # team -> [sum seconds, wins]
 var _collect: bool = true
@@ -32,6 +35,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seeds="):
 			_seeds = int(a.substr(8))
+		elif a == "--bosses":
+			_stages = BOSS_STAGES
 	root.get_node("GameData").ensure_loaded()
 	_sm = root.get_node("SaveManager")
 	var t0: int = Time.get_ticks_msec()
@@ -46,7 +51,7 @@ func _run() -> void:
 	var by_form: Dictionary = {}
 	var by_focus: Dictionary = {}
 	print("stage  lvl  default  best(config)                 worst   >=67%")
-	for stage in STAGES:
+	for stage in _stages:
 		var lvl: int = _par_level(stage)
 		var rows: Array = []
 		for tk in TEAMS.keys():
@@ -54,9 +59,9 @@ func _run() -> void:
 				for fo in FOCUS:
 					rows.append({"key": "%s/%s/%s" % [tk, f, fo], "team": tk, "form": f, "focus": fo, "wr": _winrate(stage, lvl, tk, f, fo)})
 		for r in rows:
-			by_team[r["team"]] = float(by_team.get(r["team"], 0.0)) + float(r["wr"]) / float(FORMATIONS.size() * FOCUS.size()) / float(STAGES.size())
-			by_form[r["form"]] = float(by_form.get(r["form"], 0.0)) + float(r["wr"]) / float(TEAMS.size() * FOCUS.size()) / float(STAGES.size())
-			by_focus[r["focus"]] = float(by_focus.get(r["focus"], 0.0)) + float(r["wr"]) / float(TEAMS.size() * FORMATIONS.size()) / float(STAGES.size())
+			by_team[r["team"]] = float(by_team.get(r["team"], 0.0)) + float(r["wr"]) / float(FORMATIONS.size() * FOCUS.size()) / float(_stages.size())
+			by_form[r["form"]] = float(by_form.get(r["form"], 0.0)) + float(r["wr"]) / float(TEAMS.size() * FOCUS.size()) / float(_stages.size())
+			by_focus[r["focus"]] = float(by_focus.get(r["focus"], 0.0)) + float(r["wr"]) / float(TEAMS.size() * FORMATIONS.size()) / float(_stages.size())
 		rows.sort_custom(func(a, b): return float(a["wr"]) > float(b["wr"]))
 		var dflt: float = _find(rows, "balanced", "free", "front")
 		var best: Dictionary = rows[0]
@@ -72,9 +77,9 @@ func _run() -> void:
 		focus_gain.append(_max_over(FOCUS.map(func(fo): return _find(rows, "balanced", "free", fo))) - dflt)
 		team_gain.append(_max_over(TEAMS.keys().map(func(tk): return _find(rows, tk, "free", "front"))) - dflt)
 		print("%5d %4d  %5.0f%%   %5.0f%% %-26s %5.0f%%  %3d/%d" % [stage, lvl, dflt * 100.0, float(best["wr"]) * 100.0, best["key"], worst * 100.0, good, rows.size()])
-	print("--- summary over %d stages, %d seeds per setup (%.0f s) ---" % [STAGES.size(), _seeds, float(Time.get_ticks_msec() - t0) / 1000.0])
+	print("--- summary over %d stages, %d seeds per setup (%.0f s) ---" % [_stages.size(), _seeds, float(Time.get_ticks_msec() - t0) / 1000.0])
 	print("  best vs default win rate gain:  avg %+.0f pp" % (_avg(best_minus_default) * 100.0))
-	print("  best vs worst setup:            avg %.0f pp; stages with a 50pp+ swing: %d/%d" % [_avg(best_minus_worst) * 100.0, swing_stages, STAGES.size()])
+	print("  best vs worst setup:            avg %.0f pp; stages with a 50pp+ swing: %d/%d" % [_avg(best_minus_worst) * 100.0, swing_stages, _stages.size()])
 	print("  one lever from default:         formation %+.0f pp, focus %+.0f pp, team %+.0f pp" % [_avg(form_gain) * 100.0, _avg(focus_gain) * 100.0, _avg(team_gain) * 100.0])
 	print("  avg win rate by team:      " + _fmt(by_team))
 	print("  avg win rate by formation: " + _fmt(by_form))
