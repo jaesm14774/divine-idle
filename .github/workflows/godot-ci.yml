@@ -45,3 +45,6 @@ jobs:
 
       - name: Run Godot 4 native & cross-engine parity test suite
         run: npm run native:test
+
+      - name: Run Godot 4 headless auto-playtest (gameplay bot + UI fuzz)
+        run: npm run native:playtest
