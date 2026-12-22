@@ -512,6 +512,9 @@ func _build_layout() -> void:
 
 	_panel_scroll = ScrollContainer.new()
 	_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Never scroll sideways: rows wrap and notes reflow to the dock's width (at 1366 px the old sideways
+	# overflow cut off buttons and the ends of sentences).
+	_panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	dock_v.add_child(_panel_scroll)
 
 	_panel_body = VBoxContainer.new()
@@ -1179,8 +1182,9 @@ func _build_battle_tab() -> void:
 
 	# Focus tactic
 	var s2 := _add_section("優先攻擊誰／站位陣法")
-	var f_row := HBoxContainer.new()
-	f_row.add_theme_constant_override("separation", 4)
+	var f_row := HFlowContainer.new()
+	f_row.add_theme_constant_override("h_separation", 4)
+	f_row.add_theme_constant_override("v_separation", 4)
 	s2.add_child(f_row)
 	var cur_focus: String = str(st.get("tactic", {}).get("focus", "front"))
 	for pair in [["front", "前排"], ["back", "後排"], ["weak", "殘血"], ["threat", "威脅"]]:
@@ -1194,8 +1198,9 @@ func _build_battle_tab() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		f_row.add_child(b)
 
-	var form_row := HBoxContainer.new()
-	form_row.add_theme_constant_override("separation", 4)
+	var form_row := HFlowContainer.new()
+	form_row.add_theme_constant_override("h_separation", 4)
+	form_row.add_theme_constant_override("v_separation", 4)
 	s2.add_child(form_row)
 	var cur_form: String = str(st.get("formation", "free"))
 	var max_clr: int = int(st.get("maxCleared", 0))
