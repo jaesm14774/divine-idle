@@ -238,10 +238,16 @@ func _finish_campaign_battle() -> void:
 				state["stage"] = stg + 1
 			summary = "前世之路：戰力達前世水準，直接突破第 %d 關！" % stg
 		else:
-			if stg > 1:
+			# Step back one stage to farm, but never slide far below the best clear: a close loss on a stage
+			# already beaten used to cascade (playtest: 60 → 49 over an hour of idling).
+			var floor_stage: int = maxi(1, int(state["cleared"]) - 2)
+			if stg > floor_stage:
 				state["stage"] = stg - 1
+				summary = "第 %d 關受阻，已退回前關歷練" % stg
+			else:
+				summary = "第 %d 關受阻，留在此關繼續歷練" % stg
+			if stg > 1:
 				state["autoPush"] = false
-			summary = "第 %d 關受阻，已退回前關歷練" % stg
 
 	stage_finished.emit(battle.won, stg, summary)
 	_start_campaign_battle()
