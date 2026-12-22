@@ -710,6 +710,90 @@ func start_arena_challenge() -> Dictionary:
 	return {"ok": true, "msg": "進入競技場對決"}
 
 
+# ---------------- 神算殘局 (fair-stat strategy puzzles) ----------------
+
+func puzzles_unlocked() -> bool:
+	return int(state["maxCleared"]) >= Puzzles.UNLOCK
+
+
+func puzzle_cleared(pid: String) -> bool:
+	return (state["puzzles"].get("cleared", []) as Array).has(pid)
+
+
+## The plan on the board: the player's last edits for this puzzle, else its default team.
+func puzzle_plan(pid: String) -> Dictionary:
+	var pz: Dictionary = Puzzles.by_id(pid)
+	if pz.is_empty():
+		return {}
+	var saved: Dictionary = state["puzzles"].get("plans", {}).get(pid, {})
+	var plan: Dictionary = {"team": (pz["default"] as Array).duplicate(), "formation": "free", "focus": "front", "stances": {}}
+	if not saved.is_empty():
+		plan["team"] = (saved.get("team", []) as Array).filter(func(h): return (pz["pool"] as Array).has(h)).slice(0, int(pz["max"]))
+		plan["formation"] = str(saved.get("formation", "free"))
+		plan["focus"] = str(saved.get("focus", "front"))
+		plan["stances"] = (saved.get("stances", {}) as Dictionary).duplicate()
+	return plan
+
+
+func set_puzzle_plan(pid: String, plan: Dictionary) -> void:
+	if Puzzles.by_id(pid).is_empty():
+		return
+	if not state["puzzles"].has("plans"):
+		state["puzzles"]["plans"] = {}
+	state["puzzles"]["plans"][pid] = plan.duplicate(true)
+	state_changed.emit()
+
+
+func start_puzzle(pid: String) -> Dictionary:
+	if not active_challenge.is_empty():
+		return {"ok": false, "msg": "已有進行中的挑戰"}
+	if not puzzles_unlocked():
+		return {"ok": false, "msg": "通關第 %d 關後開放神算殘局" % Puzzles.UNLOCK}
+	var pz: Dictionary = Puzzles.by_id(pid)
+	if pz.is_empty():
+		return {"ok": false, "msg": "找不到這個殘局"}
+	var plan: Dictionary = puzzle_plan(pid)
+	if (plan["team"] as Array).is_empty():
+		return {"ok": false, "msg": "請至少選 1 位神明出戰"}
+	var bt: Dictionary = Puzzles.build(state, pz, plan)
+	active_challenge = {"mode": "puzzle", "puzzle": pid, "label": str(pz["name"]), "goal": str(pz["tag"]) + "：" + str(pz["desc"])}
+	battle = BattleEngine.new(bt["state"], int(bt["stage"]), DeterministicRng.new(int(bt["seed"])), bt["setup"])
+	battle.input("auto_cast", auto_cast)
+	battle.input("auto_ult", auto_ult)
+	_seen_events = 0
+	battle_restarted.emit(battle)
+	state_changed.emit()
+	return {"ok": true, "msg": "進入" + str(pz["name"])}
+
+
+func _finish_puzzle(ch: Dictionary, res: Dictionary) -> void:
+	var pid: String = str(ch["puzzle"])
+	var pz: Dictionary = Puzzles.by_id(pid)
+	var ps: Dictionary = state["puzzles"]
+	if not ps.has("fails"):
+		ps["fails"] = {}
+	if battle.won:
+		var cleared: Array = ps.get("cleared", [])
+		if not cleared.has(pid):
+			cleared.append(pid)
+			ps["cleared"] = cleared
+			var rw: Dictionary = pz["reward"]
+			state["ticket"] = int(state["ticket"]) + int(rw.get("ticket", 0))
+			state["dew"] = float(state["dew"]) + float(rw.get("dew", 0))
+			res["summary"] = "破陣成功（%.0f 秒）！首破獎勵：天命符 +%d、仙露 +%d" % [battle.elapsed, int(rw.get("ticket", 0)), int(rw.get("dew", 0))]
+		else:
+			res["summary"] = "破陣成功（%.0f 秒）！已領過首破獎勵，可以再找更快的解法" % battle.elapsed
+		ps["fails"].erase(pid)
+	else:
+		var n: int = int(ps["fails"].get(pid, 0)) + 1
+		ps["fails"][pid] = n
+		# The full answer only after two honest tries; the first miss gets a nudge.
+		if n >= 2:
+			res["summary"] = "未破陣。錦囊：" + str(pz["hint"])
+		else:
+			res["summary"] = "未破陣。想想這關的重點「%s」，調整神明、陣法、集火或心法再試（同樣佈陣結果必定相同）" % str(pz["tag"])
+
+
 func abandon_challenge() -> void:
 	if active_challenge.is_empty():
 		return
@@ -774,6 +858,8 @@ func _finish_challenge() -> void:
 			var dew_r: int = maxi(5, int(floor(float(dmg) / 2500.0)))
 			state["dew"] = float(state["dew"]) + float(dew_r)
 			res["summary"] = "世界王結算！累計傷害 %d，仙露 +%d" % [dmg, dew_r]
+		"puzzle":
+			_finish_puzzle(ch, res)
 		"arena":
 			_track_daily("arena", 1)
 			var ar: Dictionary = state["arena"]
