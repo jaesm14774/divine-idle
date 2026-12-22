@@ -134,7 +134,9 @@ func _on_stage_started(b: BattleEngine) -> void:
 	var goal: String = "擊退 %d 波妖物" % b.total_waves
 	if not ch.is_empty():
 		title = str(ch.get("label", "挑戰"))
-	if b.is_world_boss:
+	if str(ch.get("mode", "")) == "puzzle":
+		goal = str(ch.get("goal", goal))
+	elif b.is_world_boss:
 		goal = "%d 秒內盡量打出最高傷害" % int(b.time_limit)
 	elif b.is_boss:
 		goal = "撐到最後一波，擊敗魔王「%s」" % str(gd.enemy_by_id.get(gd.boss_of(b.stage), {}).get("name", "魔王"))
@@ -769,6 +771,7 @@ func on_enemy_focused() -> void:
 
 
 var _suggest_dialog: ConfirmationDialog = null
+var _puzzle_open: String = "" # 神算殘局 whose plan board is unfolded in the 歷練 tab
 
 
 ## Runs the team advisor and asks before swapping the team (the player may have a reason for theirs).
@@ -1391,6 +1394,8 @@ func _build_modes_tab() -> void:
 	b_tower.disabled = busy
 	s_tower.add_child(b_tower)
 
+	_build_puzzle_section(busy)
+
 	var s_dung := _add_section("四大資源副本（各 80 層）")
 	_add_note(s_dung, "缺什麼就打什麼，一層一層往上。打到 80 層之前不限次數。")
 	for d in _al("GameData").balance.get("dungeons", []):
@@ -1420,6 +1425,114 @@ func _build_modes_tab() -> void:
 	)
 	b_ar.disabled = busy
 	s_ar.add_child(b_ar)
+
+
+## 神算殘局: a list of puzzles; the open one shows its plan board (gods, stances, formation, focus).
+func _build_puzzle_section(busy: bool) -> void:
+	var gs: Node = _al("GameSession")
+	var gd: Node = _al("GameData")
+	var done: int = 0
+	for pz in Puzzles.LIST:
+		if gs.puzzle_cleared(str(pz["id"])):
+			done += 1
+	var sec := _add_section("神算殘局（已破 %d / %d）" % [done, Puzzles.LIST.size()])
+	if not gs.puzzles_unlocked():
+		_add_note(sec, "通關第 %d 關後開放。" % Puzzles.UNLOCK)
+		return
+	_add_note(sec, "公平對決：每位神明都是 Lv50・2★，怪物和隨機數固定，同樣的佈陣結果一定相同。贏靠想法，不靠練度。首破送天命符。")
+	for pz in Puzzles.LIST:
+		var pid: String = str(pz["id"])
+		var open: bool = _puzzle_open == pid
+		var head := _make_btn("%s %s〔%s〕%s" % ["✓" if gs.puzzle_cleared(pid) else "○", str(pz["name"]), str(pz["tag"]), "  ▲" if open else "  ▼"], func():
+			_puzzle_open = "" if _puzzle_open == pid else pid
+			_panel_dirty = true
+		)
+		head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		sec.add_child(head)
+		if open:
+			_build_puzzle_board(sec, pz, busy)
+
+
+func _build_puzzle_board(sec: VBoxContainer, pz: Dictionary, busy: bool) -> void:
+	var gs: Node = _al("GameSession")
+	var gd: Node = _al("GameData")
+	var pid: String = str(pz["id"])
+	var plan: Dictionary = gs.puzzle_plan(pid)
+	var team: Array = plan["team"]
+	var stances: Dictionary = plan["stances"]
+	_add_note(sec, str(pz["desc"]))
+	var save := func(): gs.set_puzzle_plan(pid, plan)
+
+	var t_lbl := Label.new()
+	t_lbl.text = "出戰神明（%d / %d）" % [team.size(), int(pz["max"])]
+	t_lbl.add_theme_color_override("font_color", COL_TEXT)
+	sec.add_child(t_lbl)
+	for hid in pz["pool"]:
+		var h_id: String = str(hid)
+		var def: Dictionary = gd.hero_by_id.get(h_id, {})
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		sec.add_child(row)
+		var on: bool = team.has(h_id)
+		var b_pick := _make_btn("%s %s（%s）" % ["✓" if on else "　", str(def.get("name", h_id)), str(def.get("rarity", ""))], func():
+			if team.has(h_id):
+				team.erase(h_id)
+			elif team.size() < int(pz["max"]):
+				team.append(h_id)
+			else:
+				show_toast("最多 %d 位，先取消一位" % int(pz["max"]))
+				return
+			save.call()
+		)
+		b_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b_pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if on:
+			b_pick.add_theme_color_override("font_color", _rarity_color(str(def.get("rarity", "R"))))
+		row.add_child(b_pick)
+		var meta: Dictionary = gd.hero_build_of(h_id)
+		var si: int = int(stances.get(h_id, 0))
+		var st_name: String = "基本"
+		if si > 0 and meta.has("stances"):
+			st_name = str(meta["stances"][si - 1].get("name", "心法%d" % si))
+		var b_st := _make_btn("心法：" + st_name, func():
+			stances[h_id] = (int(stances.get(h_id, 0)) + 1) % 3
+			save.call()
+		)
+		b_st.custom_minimum_size = Vector2(150, 0)
+		row.add_child(b_st)
+
+	var f_row := HBoxContainer.new()
+	f_row.add_theme_constant_override("separation", 4)
+	sec.add_child(f_row)
+	for pair in [["front", "前排"], ["back", "後排"], ["weak", "殘血"], ["threat", "威脅"]]:
+		var fid: String = str(pair[0])
+		var b := _make_btn(("✓ " if fid == str(plan["focus"]) else "") + "集火" + str(pair[1]), func():
+			plan["focus"] = fid
+			save.call()
+		)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		f_row.add_child(b)
+	var m_row := HBoxContainer.new()
+	m_row.add_theme_constant_override("separation", 4)
+	sec.add_child(m_row)
+	for fm in gd.formations_data.get("formations", []):
+		var fmid: String = str(fm["id"])
+		var b2 := _make_btn(("✓ " if fmid == str(plan["formation"]) else "") + str(fm["name"]), func():
+			plan["formation"] = fmid
+			save.call()
+		)
+		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m_row.add_child(b2)
+
+	var b_go := _make_btn("開始破陣", func():
+		show_toast(str(gs.start_puzzle(pid)["msg"]))
+	)
+	b_go.disabled = busy or team.is_empty()
+	_mark_primary(b_go)
+	sec.add_child(b_go)
+	var fails: int = int(gs.state["puzzles"].get("fails", {}).get(pid, 0))
+	if fails >= 2:
+		_add_note(sec, "錦囊：" + str(pz["hint"]))
 
 
 func _build_gacha_tab() -> void:

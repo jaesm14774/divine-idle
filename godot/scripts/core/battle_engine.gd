@@ -68,6 +68,8 @@ func _init(state: Dictionary, p_stage: int, p_rng: DeterministicRng, custom_setu
 	is_world_boss = bool(custom_setup.get("world_boss", false))
 	is_boss = bool(custom_setup.get("is_boss", _gd().is_boss_stage(stage))) or is_world_boss
 	total_waves = int(custom_setup.get("waves", 1 if is_world_boss else 3))
+	if not (custom_setup.get("wave_list", []) as Array).is_empty():
+		total_waves = (custom_setup["wave_list"] as Array).size()
 	time_limit = float(custom_setup.get("time_limit", _gd().balance.get("bossTime", 90) if is_boss else _gd().balance.get("stageTime", 60)))
 	focus_policy = str(state.get("tactic", {}).get("focus", "front"))
 	formation = _gd().formation_of(str(state.get("formation", "free")))
@@ -76,6 +78,10 @@ func _init(state: Dictionary, p_stage: int, p_rng: DeterministicRng, custom_setu
 	var form_team: Dictionary = formation.get("team", {})
 	for k in form_team.keys():
 		team_fx[k] = float(team_fx.get(k, 0.0)) + float(form_team[k])
+	# Mode rules that tilt the whole team (e.g. a puzzle where burns hit harder)
+	var extra: Dictionary = custom_setup.get("team_fx_add", {})
+	for k in extra.keys():
+		team_fx[k] = float(team_fx.get(k, 0.0)) + float(extra[k])
 
 	_spawn_allies(state)
 	_setup_pet(state)
@@ -257,8 +263,18 @@ func _spawn_wave(wave_num: int) -> void:
 			_add_shield(dst, amt_s, 6.0)
 			_emit({"type": "shield", "actor": int(u["uid"]), "target": int(dst["uid"]), "amount": int(amt_s)})
 
+	# Hand-written waves (神算殘局): exact monsters per wave, scaled by the setup's strength.
+	var wave_list: Array = _custom_setup.get("wave_list", [])
 	var custom_enemies: Array = _custom_setup.get("enemies", [])
-	if not custom_enemies.is_empty():
+	if not wave_list.is_empty():
+		var ids: Array = wave_list[clampi(wave_num - 1, 0, wave_list.size() - 1)]
+		var str_w: float = float(_custom_setup.get("strength", 1.0))
+		for i in range(ids.size()):
+			var e: Dictionary = _make_enemy(str(ids[i]), str_w, str_w, i, ids.size())
+			enemies.append(e)
+			if str(e.get("arch", "")) == "boss":
+				_boss_uid = int(e["uid"])
+	elif not custom_enemies.is_empty():
 		for i in range(custom_enemies.size()):
 			var ce: Dictionary = custom_enemies[i]
 			enemies.append(_make_enemy(
@@ -1465,7 +1481,11 @@ func _apply_damage(actor, target: Dictionary, dmg: int, is_crit: bool, is_dot: b
 			# Enemy death traits: split / devour
 			if str(target.get("trait", "")) == "split" and _living(enemies).size() + 2 <= 6:
 				for s_i in range(2):
-					var mini_e: Dictionary = target.duplicate(true)
+					# Shallow copy: a deep copy loops forever once burns and poisons point at each other
+					# (a DoT keeps a reference to the unit that applied it). Every container is reset below.
+					var mini_e: Dictionary = target.duplicate(false)
+					mini_e["base_skill"] = {}
+					mini_e["charge_skill"] = {}
 					mini_e["uid"] = _alloc_uid()
 					mini_e["trait"] = ""
 					mini_e["summoned"] = true
