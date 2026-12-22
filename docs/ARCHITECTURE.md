@@ -116,7 +116,7 @@ godot --headless --path godot --script res://tests/hero_value.gd       # 每位�
 ### 5.2 初版已知缺口與後續階段工作
 
 1. **進階玩法模式尚未全數移植至 Godot 原生介面**：
-   - 原生版目前涵蓋主線、試煉之塔、四大資源本、世界王、競技場與神算殘局（`scripts/core/puzzles.gd`，`tests/puzzle_check.gd` 確保每關解法必贏、預設隊必輸）；其餘進階系統（秘境探索 `rift`、魔潮無盡 `horde`、周天試煉 `weekly`、洞天福地 `domain`、論道 `duel`、三界爭鋒 `war`、巔峰論劍 `peak`、奇遇抉擇 `adventure`、諸天盛典 `events`、靈石坊 `shop`、天降祥瑞 `omen`、卡關診斷 `advisor`、模擬找打法 `autoteam`）目前仍僅在 TypeScript／網頁版完整運作。
+   - 原生版目前涵蓋主線、試煉之塔、四大資源本、世界王、競技場、神算殘局（`scripts/core/puzzles.gd`，`tests/puzzle_check.gd` 確保每關解法必贏、預設隊必輸）與魔潮無盡（`scripts/core/horde.gd`，`tests/horde_check.gd` 檢查難度曲線與中途離開的結算）；其餘進階系統（秘境探索 `rift`、周天試煉 `weekly`、洞天福地 `domain`、論道 `duel`、三界爭鋒 `war`、巔峰論劍 `peak`、奇遇抉擇 `adventure`、諸天盛典 `events`、靈石坊 `shop`、天降祥瑞 `omen`、卡關診斷 `advisor`、模擬找打法 `autoteam`）目前仍僅在 TypeScript／網頁版完整運作。
    - 原生版 `SaveManager` 在匯入／匯出 `SAVE_VERSION = 11` 存檔時會原樣保留上述未移植欄位，不會覆蓋遺失。
 2. **戰鬥結果的伺服器驗證尚未建置**：
    - TS 核心已退役，不再追求跨引擎逐事件對齊；伺服器將以同一份 GDScript（Godot 無頭版）以相同種子重跑戰鬥來驗證戰果，設計見 [SERVER.md](SERVER.md)；戰鬥重播已完成並由 `replay_check.gd` 驗證，伺服器部分先在本機模擬，不部署。
